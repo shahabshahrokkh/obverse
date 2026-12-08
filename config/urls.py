@@ -4,9 +4,9 @@ from django.urls import include, path
 
 from apps.products.views import HomeView
 
-admin.site.site_header = "پنل مدیریت موجانبی"
-admin.site.site_title = "مدیریت موجانبی"
-admin.site.index_title = "مدیریت فروشگاه و محتوا"
+admin.site.site_header = "پنل مدیریت OBVERSE"
+admin.site.site_title = "مدیریت OBVERSE"
+admin.site.index_title = "مدیریت فروشگاه پوشاک و لوک‌بوک"
 
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),

@@ -1,8 +1,8 @@
 """
-Product domain services.
+Product domain services for OBVERSE clothing store.
 
 - Default variant auto-creation for simple products
-- Search text rebuilding
+- Search text rebuilding across clothing metadata
 """
 
 import logging
@@ -23,7 +23,6 @@ def ensure_default_variant(product):
     if default:
         return default
 
-    # Auto-generate SKU from product PK
     sku = f"P{product.pk}-DEFAULT"
     variant = ProductVariant.objects.create(
         product=product,
@@ -63,11 +62,8 @@ def rebuild_search_text_for_all(batch_size=500):
 
     updated = 0
     products = (
-        Product.objects.select_related("category")
-        .prefetch_related(
-            "compatibilities__phone_model__brand",
-            "variants",
-        )
+        Product.objects.select_related("category", "brand_collab", "season")
+        .prefetch_related("variants")
         .all()
     )
 
@@ -80,42 +76,27 @@ def rebuild_search_text_for_all(batch_size=500):
     return updated
 
 
-def rebuild_search_text_for_phone_brand(brand):
-    """
-    Rebuild search_text for all products compatible with any model of the given brand.
-    Called when a brand name changes.
-    """
+def rebuild_search_text_for_brand_collab(brand_collab):
+    """Rebuild search_text for all products belonging to a BrandCollab."""
     from apps.products.models import Product
 
-    product_ids = (
-        brand.models.values_list("compatible_products__product_id", flat=True)
-        .exclude(compatible_products__product_id=None)
-        .distinct()
-    )
     products = (
-        Product.objects.filter(pk__in=product_ids)
-        .select_related("category")
-        .prefetch_related("compatibilities__phone_model__brand", "variants")
+        Product.objects.filter(brand_collab=brand_collab)
+        .select_related("category", "brand_collab", "season")
+        .prefetch_related("variants")
     )
     for product in products:
         rebuild_search_text_for_product(product)
 
 
-def rebuild_search_text_for_phone_model(phone_model):
-    """
-    Rebuild search_text for all products compatible with the given phone model.
-    Called when a model name changes.
-    """
+def rebuild_search_text_for_season(season):
+    """Rebuild search_text for all products belonging to a Season."""
     from apps.products.models import Product
 
-    product_ids = phone_model.compatible_products.values_list(
-        "product_id",
-        flat=True,
-    )
     products = (
-        Product.objects.filter(pk__in=product_ids)
-        .select_related("category")
-        .prefetch_related("compatibilities__phone_model__brand", "variants")
+        Product.objects.filter(season=season)
+        .select_related("category", "brand_collab", "season")
+        .prefetch_related("variants")
     )
     for product in products:
         rebuild_search_text_for_product(product)

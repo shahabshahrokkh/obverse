@@ -43,12 +43,11 @@ from apps.orders.models import Order, OrderStatus
 from apps.payments.services import PaymentStartResult
 from apps.pricing.models import GroupPrice
 from apps.products.models import (
+    BrandCollab,
     Category,
-    PhoneBrand,
-    PhoneModel,
     Product,
-    ProductCompatibility,
     ProductVariant,
+    Season,
 )
 from apps.shipping.models import City, Province, ShippingMethod
 
@@ -130,33 +129,32 @@ def shipping_method(db):
 
 @pytest.fixture
 def brand(db):
-    return PhoneBrand.objects.create(name="سامسونگ", name_en="Samsung", slug="samsung")
+    return BrandCollab.objects.create(name="آسکر × کُدا", name_en="Asker × KODA", slug="asker-koda")
 
 
 @pytest.fixture
-def phone_model(brand):
-    return PhoneModel.objects.create(
-        brand=brand, name="گلکسی اس ۲۴", name_en="Galaxy S24", slug="galaxy-s24"
-    )
+def season(db):
+    return Season.objects.create(name="پاییز و زمستان ۲۶", code="AW26", slug="aw26")
 
 
 @pytest.fixture
 def category(db):
-    return Category.objects.create(name="قاب و کاور", slug="cases")
+    return Category.objects.create(name="بیرون‌پوش", slug="outerwear")
 
 
 @pytest.fixture
-def product(category, phone_model):
-    p = Product.objects.create(
+def product(category, brand, season):
+    return Product.objects.create(
         category=category,
-        title="قاب محافظ ضدضربه سیلیکونی",
-        slug="silicone-shockproof-case",
+        brand_collab=brand,
+        season=season,
+        code="AK 07",
+        title="ترنچ‌کت فنی ضدآب",
+        slug="ak-07-tech-trench",
         base_retail_price=250_000,
-        description="قاب سیلیکونی با کیفیت درجه یک ضد لک و ضد تعریق.",
-        specs={"جنس": "سیلیکون", "مقاومت در برابر ضربه": "دارد"},
+        description="ترنچ‌کت فنی ضدآب با کیفیت درجه یک.",
+        specs={"جنس": "نایلون ریپ‌استاپ", "مقاومت در برابر آب": "دارد"},
     )
-    ProductCompatibility.objects.create(product=p, phone_model=phone_model)
-    return p
 
 
 @pytest.fixture
@@ -173,7 +171,10 @@ def second_variant(product):
     return ProductVariant.objects.create(
         product=product,
         name="مشکی مات",
-        sku="SKU-CASE-MATTE-BLACK",
+        color_name="مشکی مات",
+        color_code="#1d1d1d",
+        size="L",
+        sku="SKU-TRENCH-MATTE-BLACK-L",
         price_override=270_000,
         stock=15,
         is_default=False,
@@ -190,9 +191,8 @@ def test_home_page_renders_successfully(client, product, variant, brand, categor
     assert response.status_code == 200
 
     content = response.content.decode("utf-8")
-    assert "موجانبی" in content
-    assert "سامسونگ" in content
-    assert "قاب و کاور" in content
+    assert "آسکر × کُدا" in content
+    assert "بیرون‌پوش" in content
     assert product.title in content
     assert "۲۵۰,۰۰۰ تومان" in content or "250,000 تومان" in content
 
@@ -231,20 +231,22 @@ def test_product_list_renders_and_paginates(client, product, variant):
 @pytest.mark.django_db
 def test_product_search_filter(client, product, variant):
     url = reverse("products:list")
-    # Search for "سیلیکونی"
-    response = client.get(url, {"q": "سیلیکونی"})
+    # Search for "ترنچ"
+    response = client.get(url, {"q": "ترنچ"})
     assert response.status_code == 200
     content = response.content.decode("utf-8")
     assert product.title in content
 
     # Search for nonexistent term
-    response_empty = client.get(url, {"q": "تبلت بسیار بزرگ ناموجود"})
+    response_empty = client.get(url, {"q": "لباس فضایی ناموجود"})
     assert response_empty.status_code == 200
     assert "هیچ کالایی با مشخصات انتخابی یافت نشد" in response_empty.content.decode("utf-8")
 
 
 @pytest.mark.django_db
-def test_product_category_and_brand_filter(client, product, variant, category, brand, phone_model):
+def test_product_category_brand_season_and_size_filter(
+    client, product, variant, second_variant, category, brand, season
+):
     url = reverse("products:list")
 
     # Filter by category slug
@@ -257,10 +259,15 @@ def test_product_category_and_brand_filter(client, product, variant, category, b
     assert res_brand.status_code == 200
     assert product.title in res_brand.content.decode("utf-8")
 
-    # Filter by model slug
-    res_model = client.get(url, {"model": phone_model.slug})
-    assert res_model.status_code == 200
-    assert product.title in res_model.content.decode("utf-8")
+    # Filter by season code
+    res_season = client.get(url, {"season": season.code})
+    assert res_season.status_code == 200
+    assert product.title in res_season.content.decode("utf-8")
+
+    # Filter by size
+    res_size = client.get(url, {"size": "L"})
+    assert res_size.status_code == 200
+    assert product.title in res_size.content.decode("utf-8")
 
 
 @pytest.mark.django_db

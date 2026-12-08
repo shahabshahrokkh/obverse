@@ -1,9 +1,9 @@
 """
-Views for Products domain (Section 7-3, Section 10, Section 12).
+Views for Products and Lookbook domain (OBVERSE).
 
-- HomeView: Landing page with featured categories, brands, and latest products.
-- ProductListView: Catalog with search, brand/model filter, category tree, ordering.
-- ProductDetailView: Product page with variants, specs, compatibility, and user-specific pricing.
+- HomeView: Landing page (full Lookbook integration in Phase 3).
+- ProductListView: Catalog with search, collab/season/size/color/category filters, ordering.
+- ProductDetailView: Product page with Color × Size variants, size guide, and dynamic pricing.
 """
 
 from django.contrib.postgres.search import TrigramSimilarity
@@ -14,7 +14,7 @@ from django.views import View
 
 from apps.core.text import normalize_persian
 from apps.pricing.services import PricingService
-from apps.products.models import Category, PhoneBrand, PhoneModel, Product
+from apps.products.models import BrandCollab, Category, Look, Product, ProductVariant, Season
 
 
 class HomeView(View):
@@ -26,15 +26,21 @@ class HomeView(View):
         categories = Category.objects.filter(is_active=True, parent__isnull=True).order_by(
             "display_order", "name"
         )[:8]
-        brands = PhoneBrand.objects.filter(is_active=True).order_by("display_order", "name")[:6]
+        brands = BrandCollab.objects.filter(is_active=True).order_by("display_order", "name")[:6]
+        seasons = Season.objects.filter(is_active=True).order_by("display_order", "code")
+        looks = (
+            Look.objects.filter(is_active=True)
+            .select_related("collab", "season")
+            .prefetch_related("hotspots__product__variants")
+            .order_by("display_order", "id")
+        )
         latest_products = (
             Product.objects.filter(is_active=True, is_published=True)
-            .select_related("category")
+            .select_related("category", "brand_collab", "season")
             .prefetch_related("images", "variants")
             .order_by("-created_at")[:8]
         )
 
-        # Attach calculated prices for current user
         user = request.user if request.user.is_authenticated else None
         products_with_pricing = []
         for p in latest_products:
@@ -61,6 +67,8 @@ class HomeView(View):
         context = {
             "categories": categories,
             "brands": brands,
+            "seasons": seasons,
+            "looks": looks,
             "latest_products": products_with_pricing,
         }
         return render(request, self.template_name, context)
@@ -68,13 +76,15 @@ class HomeView(View):
 
 class ProductListView(View):
     """
-    Product catalog list with search and multi-facet filtering.
+    Product catalog list with search and clothing multi-facet filtering.
 
     Supported GET parameters:
     - q: Search query (Persian normalized + trigram)
     - category: Category slug
-    - brand: PhoneBrand slug
-    - model: PhoneModel slug
+    - brand: BrandCollab slug
+    - season: Season slug or code
+    - size: Variant size (e.g. M, L)
+    - color: Variant color_name
     - ordering: 'price_asc', 'price_desc', 'newest' (default)
     - in_stock: '1' or 'true'
     - page: Page number
@@ -86,14 +96,16 @@ class ProductListView(View):
     def get(self, request):
         qs = (
             Product.objects.filter(is_active=True, is_published=True)
-            .select_related("category")
+            .select_related("category", "brand_collab", "season")
             .prefetch_related("images", "variants")
         )
 
         query = request.GET.get("q", "").strip()
         category_slug = request.GET.get("category", "").strip()
         brand_slug = request.GET.get("brand", "").strip()
-        model_slug = request.GET.get("model", "").strip()
+        season_param = request.GET.get("season", "").strip()
+        size_filter = request.GET.get("size", "").strip()
+        color_filter = request.GET.get("color", "").strip()
         ordering = request.GET.get("ordering", "newest").strip()
         in_stock_only = request.GET.get("in_stock", "").strip() in ("1", "true")
 
@@ -104,6 +116,7 @@ class ProductListView(View):
                 Q(similarity__gt=0.1)
                 | Q(search_text__icontains=normalized_q)
                 | Q(title__icontains=normalized_q)
+                | Q(code__icontains=query)
             )
 
         # ── Category filter ───────────────────────────────────────────────
@@ -111,24 +124,32 @@ class ProductListView(View):
         if category_slug:
             selected_category = Category.objects.filter(slug=category_slug).first()
             if selected_category:
-                # Include child categories as well
                 cat_ids = [selected_category.id] + list(
                     selected_category.children.values_list("id", flat=True)
                 )
                 qs = qs.filter(category_id__in=cat_ids)
 
-        # ── Phone Brand & Model filters ──────────────────────────────────
+        # ── BrandCollab & Season filters ──────────────────────────────────
         selected_brand = None
         if brand_slug:
-            selected_brand = PhoneBrand.objects.filter(slug=brand_slug).first()
+            selected_brand = BrandCollab.objects.filter(slug=brand_slug).first()
             if selected_brand:
-                qs = qs.filter(compatibilities__phone_model__brand=selected_brand)
+                qs = qs.filter(brand_collab=selected_brand)
 
-        selected_model = None
-        if model_slug:
-            selected_model = PhoneModel.objects.filter(slug=model_slug).first()
-            if selected_model:
-                qs = qs.filter(compatibilities__phone_model=selected_model)
+        selected_season = None
+        if season_param:
+            selected_season = Season.objects.filter(
+                Q(slug=season_param) | Q(code__iexact=season_param)
+            ).first()
+            if selected_season:
+                qs = qs.filter(season=selected_season)
+
+        # ── Clothing Size & Color filters ─────────────────────────────────
+        if size_filter:
+            qs = qs.filter(variants__size__iexact=size_filter, variants__is_active=True)
+
+        if color_filter:
+            qs = qs.filter(variants__color_name__iexact=color_filter, variants__is_active=True)
 
         # ── In-Stock filter ───────────────────────────────────────────────
         if in_stock_only:
@@ -142,7 +163,6 @@ class ProductListView(View):
         elif ordering == "price_desc":
             qs = qs.order_by("-base_retail_price", "-created_at")
         elif query:
-            # If search query, order by similarity descending first
             qs = qs.order_by("-similarity", "-created_at")
         else:
             qs = qs.order_by("-created_at")
@@ -152,7 +172,6 @@ class ProductListView(View):
         page_number = request.GET.get("page", 1)
         page_obj = paginator.get_page(page_number)
 
-        # ── Calculate user prices for paginated products ───────────────────
         user = request.user if request.user.is_authenticated else None
         products_data = []
         for p in page_obj:
@@ -176,14 +195,25 @@ class ProductListView(View):
                 }
             )
 
-        # Available filters for sidebar
         categories = Category.objects.filter(is_active=True, parent__isnull=True).prefetch_related(
             "children"
         )
-        brands = PhoneBrand.objects.filter(is_active=True).order_by("display_order", "name")
-        brand_models = []
-        if selected_brand:
-            brand_models = selected_brand.models.filter(is_active=True).order_by("name")
+        brands = BrandCollab.objects.filter(is_active=True).order_by("display_order", "name")
+        seasons = Season.objects.filter(is_active=True).order_by("display_order", "code")
+        available_sizes = list(
+            ProductVariant.objects.filter(is_active=True, product__is_active=True)
+            .exclude(size="")
+            .values_list("size", flat=True)
+            .distinct()
+            .order_by("size")
+        )
+        available_colors = list(
+            ProductVariant.objects.filter(is_active=True, product__is_active=True)
+            .exclude(color_name="")
+            .values_list("color_name", flat=True)
+            .distinct()
+            .order_by("color_name")
+        )
 
         context = {
             "products_data": products_data,
@@ -194,37 +224,41 @@ class ProductListView(View):
             "selected_category": selected_category,
             "brand_slug": brand_slug,
             "selected_brand": selected_brand,
-            "model_slug": model_slug,
-            "selected_model": selected_model,
+            "season_param": season_param,
+            "selected_season": selected_season,
+            "size_filter": size_filter,
+            "color_filter": color_filter,
             "ordering": ordering,
             "in_stock_only": in_stock_only,
             "categories": categories,
             "brands": brands,
-            "brand_models": brand_models,
+            "seasons": seasons,
+            "available_sizes": available_sizes,
+            "available_colors": available_colors,
             "total_results": paginator.count,
         }
         return render(request, self.template_name, context)
 
 
 class ProductDetailView(View):
-    """Product detail page with variants, specs, and dynamic user pricing."""
+    """Product detail page with Color × Size variants, size guide, and dynamic user pricing."""
 
     template_name = "products/product_detail.html"
 
     def get(self, request, slug):
         product = get_object_or_404(
-            Product.objects.select_related("category").prefetch_related(
+            Product.objects.select_related("category", "brand_collab", "season").prefetch_related(
                 "images",
                 "variants",
-                "compatibilities__phone_model__brand",
             ),
             slug=slug,
             is_active=True,
             is_published=True,
         )
 
-        variants = list(product.variants.filter(is_active=True).order_by("-is_default", "name"))
-        # If product has other variants, exclude any auto-generated 0-stock dummy placeholder
+        variants = list(
+            product.variants.filter(is_active=True).order_by("-is_default", "color_name", "size")
+        )
         active_real_variants = [
             v for v in variants if not (v.sku == f"P{product.pk}-DEFAULT" and v.stock == 0)
         ]
@@ -233,7 +267,6 @@ class ProductDetailView(View):
 
         user = request.user if request.user.is_authenticated else None
 
-        # Build variant pricing and stock info
         variant_info = []
         for v in variants:
             price_res = PricingService.get_unit_price(variant=v, user=user, quantity=1)
@@ -249,8 +282,6 @@ class ProductDetailView(View):
                 }
             )
 
-        # Smart default selection:
-        # Prefer: in-stock default -> any in-stock -> any default -> first
         selected_variant_info = (
             next((vi for vi in variant_info if vi["variant"].is_default and vi["in_stock"]), None)
             or next((vi for vi in variant_info if vi["in_stock"]), None)
@@ -258,14 +289,6 @@ class ProductDetailView(View):
             or (variant_info[0] if variant_info else None)
         )
 
-        # Compatible models
-        compatibilities = (
-            product.compatibilities.select_related("phone_model__brand")
-            .order_by("phone_model__brand__name", "phone_model__name")
-            .all()
-        )
-
-        # Images
         images = list(product.images.all().order_by("-is_main", "display_order"))
 
         context = {
@@ -274,7 +297,6 @@ class ProductDetailView(View):
             "variant_info": variant_info,
             "selected_variant_info": selected_variant_info,
             "images": images,
-            "compatibilities": compatibilities,
             "specs": product.specs if isinstance(product.specs, dict) else {},
         }
         return render(request, self.template_name, context)

@@ -21,14 +21,18 @@
                     <span>/</span>
                     <span class="text-blue-600 font-semibold">{{ selected_brand.name }}</span>
                 {% endif %}
+                {% if selected_season %}
+                    <span>/</span>
+                    <span class="text-blue-600 font-semibold">{{ selected_season.code }}</span>
+                {% endif %}
             </nav>
             <h1 class="text-2xl font-bold text-gray-900">
                 {% if query %}
                     نتایج جستجو برای: «{{ query }}»
                 {% elif selected_category %}
-                    تجهیزات {{ selected_category.name }}
+                    {{ selected_category.name }}
                 {% elif selected_brand %}
-                    لوازم جانبی {{ selected_brand.name }}
+                    کالکشن {{ selected_brand.name }}
                 {% else %}
                     تمامی محصولات
                 {% endif %}
@@ -43,7 +47,8 @@
                 {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
                 {% if category_slug %}<input type="hidden" name="category" value="{{ category_slug }}">{% endif %}
                 {% if brand_slug %}<input type="hidden" name="brand" value="{{ brand_slug }}">{% endif %}
-                {% if model_slug %}<input type="hidden" name="model" value="{{ model_slug }}">{% endif %}
+                {% if season_param %}<input type="hidden" name="season" value="{{ season_param }}">{% endif %}
+                {% if size_filter %}<input type="hidden" name="size" value="{{ size_filter }}">{% endif %}
                 {% if in_stock_only %}<input type="hidden" name="in_stock" value="1">{% endif %}
 
                 <select name="ordering"
@@ -58,42 +63,49 @@
     </div>
 
     <!-- Active Filter Pills (if any) -->
-    {% if query or category_slug or brand_slug or model_slug or in_stock_only %}
+    {% if query or category_slug or brand_slug or season_param or size_filter or in_stock_only %}
     <div class="flex flex-wrap items-center gap-2">
         <span class="text-xs text-gray-400 font-medium">فیلترهای فعال:</span>
 
         {% if query %}
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700">
                 عبارت: {{ query }}
-                <a href="?{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if model_slug %}model={{ model_slug }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
+                <a href="?{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if season_param %}season={{ season_param }}&{% endif %}{% if size_filter %}size={{ size_filter }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
             </span>
         {% endif %}
 
         {% if selected_category %}
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700">
                 دسته: {{ selected_category.name }}
-                <a href="?{% if query %}q={{ query }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if model_slug %}model={{ model_slug }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
+                <a href="?{% if query %}q={{ query }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if season_param %}season={{ season_param }}&{% endif %}{% if size_filter %}size={{ size_filter }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
             </span>
         {% endif %}
 
         {% if selected_brand %}
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700">
                 برند: {{ selected_brand.name }}
-                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
+                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if season_param %}season={{ season_param }}&{% endif %}{% if size_filter %}size={{ size_filter }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
             </span>
         {% endif %}
 
-        {% if selected_model %}
+        {% if selected_season %}
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700">
-                مدل: {{ selected_model.name }}
-                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
+                فصل: {{ selected_season.code }}
+                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if size_filter %}size={{ size_filter }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
+            </span>
+        {% endif %}
+
+        {% if size_filter %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700">
+                سایز: {{ size_filter }}
+                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if season_param %}season={{ season_param }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
             </span>
         {% endif %}
 
         {% if in_stock_only %}
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700">
                 فقط کالاهای موجود
-                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if model_slug %}model={{ model_slug }}&{% endif %}{% if ordering %}ordering={{ ordering }}{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
+                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if season_param %}season={{ season_param }}&{% endif %}{% if size_filter %}size={{ size_filter }}&{% endif %}{% if ordering %}ordering={{ ordering }}{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
             </span>
         {% endif %}
 
@@ -143,15 +155,15 @@
                 </ul>
             </div>
 
-            <!-- Phone Brands -->
+            <!-- Brand Collabs -->
             <div>
                 <h3 class="font-bold text-sm text-gray-900 mb-3 pb-2 border-b border-gray-100">
-                    برند گوشی
+                    برند و همکاری
                 </h3>
                 <ul class="space-y-1.5 text-xs max-h-48 overflow-y-auto">
                     {% for b in brands %}
                     <li>
-                        <a href="?brand={{ b.slug }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}"
+                        <a href="?brand={{ b.slug }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if season_param %}&season={{ season_param }}{% endif %}{% if size_filter %}&size={{ size_filter }}{% endif %}"
                            class="flex items-center justify-between py-1 hover:text-blue-600 {% if brand_slug == b.slug %}font-bold text-blue-600{% else %}text-gray-600{% endif %}">
                             <span>{{ b.name }}</span>
                             <span class="text-[10px] text-gray-400 font-mono" dir="ltr">{{ b.name_en }}</span>
@@ -161,22 +173,37 @@
                 </ul>
             </div>
 
-            <!-- Phone Models (if brand selected) -->
-            {% if brand_models %}
+            <!-- Seasons -->
+            {% if seasons %}
             <div>
                 <h3 class="font-bold text-sm text-gray-900 mb-3 pb-2 border-b border-gray-100">
-                    مدل‌های {{ selected_brand.name }}
+                    فصل / کالکشن
                 </h3>
-                <ul class="space-y-1.5 text-xs max-h-48 overflow-y-auto">
-                    {% for m in brand_models %}
-                    <li>
-                        <a href="?model={{ m.slug }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}"
-                           class="block py-1 hover:text-blue-600 {% if model_slug == m.slug %}font-bold text-blue-600{% else %}text-gray-600{% endif %}">
-                            {{ m.name }}
-                        </a>
-                    </li>
+                <div class="flex flex-wrap gap-1.5">
+                    {% for s in seasons %}
+                    <a href="?season={{ s.code }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}"
+                       class="px-2.5 py-1 rounded border text-xs {% if selected_season and selected_season.id == s.id %}bg-gray-900 text-white border-gray-900{% else %}border-gray-200 text-gray-700 hover:border-gray-400{% endif %}">
+                        {{ s.code }}
+                    </a>
                     {% endfor %}
-                </ul>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Sizes -->
+            {% if available_sizes %}
+            <div>
+                <h3 class="font-bold text-sm text-gray-900 mb-3 pb-2 border-b border-gray-100">
+                    سایز
+                </h3>
+                <div class="flex flex-wrap gap-1.5">
+                    {% for sz in available_sizes %}
+                    <a href="?size={{ sz }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}"
+                       class="px-2.5 py-1 rounded border text-xs {% if size_filter == sz %}bg-gray-900 text-white border-gray-900{% else %}border-gray-200 text-gray-700 hover:border-gray-400{% endif %}">
+                        {{ sz }}
+                    </a>
+                    {% endfor %}
+                </div>
             </div>
             {% endif %}
 

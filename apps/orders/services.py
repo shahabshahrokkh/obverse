@@ -240,6 +240,8 @@ class OrderService:
                         "variant_name_snapshot": variant.name,
                         "sku_snapshot": variant.sku,
                         "color_snapshot": variant.color_code,
+                        "color_name_snapshot": variant.color_name,
+                        "size_snapshot": variant.size,
                         "quantity": item.quantity,
                         "unit_price": price_result.unit_price,
                         "price_source": price_result.source,

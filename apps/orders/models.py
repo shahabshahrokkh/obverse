@@ -208,6 +208,18 @@ class OrderLine(TimeStampedModel):
         max_length=20,
         blank=True,
     )
+    color_name_snapshot = models.CharField(
+        "نام رنگ (اسنپ‌شات)",
+        max_length=60,
+        blank=True,
+        default="",
+    )
+    size_snapshot = models.CharField(
+        "سایز (اسنپ‌شات)",
+        max_length=20,
+        blank=True,
+        default="",
+    )
 
     quantity = models.PositiveIntegerField("تعداد")
     unit_price = models.PositiveBigIntegerField("قیمت واحد (تومان)")

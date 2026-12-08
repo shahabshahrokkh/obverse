@@ -1,9 +1,8 @@
 """
-Product admin configuration for Mojanebi.
+Product and Lookbook admin configuration for OBVERSE.
 
-Provides full admin interface with inlines for images, variants,
-and compatibility mappings. Uses select_related/prefetch_related
-to prevent N+1 queries.
+Provides full admin interface with inlines for variants, images, and look hotspots.
+Uses select_related/prefetch_related to prevent N+1 queries.
 """
 
 from django.contrib import admin
@@ -11,13 +10,14 @@ from django.db.models import Count
 from django.utils.html import format_html
 
 from .models import (
+    BrandCollab,
     Category,
-    PhoneBrand,
-    PhoneModel,
+    Look,
+    LookHotspot,
     Product,
-    ProductCompatibility,
     ProductImage,
     ProductVariant,
+    Season,
 )
 
 # ─── Inlines ───────────────────────────────────────────────────────────
@@ -26,7 +26,15 @@ from .models import (
 class ProductImageInline(admin.TabularInline):
     model = ProductImage
     extra = 1
-    fields = ("image", "image_preview", "variant", "alt_text", "is_main", "display_order")
+    fields = (
+        "image",
+        "image_preview",
+        "color_name",
+        "variant",
+        "alt_text",
+        "is_main",
+        "display_order",
+    )
     readonly_fields = ("image_preview",)
 
     @admin.display(description="پیش‌نمایش")
@@ -55,21 +63,23 @@ class ProductVariantInline(admin.TabularInline):
     extra = 0
     fields = (
         "name",
+        "color_name",
+        "color_code",
+        "size",
         "sku",
         "price_override",
         "stock",
-        "color_code",
         "is_default",
         "is_active",
     )
-    readonly_fields = ()
     min_num = 1
 
 
-class ProductCompatibilityInline(admin.TabularInline):
-    model = ProductCompatibility
+class LookHotspotInline(admin.TabularInline):
+    model = LookHotspot
     extra = 1
-    autocomplete_fields = ["phone_model"]
+    autocomplete_fields = ["product"]
+    fields = ("product", "x", "y", "preferred_side", "crop_zoom", "display_order")
 
 
 # ─── Category ──────────────────────────────────────────────────────────
@@ -85,30 +95,25 @@ class CategoryAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ("name",)}
 
 
-# ─── PhoneBrand ────────────────────────────────────────────────────────
+# ─── BrandCollab & Season ──────────────────────────────────────────────
 
 
-@admin.register(PhoneBrand)
-class PhoneBrandAdmin(admin.ModelAdmin):
-    list_display = ("name", "name_en", "is_active", "display_order")
+@admin.register(BrandCollab)
+class BrandCollabAdmin(admin.ModelAdmin):
+    list_display = ("name", "name_en", "wordmark", "is_active", "display_order")
     list_editable = ("display_order", "is_active")
     list_filter = ("is_active",)
-    search_fields = ("name", "name_en")
+    search_fields = ("name", "name_en", "wordmark")
     prepopulated_fields = {"slug": ("name_en",)}
 
 
-# ─── PhoneModel ────────────────────────────────────────────────────────
-
-
-@admin.register(PhoneModel)
-class PhoneModelAdmin(admin.ModelAdmin):
-    list_display = ("name", "name_en", "brand", "is_active")
-    list_editable = ("is_active",)
-    list_filter = ("is_active", "brand")
-    search_fields = ("name", "name_en", "brand__name", "brand__name_en")
-    list_select_related = ("brand",)
-    prepopulated_fields = {"slug": ("name_en",)}
-    autocomplete_fields = ["brand"]
+@admin.register(Season)
+class SeasonAdmin(admin.ModelAdmin):
+    list_display = ("name", "code", "is_active", "display_order")
+    list_editable = ("display_order", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("name", "code")
+    prepopulated_fields = {"slug": ("code",)}
 
 
 # ─── Product ───────────────────────────────────────────────────────────
@@ -117,19 +122,22 @@ class PhoneModelAdmin(admin.ModelAdmin):
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = (
+        "code",
         "title",
         "category",
+        "brand_collab",
+        "season",
         "base_retail_price",
         "is_active",
         "is_published",
         "variant_count",
     )
-    list_filter = ("is_active", "is_published", "category")
-    search_fields = ("title", "slug", "variants__sku")
-    list_select_related = ("category",)
-    autocomplete_fields = ["category"]
+    list_filter = ("is_active", "is_published", "category", "brand_collab", "season")
+    search_fields = ("code", "title", "slug", "variants__sku", "variants__color_name")
+    list_select_related = ("category", "brand_collab", "season")
+    autocomplete_fields = ["category", "brand_collab", "season"]
     prepopulated_fields = {"slug": ("title",)}
-    inlines = [ProductVariantInline, ProductImageInline, ProductCompatibilityInline]
+    inlines = [ProductVariantInline, ProductImageInline]
     readonly_fields = ("search_text",)
 
     @admin.display(description="تعداد تنوع")
@@ -145,12 +153,51 @@ class ProductAdmin(admin.ModelAdmin):
 
 @admin.register(ProductVariant)
 class ProductVariantAdmin(admin.ModelAdmin):
-    list_display = ("sku", "product", "name", "stock", "effective_price", "is_active")
-    list_filter = ("is_active", "is_default")
-    search_fields = ("sku", "name", "product__title")
+    list_display = (
+        "sku",
+        "product",
+        "color_name",
+        "size",
+        "stock",
+        "effective_price",
+        "is_active",
+    )
+    list_filter = ("is_active", "is_default", "size", "color_name")
+    search_fields = ("sku", "name", "color_name", "size", "product__title", "product__code")
     list_select_related = ("product",)
     autocomplete_fields = ["product"]
 
     @admin.display(description="قیمت مؤثر (تومان)")
     def effective_price(self, obj):
         return f"{obj.effective_price:,}"
+
+
+# ─── Look & LookHotspot ────────────────────────────────────────────────
+
+
+@admin.register(Look)
+class LookAdmin(admin.ModelAdmin):
+    list_display = ("display_order", "title", "collab", "season", "hotspot_count", "is_active")
+    list_editable = ("is_active",)
+    list_filter = ("is_active", "season", "collab")
+    search_fields = ("title", "collab__name", "collab__name_en")
+    list_select_related = ("collab", "season")
+    autocomplete_fields = ["collab", "season"]
+    prepopulated_fields = {"slug": ("title",)}
+    inlines = [LookHotspotInline]
+
+    @admin.display(description="تعداد Hotspot")
+    def hotspot_count(self, obj):
+        return obj._hotspot_count if hasattr(obj, "_hotspot_count") else "—"
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(_hotspot_count=Count("hotspots"))
+
+
+@admin.register(LookHotspot)
+class LookHotspotAdmin(admin.ModelAdmin):
+    list_display = ("look", "product", "x", "y", "preferred_side", "crop_zoom", "display_order")
+    list_filter = ("preferred_side", "look")
+    search_fields = ("look__title", "product__title", "product__code")
+    list_select_related = ("look", "product")
+    autocomplete_fields = ["look", "product"]

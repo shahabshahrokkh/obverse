@@ -218,23 +218,30 @@
             {% endif %}
         </div>
 
-        <!-- Compatible Phone Models (Col 3) -->
+        <!-- Composition, Fit/Care & Size Guide (Col 3) -->
         <div class="space-y-6">
-            <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-3">
-                <h2 class="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">گوشی‌های سازگار</h2>
-                {% if compatibilities %}
-                <ul class="space-y-2 max-h-80 overflow-y-auto">
-                    {% for compat in compatibilities %}
-                    <li class="p-2.5 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-between text-xs">
-                        <span class="font-bold text-gray-800">{{ compat.phone_model.brand.name }} {{ compat.phone_model.name }}</span>
-                        {% if compat.notes %}
-                            <span class="text-[11px] text-gray-500">{{ compat.notes }}</span>
-                        {% endif %}
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <p class="text-xs text-gray-500">سازگاری خاصی ثبت نشده است (سازگار با اکثر مدل‌ها).</p>
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-4">
+                <h2 class="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">جنس، قواره و راهنمای سایز</h2>
+                {% if product.composition %}
+                <div class="text-xs text-gray-600">
+                    <span class="font-bold text-gray-800 block mb-1">جنس و ترکیب:</span>
+                    {{ product.composition|linebreaks }}
+                </div>
+                {% endif %}
+                {% if product.fit_care %}
+                <div class="text-xs text-gray-600">
+                    <span class="font-bold text-gray-800 block mb-1">قواره و نگهداری:</span>
+                    {{ product.fit_care|linebreaks }}
+                </div>
+                {% endif %}
+                {% if product.size_guide %}
+                <div class="text-xs text-gray-600">
+                    <span class="font-bold text-gray-800 block mb-1">راهنمای سایز:</span>
+                    {{ product.size_guide|linebreaks }}
+                </div>
+                {% endif %}
+                {% if not product.composition and not product.fit_care and not product.size_guide %}
+                <p class="text-xs text-gray-500">جزئیات تکمیلی پوشاک برای این کالا ثبت نشده است.</p>
                 {% endif %}
             </div>
         </div>

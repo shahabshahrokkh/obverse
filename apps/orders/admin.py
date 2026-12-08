@@ -25,6 +25,8 @@ class OrderLineInline(admin.TabularInline):
         "product_title_snapshot",
         "variant_name_snapshot",
         "sku_snapshot",
+        "color_name_snapshot",
+        "size_snapshot",
         "color_snapshot",
         "quantity",
         "unit_price",

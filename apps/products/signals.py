@@ -52,46 +52,29 @@ def update_search_text_on_variant_change(sender, instance, created, **kwargs):
         )
 
 
-@receiver(post_save, sender="products.ProductCompatibility")
-def update_search_text_on_compatibility_change(sender, instance, **kwargs):
-    """Rebuild product's search_text when compatibility is added/changed."""
-    from apps.products.services import rebuild_search_text_for_product
+@receiver(post_save, sender="products.BrandCollab")
+def update_search_text_on_brand_collab_change(sender, instance, **kwargs):
+    """Rebuild search_text for all products when a BrandCollab changes."""
+    from apps.products.services import rebuild_search_text_for_brand_collab
 
     try:
-        from apps.products.models import Product
-
-        product = Product.objects.select_related("category").get(pk=instance.product_id)
-        rebuild_search_text_for_product(product)
+        rebuild_search_text_for_brand_collab(instance)
     except Exception:
         logger.exception(
-            "Failed to rebuild search_text on compatibility change for product pk=%s",
-            instance.product_id,
-        )
-
-
-@receiver(post_save, sender="products.PhoneBrand")
-def update_search_text_on_brand_name_change(sender, instance, **kwargs):
-    """Rebuild search_text for all products when a brand name changes."""
-    from apps.products.services import rebuild_search_text_for_phone_brand
-
-    try:
-        rebuild_search_text_for_phone_brand(instance)
-    except Exception:
-        logger.exception(
-            "Failed to rebuild search_text for brand pk=%s",
+            "Failed to rebuild search_text for brand_collab pk=%s",
             instance.pk,
         )
 
 
-@receiver(post_save, sender="products.PhoneModel")
-def update_search_text_on_model_name_change(sender, instance, **kwargs):
-    """Rebuild search_text for all products when a phone model name changes."""
-    from apps.products.services import rebuild_search_text_for_phone_model
+@receiver(post_save, sender="products.Season")
+def update_search_text_on_season_change(sender, instance, **kwargs):
+    """Rebuild search_text for all products when a Season changes."""
+    from apps.products.services import rebuild_search_text_for_season
 
     try:
-        rebuild_search_text_for_phone_model(instance)
+        rebuild_search_text_for_season(instance)
     except Exception:
         logger.exception(
-            "Failed to rebuild search_text for phone model pk=%s",
+            "Failed to rebuild search_text for season pk=%s",
             instance.pk,
         )

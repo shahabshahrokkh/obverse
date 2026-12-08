@@ -1,101 +1,103 @@
 """
-Tests for Step 4.2: Products, Variants, Compatibility, and Persian Search.
+Tests for Clothing Catalog, Lookbook, Color × Size Variants, and Persian Search.
 
 Covers:
 - Category tree structure and cascading delete
-- PhoneBrand and PhoneModel with unique constraint
+- BrandCollab and Season models with constraints
 - Product creation and auto-creation of default variant
-- ProductVariant CheckConstraints (stock >= 0, price_override >= 0)
-- Product CheckConstraint (base_retail_price >= 0)
-- ProductCompatibility unique constraint
-- Search text generation and normalization
-- Search text auto-rebuild via signals (product, variant, compatibility, brand, model)
-- Management command `rebuild_search_text`
-- Persian trigram search with pg_trgm (Arabic letters, half-space, typos)
+- Color × Size ProductVariant unique constraint and CheckConstraints
+- Look and LookHotspot validation and constraints
+- Search text generation, normalization, and signal auto-rebuild
+- Management commands `rebuild_search_text` and `seed_obverse_looks`
+- Persian trigram search with pg_trgm
 - Query efficiency (N+1 query count tests)
 """
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError
+from django.db.models import ProtectedError
 
 from apps.products.models import (
+    BrandCollab,
     Category,
-    PhoneBrand,
-    PhoneModel,
+    Look,
+    LookHotspot,
     Product,
-    ProductCompatibility,
     ProductVariant,
+    Season,
 )
 
 
 @pytest.fixture
-def accessories_category(db):
+def apparel_category(db):
     """Root category."""
-    return Category.objects.create(name="لوازم جانبی موبایل", slug="accessories")
+    return Category.objects.create(name="پوشاک فنی", slug="apparel")
 
 
 @pytest.fixture
-def cases_category(accessories_category):
+def outerwear_category(apparel_category):
     """Child category."""
     return Category.objects.create(
-        name="قاب و کاور",
-        slug="cases",
-        parent=accessories_category,
+        name="بیرون‌پوش و کاپشن",
+        slug="outerwear",
+        parent=apparel_category,
     )
 
 
 @pytest.fixture
-def apple_brand(db):
-    """Phone brand Apple."""
-    return PhoneBrand.objects.create(
-        name="اپل",
-        name_en="Apple",
-        slug="apple",
+def asker_collab(db):
+    """Brand collaboration Asker × KODA."""
+    return BrandCollab.objects.create(
+        name="آسکر × کُدا",
+        name_en="Asker × KODA",
+        slug="asker-koda",
     )
 
 
 @pytest.fixture
-def samsung_brand(db):
-    """Phone brand Samsung."""
-    return PhoneBrand.objects.create(
-        name="سامسونگ",
-        name_en="Samsung",
-        slug="samsung",
+def vesper_collab(db):
+    """Brand collaboration Vesper × RUNE."""
+    return BrandCollab.objects.create(
+        name="وسپر × رون",
+        name_en="Vesper × RUNE",
+        slug="vesper-rune",
     )
 
 
 @pytest.fixture
-def iphone_14_model(apple_brand):
-    """Phone model iPhone 14."""
-    return PhoneModel.objects.create(
-        brand=apple_brand,
-        name="آیفون ۱۴",
-        name_en="iPhone 14",
-        slug="iphone-14",
+def aw26_season(db):
+    """Season AW26."""
+    return Season.objects.create(
+        name="پاییز و زمستان ۲۶",
+        code="AW26",
+        slug="aw26",
     )
 
 
 @pytest.fixture
-def galaxy_s24_model(samsung_brand):
-    """Phone model Galaxy S24."""
-    return PhoneModel.objects.create(
-        brand=samsung_brand,
-        name="گلکسی اس ۲۴",
-        name_en="Galaxy S24",
-        slug="galaxy-s24",
+def ss27_season(db):
+    """Season SS27."""
+    return Season.objects.create(
+        name="بهار و تابستان ۲۷",
+        code="SS27",
+        slug="ss27",
     )
 
 
 @pytest.fixture
-def sample_product(cases_category):
-    """Sample product with auto-created default variant."""
+def sample_product(outerwear_category, asker_collab, aw26_season):
+    """Sample clothing product with auto-created default variant."""
     return Product.objects.create(
-        category=cases_category,
-        title="قاب سیلیکونی محافظ لنزدار",
-        slug="silicone-lens-case",
-        base_retail_price=250_000,
-        description="قاب سیلیکونی با کیفیت عالی",
+        category=outerwear_category,
+        brand_collab=asker_collab,
+        season=aw26_season,
+        code="AK 07",
+        title="ترنچ‌کت فنی ضدآب",
+        slug="ak-07-tech-trench",
+        base_retail_price=12_400_000,
+        description="ترنچ‌کت اورسایز ضدطوفان با پارچه ریپ‌استاپ مات",
     )
 
 
@@ -104,57 +106,40 @@ def sample_product(cases_category):
 
 @pytest.mark.django_db
 class TestCategory:
-    def test_category_creation(self, accessories_category):
-        assert accessories_category.name == "لوازم جانبی موبایل"
-        assert accessories_category.parent is None
-        assert str(accessories_category) == "لوازم جانبی موبایل"
+    def test_category_creation(self, apparel_category):
+        assert apparel_category.name == "پوشاک فنی"
+        assert apparel_category.parent is None
+        assert str(apparel_category) == "پوشاک فنی"
 
-    def test_category_tree_hierarchy(self, accessories_category, cases_category):
-        assert cases_category.parent == accessories_category
-        assert list(accessories_category.children.all()) == [cases_category]
+    def test_category_tree_hierarchy(self, apparel_category, outerwear_category):
+        assert outerwear_category.parent == apparel_category
+        assert list(apparel_category.children.all()) == [outerwear_category]
 
-    def test_category_cascade_delete(self, accessories_category, cases_category):
-        accessories_category.delete()
-        assert not Category.objects.filter(pk=cases_category.pk).exists()
+    def test_category_cascade_delete(self, apparel_category, outerwear_category):
+        apparel_category.delete()
+        assert not Category.objects.filter(pk=outerwear_category.pk).exists()
 
 
-# ─── PhoneBrand & PhoneModel Tests ──────────────────────────────────────
+# ─── BrandCollab & Season Tests ─────────────────────────────────────────
 
 
 @pytest.mark.django_db
-class TestPhoneBrandAndModel:
-    def test_brand_creation(self, apple_brand):
-        assert apple_brand.name == "اپل"
-        assert str(apple_brand) == "اپل (Apple)"
+class TestBrandCollabAndSeason:
+    def test_brand_collab_creation(self, asker_collab):
+        assert asker_collab.name == "آسکر × کُدا"
+        assert asker_collab.resolved_wordmark == "ASKER × KODA"
+        assert str(asker_collab) == "آسکر × کُدا (Asker × KODA)"
 
-    def test_model_creation(self, iphone_14_model, apple_brand):
-        assert iphone_14_model.brand == apple_brand
-        assert str(iphone_14_model) == "اپل آیفون ۱۴"
+    def test_season_creation(self, aw26_season):
+        assert aw26_season.code == "AW26"
+        assert str(aw26_season) == "پاییز و زمستان ۲۶ (AW26)"
 
-    def test_unique_brand_and_model_name_en(self, apple_brand):
-        PhoneModel.objects.create(
-            brand=apple_brand,
-            name="مدل یک",
-            name_en="Model One",
-            slug="model-one",
-        )
-        with pytest.raises(IntegrityError):
-            PhoneModel.objects.create(
-                brand=apple_brand,
-                name="مدل دیگر",
-                name_en="Model One",  # duplicate name_en for same brand
-                slug="model-two",
-            )
-
-    def test_protect_brand_when_has_models(self, apple_brand, iphone_14_model):
-        """Cannot delete brand if it has active models (on_delete=PROTECT)."""
-        from django.db.models import ProtectedError
-
+    def test_protect_collab_when_has_products(self, asker_collab, sample_product):
         with pytest.raises(ProtectedError):
-            apple_brand.delete()
+            asker_collab.delete()
 
 
-# ─── Product & Variant Tests ───────────────────────────────────────────
+# ─── Product & Color × Size Variant Tests ──────────────────────────────
 
 
 @pytest.mark.django_db
@@ -168,13 +153,13 @@ class TestProductAndVariant:
         assert default_variant.name == "پیش‌فرض"
         assert default_variant.sku == f"P{sample_product.pk}-DEFAULT"
         assert default_variant.stock == 0
-        assert default_variant.effective_price == 250_000
+        assert default_variant.effective_price == 12_400_000
 
-    def test_product_positive_base_price_constraint(self, cases_category):
+    def test_product_positive_base_price_constraint(self, outerwear_category):
         """base_retail_price must be >= 0."""
         with pytest.raises(IntegrityError):
             Product.objects.create(
-                category=cases_category,
+                category=outerwear_category,
                 title="محصول نامعتبر",
                 slug="invalid-price-prod",
                 base_retail_price=-5000,
@@ -185,81 +170,145 @@ class TestProductAndVariant:
         with pytest.raises(IntegrityError):
             ProductVariant.objects.create(
                 product=sample_product,
-                name="مشکی",
+                color_name="ذغالی",
+                size="M",
                 sku="SKU-NEG-STOCK",
                 stock=-1,
+            )
+
+    def test_variant_color_size_auto_name_and_uniqueness(self, sample_product):
+        """Variant auto-builds name from color_name + size and enforces uniqueness."""
+        v = ProductVariant.objects.create(
+            product=sample_product,
+            color_name="ذغالی",
+            color_code="#1d1d1d",
+            size="M",
+            sku="AK07-CARBON-M",
+            stock=10,
+        )
+        assert v.name == "ذغالی / M"
+        assert v.display_label == "ذغالی / M"
+
+        with pytest.raises(IntegrityError):
+            ProductVariant.objects.create(
+                product=sample_product,
+                color_name="ذغالی",
+                size="M",
+                sku="AK07-CARBON-M-DUP",
+                stock=5,
             )
 
     def test_variant_price_override(self, sample_product):
         """Variant with price_override returns override as effective_price."""
         v = ProductVariant.objects.create(
             product=sample_product,
-            name="رنگ خاص طلایی",
-            sku="SKU-GOLD",
-            price_override=320_000,
+            color_name="طلایی مات",
+            size="L",
+            sku="SKU-GOLD-L",
+            price_override=13_200_000,
             stock=10,
         )
-        assert v.effective_price == 320_000
+        assert v.effective_price == 13_200_000
 
     def test_variant_without_override_uses_base_price(self, sample_product):
         """Variant without price_override falls back to product.base_retail_price."""
         v = ProductVariant.objects.create(
             product=sample_product,
-            name="رنگ آبی",
-            sku="SKU-BLUE",
+            color_name="مشکی",
+            size="S",
+            sku="SKU-BLK-S",
             price_override=None,
             stock=5,
         )
-        assert v.effective_price == 250_000
+        assert v.effective_price == 12_400_000
 
     def test_unique_sku_constraint(self, sample_product):
         """SKU must be globally unique."""
         ProductVariant.objects.create(
             product=sample_product,
-            name="قرمز",
+            color_name="قرمز",
+            size="S",
             sku="SKU-UNIQUE-TEST",
         )
         with pytest.raises(IntegrityError):
             ProductVariant.objects.create(
                 product=sample_product,
-                name="آبی",
+                color_name="آبی",
+                size="M",
                 sku="SKU-UNIQUE-TEST",
             )
 
-    def test_protect_category_with_products(self, cases_category, sample_product):
+    def test_protect_category_with_products(self, outerwear_category, sample_product):
         """Cannot delete category that has products (on_delete=PROTECT)."""
-        from django.db.models import ProtectedError
-
         with pytest.raises(ProtectedError):
-            cases_category.delete()
+            outerwear_category.delete()
 
 
-# ─── ProductCompatibility Tests ─────────────────────────────────────────
+# ─── Look & LookHotspot Tests ───────────────────────────────────────────
 
 
 @pytest.mark.django_db
-class TestProductCompatibility:
-    def test_compatibility_creation(self, sample_product, iphone_14_model):
-        compat = ProductCompatibility.objects.create(
-            product=sample_product,
-            phone_model=iphone_14_model,
-            notes="سازگار با تمام نسخه‌ها",
+class TestLookAndHotspot:
+    def test_look_and_hotspot_creation(self, asker_collab, aw26_season, sample_product):
+        look = Look.objects.create(
+            collab=asker_collab,
+            season=aw26_season,
+            title="Asker × KODA",
+            slug="asker-koda-aw26",
+            image_url="https://example.com/look1.png",
+            box_x0=0.298,
+            box_y0=0.196,
+            box_x1=0.727,
+            box_y1=0.822,
+            display_order=1,
         )
-        assert compat.product == sample_product
-        assert compat.phone_model == iphone_14_model
-        assert str(compat) == f"{sample_product.title} ↔ {iphone_14_model}"
-
-    def test_unique_product_phone_compatibility(self, sample_product, iphone_14_model):
-        """Cannot add same phone model twice for the same product."""
-        ProductCompatibility.objects.create(
+        hotspot = LookHotspot.objects.create(
+            look=look,
             product=sample_product,
-            phone_model=iphone_14_model,
+            x=0.44,
+            y=0.38,
+            preferred_side=LookHotspot.TagSide.LEFT,
+            crop_zoom=2.6,
+        )
+        assert look.resolved_image_url == "https://example.com/look1.png"
+        assert hotspot.look == look
+        assert hotspot.product == sample_product
+
+    def test_look_clean_requires_image_or_url(self, asker_collab, aw26_season):
+        look = Look(
+            collab=asker_collab,
+            season=aw26_season,
+            title="Empty Look",
+            slug="empty-look",
+        )
+        with pytest.raises(ValidationError):
+            look.clean()
+
+    def test_hotspot_invalid_coordinates_rejected(self, asker_collab, aw26_season, sample_product):
+        look = Look.objects.create(
+            collab=asker_collab,
+            season=aw26_season,
+            title="Look 01",
+            slug="look-01",
+            image_url="https://example.com/look1.png",
         )
         with pytest.raises(IntegrityError):
-            ProductCompatibility.objects.create(
+            LookHotspot.objects.create(
+                look=look,
                 product=sample_product,
-                phone_model=iphone_14_model,
+                x=1.5,
+                y=0.4,
             )
+
+    def test_seed_obverse_looks_command(self):
+        call_command("seed_obverse_looks")
+        assert Look.objects.count() == 5
+        assert LookHotspot.objects.count() == 12
+        assert Product.objects.count() == 12
+        # Idempotent re-run
+        call_command("seed_obverse_looks")
+        assert Look.objects.count() == 5
+        assert LookHotspot.objects.count() == 12
 
 
 # ─── Search Text & Rebuild Tests ────────────────────────────────────────
@@ -271,60 +320,42 @@ class TestSearchTextAndRebuild:
         """search_text is automatically populated when product is saved."""
         sample_product.refresh_from_db()
         assert sample_product.search_text != ""
-        assert "قاب سیلیکونی" in sample_product.search_text
+        assert "ترنچ" in sample_product.search_text
+        assert "ak 07" in sample_product.search_text
+        assert "aw26" in sample_product.search_text
 
-    def test_search_text_includes_compatibility_and_sku(self, sample_product, iphone_14_model):
-        """search_text incorporates compatible models, brands, and SKUs."""
-        ProductCompatibility.objects.create(
-            product=sample_product,
-            phone_model=iphone_14_model,
-        )
-        sample_product.refresh_from_db()
-        assert "آیفون 14" in sample_product.search_text or "آیفون" in sample_product.search_text
-        assert "apple" in sample_product.search_text
-        assert "اپل" in sample_product.search_text
-
-    def test_search_text_updated_on_brand_name_change(
-        self, sample_product, iphone_14_model, apple_brand
-    ):
-        """When brand name changes, related products' search_text updates."""
-        ProductCompatibility.objects.create(
-            product=sample_product,
-            phone_model=iphone_14_model,
-        )
-        sample_product.refresh_from_db()
-
-        # Update brand name
-        apple_brand.name = "اپل جدید"
-        apple_brand.save()
+    def test_search_text_updated_on_brand_collab_change(self, sample_product, asker_collab):
+        """When BrandCollab name changes, related products' search_text updates."""
+        asker_collab.name = "آسکر جدید"
+        asker_collab.save()
 
         sample_product.refresh_from_db()
-        assert "اپل جدید" in sample_product.search_text
+        assert "آسکر جدید" in sample_product.search_text
 
     def test_search_text_updated_on_variant_addition(self, sample_product):
-        """When a new variant is added, its SKU and name are added to search_text."""
+        """When a new variant is added, its SKU, color, and size are added to search_text."""
         ProductVariant.objects.create(
             product=sample_product,
-            name="بنفش تیتانیوم",
-            sku="SKU-PURPLE-TITAN",
+            color_name="خاکی تیره",
+            size="XL",
+            sku="AK07-OLIVE-XL",
         )
         sample_product.refresh_from_db()
-        assert "sku-purple-titan" in sample_product.search_text
-        assert "بنفش تیتانیوم" in sample_product.search_text
+        assert "ak07-olive-xl" in sample_product.search_text
+        assert "خاکی تیره" in sample_product.search_text
+        assert "xl" in sample_product.search_text
 
     def test_rebuild_search_text_management_command(self, sample_product):
         """rebuild_search_text command executes and refreshes all products."""
-        # Clear search_text directly via update
         Product.objects.filter(pk=sample_product.pk).update(search_text="")
         sample_product.refresh_from_db()
         assert sample_product.search_text == ""
 
-        # Call management command
         call_command("rebuild_search_text")
 
         sample_product.refresh_from_db()
         assert sample_product.search_text != ""
-        assert "قاب سیلیکونی" in sample_product.search_text
+        assert "ترنچ" in sample_product.search_text
 
 
 # ─── Persian Search with pg_trgm ────────────────────────────────────────
@@ -335,98 +366,71 @@ class TestPersianTrigramSearch:
     """Tests pg_trgm similarity search with Persian and Arabic input."""
 
     @pytest.fixture(autouse=True)
-    def setup_catalog(self, cases_category, apple_brand, samsung_brand):
-        """Create sample products for search testing."""
-        # Models
-        ip14 = PhoneModel.objects.create(
-            brand=apple_brand,
-            name="آیفون ۱۴",
-            name_en="iPhone 14",
-            slug="ip14",
+    def setup_catalog(self, outerwear_category, asker_collab, vesper_collab, aw26_season):
+        Product.objects.create(
+            category=outerwear_category,
+            brand_collab=asker_collab,
+            season=aw26_season,
+            code="AK 07",
+            title="ترنچ‌کت فنی مات",
+            slug="p1-trench",
+            base_retail_price=12_400_000,
         )
-        s24 = PhoneModel.objects.create(
-            brand=samsung_brand,
-            name="گلکسی اس ۲۴",
-            name_en="Galaxy S24",
-            slug="s24",
+        Product.objects.create(
+            category=outerwear_category,
+            brand_collab=asker_collab,
+            season=aw26_season,
+            code="AK 08",
+            title="پارکای ضدطوفان کلاهدار",
+            slug="p2-parka",
+            base_retail_price=9_800_000,
         )
-
-        # Products
-        p1 = Product.objects.create(
-            category=cases_category,
-            title="قاب سیلیکونی محافظ لنزدار",
-            slug="p1-silicone",
-            base_retail_price=200_000,
+        Product.objects.create(
+            category=outerwear_category,
+            brand_collab=vesper_collab,
+            season=aw26_season,
+            code="VR 03",
+            title="شلوار کارگو مشکی",
+            slug="p3-cargo",
+            base_retail_price=3_400_000,
         )
-        ProductCompatibility.objects.create(product=p1, phone_model=ip14)
-
-        p2 = Product.objects.create(
-            category=cases_category,
-            title="گلس محافظ صفحه نمایش فول چسب",
-            slug="p2-glass",
-            base_retail_price=120_000,
-        )
-        ProductCompatibility.objects.create(product=p2, phone_model=ip14)
-
-        p3 = Product.objects.create(
-            category=cases_category,
-            title="شارژر دیواری فست شارژ اصلی",
-            slug="p3-charger",
-            base_retail_price=450_000,
-        )
-        ProductCompatibility.objects.create(product=p3, phone_model=s24)
 
     def test_search_exact_match(self):
-        """Exact Persian keyword search matches expected product."""
         from apps.core.text import normalize_persian
 
-        query = normalize_persian("قاب سیلیکونی")
+        query = normalize_persian("شلوار کارگو")
         results = Product.objects.filter(search_text__icontains=query)
         assert results.count() == 1
-        assert "قاب سیلیکونی" in results.first().title
+        assert "شلوار کارگو" in results.first().title
 
     def test_search_with_arabic_characters(self):
-        """Search query with Arabic letters (ي and ك) normalizes and matches."""
         from apps.core.text import normalize_persian
 
-        # Arabic query: "قاب سيليكوني" with Arabic Yeh and Kaf
-        query = normalize_persian("قاب سيليكوني")
+        query = normalize_persian("شلوار كارگو مشكي")
         results = Product.objects.filter(search_text__icontains=query)
         assert results.count() == 1
-        assert "قاب سیلیکونی" in results.first().title
+        assert "شلوار کارگو" in results.first().title
 
-    def test_search_by_compatible_model(self):
-        """Searching by phone model returns compatible accessories."""
+    def test_search_by_english_brand_collab(self):
         from apps.core.text import normalize_persian
 
-        query = normalize_persian("آیفون ۱۴")
-        results = Product.objects.filter(search_text__icontains=query)
-        # Both silicone case and glass protector are compatible with iPhone 14
-        assert results.count() == 2
-
-    def test_search_by_english_brand(self):
-        """Searching by English brand name finds matching products."""
-        from apps.core.text import normalize_persian
-
-        query = normalize_persian("Apple")
+        query = normalize_persian("Asker")
         results = Product.objects.filter(search_text__icontains=query)
         assert results.count() == 2
 
     def test_trigram_similarity_ordering(self):
-        """Use pg_trgm TrigramSimilarity to order search results by relevance."""
         from django.contrib.postgres.search import TrigramSimilarity
 
         from apps.core.text import normalize_persian
 
-        query = normalize_persian("قاب سیلیکونی آیفون")
+        query = normalize_persian("ترنچ کت فنی")
         results = (
             Product.objects.annotate(similarity=TrigramSimilarity("search_text", query))
             .filter(similarity__gt=0.1)
             .order_by("-similarity")
         )
         assert results.exists()
-        top_match = results.first()
-        assert "قاب سیلیکونی" in top_match.title
+        assert "ترنچ" in results.first().title
 
 
 # ─── Query Efficiency (N+1 Prevention) Tests ────────────────────────────
@@ -435,47 +439,30 @@ class TestPersianTrigramSearch:
 @pytest.mark.django_db
 class TestQueryEfficiency:
     def test_product_list_query_count(
-        self, cases_category, apple_brand, django_assert_num_queries
+        self, outerwear_category, asker_collab, aw26_season, django_assert_num_queries
     ):
-        """
-        Fetching 10 products with their category, compatibilities, and images
-        must execute a fixed, minimal number of queries (N+1 prevention).
-        """
-        # Create 10 products with variants and compatibilities
         for i in range(10):
-            pm = PhoneModel.objects.create(
-                brand=apple_brand,
-                name=f"مدل تست {i}",
-                name_en=f"Test Model {i}",
-                slug=f"test-model-{i}",
+            Product.objects.create(
+                category=outerwear_category,
+                brand_collab=asker_collab,
+                season=aw26_season,
+                code=f"OB {i:02d}",
+                title=f"لباس تستی شماره {i}",
+                slug=f"test-garment-{i}",
+                base_retail_price=1_000_000 + i * 100_000,
             )
-            prod = Product.objects.create(
-                category=cases_category,
-                title=f"محصول تستی شماره {i}",
-                slug=f"test-prod-{i}",
-                base_retail_price=100_000 + i * 10_000,
-            )
-            ProductCompatibility.objects.create(product=prod, phone_model=pm)
 
-        # Efficient query with select_related and prefetch_related
-        # 1. Product + Category (select_related)
-        # 2. ProductCompatibility
-        # 3. PhoneModel
-        # 4. PhoneBrand
-        # 5. ProductVariant
-        with django_assert_num_queries(5):
+        # 1. Product + Category + BrandCollab + Season (select_related)
+        # 2. ProductVariant (prefetch_related)
+        with django_assert_num_queries(2):
             products = list(
                 Product.objects.filter(is_active=True)
-                .select_related("category")
-                .prefetch_related(
-                    "compatibilities__phone_model__brand",
-                    "variants",
-                )
+                .select_related("category", "brand_collab", "season")
+                .prefetch_related("variants")
             )
-            # Iterate through all relations without extra queries
             for p in products:
                 _ = p.category.name
-                for c in p.compatibilities.all():
-                    _ = c.phone_model.brand.name
+                _ = p.brand_collab.name
+                _ = p.season.code
                 for v in p.variants.all():
                     _ = v.effective_price
