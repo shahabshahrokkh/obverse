@@ -1,0 +1,302 @@
+{% load static core_tags %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}موجانبی{% endblock %} | فروشگاه لوازم جانبی موبایل</title>
+
+    <!-- Local Vazirmatn Font -->
+    <style>
+        @font-face {
+            font-family: 'Vazirmatn';
+            src: url('{% static "fonts/Vazirmatn-Regular.woff2" %}') format('woff2');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'Vazirmatn';
+            src: url('{% static "fonts/Vazirmatn-Bold.woff2" %}') format('woff2');
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+        }
+    </style>
+
+    <!-- Built Tailwind CSS -->
+    <link rel="stylesheet" href="{% static 'css/output.css' %}?v=20261114-03">
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-50 text-gray-900 font-[Vazirmatn] min-h-screen flex flex-col selection:bg-blue-600 selection:text-white"
+      x-data="{ mobileMenuOpen: false, userMenuOpen: false }">
+
+    <!-- Top Announcement Bar -->
+    <div class="bg-slate-900 text-slate-300 text-xs py-2 px-4 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1.5 text-blue-400 font-medium">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    پخش عمده و خرده لوازم جانبی موبایل
+                </span>
+                <span class="hidden sm:inline text-slate-600">|</span>
+                <span class="hidden sm:inline text-slate-400">ارسال سریع به سراسر کشور</span>
+            </div>
+            <div class="flex items-center gap-4">
+                {% if not user.is_authenticated or user.customer_group == 'retail' %}
+                <a href="{% url 'accounts:wholesale_create' %}" class="text-blue-400 hover:text-blue-300 font-semibold transition-colors">
+                    ثبت‌نام همکاران و فروش عمده &larr;
+                </a>
+                {% else %}
+                <span class="text-emerald-400 text-xs font-medium flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                    همکار گرامی ({{ user.get_customer_group_display }})
+                </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Navigation Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-18 gap-4">
+
+                <!-- Logo & Brand -->
+                <div class="flex items-center gap-6">
+                    <a href="{% url 'home' %}" class="flex items-center gap-2 group">
+                        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-xl shadow-md shadow-blue-500/20 group-hover:bg-blue-700 transition-colors">
+                            م
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-xl font-bold text-gray-900 tracking-tight leading-none group-hover:text-blue-600 transition-colors">موجانبی</span>
+                            <span class="text-[11px] text-gray-500 font-medium mt-1">تجهیزات هوشمند موبایل</span>
+                        </div>
+                    </a>
+
+                    <!-- Desktop Nav Links -->
+                    <nav class="hidden lg:flex items-center gap-5 text-sm font-medium text-gray-600">
+                        <a href="{% url 'home' %}" class="hover:text-blue-600 transition-colors py-2">صفحه اصلی</a>
+                        <a href="{% url 'products:list' %}" class="hover:text-blue-600 transition-colors py-2">همه محصولات</a>
+                        {% if not user.is_authenticated or user.customer_group == 'retail' %}
+                        <a href="{% url 'accounts:wholesale_create' %}" class="hover:text-blue-600 transition-colors py-2">همکاری عمده</a>
+                        {% endif %}
+                    </nav>
+                </div>
+
+                <!-- Search Input Bar (Desktop) -->
+                <div class="hidden md:flex flex-1 max-w-md mx-4">
+                    <form action="{% url 'products:list' %}" method="get" class="w-full relative">
+                        <input type="text"
+                               name="q"
+                               value="{{ request.GET.q|default:'' }}"
+                               placeholder="جستجوی کالا، برند یا مدل گوشی..."
+                               class="w-full bg-slate-50 focus:bg-white text-sm text-slate-900 rounded-xl py-2.5 !ps-11 pe-4 border border-slate-200 hover:border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none">
+                        <button type="submit" class="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 transition-colors flex items-center justify-center p-1" aria-label="جستجو">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Header Actions (Cart & User) -->
+                <div class="flex items-center gap-3">
+
+                    <!-- Cart Button with Dynamic Badge -->
+                    <a href="{% url 'cart:detail' %}"
+                       class="relative p-2.5 rounded-xl border border-gray-200 text-gray-700 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50/50 transition-colors flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                        </svg>
+                        <span class="hidden sm:inline text-xs font-semibold">سبد خرید</span>
+                        {% if cart_items_count and cart_items_count > 0 %}
+                            <span class="bg-blue-600 text-white text-[11px] font-bold rounded-full h-5 min-w-5 px-1.5 flex items-center justify-center">
+                                {{ cart_items_count }}
+                            </span>
+                        {% endif %}
+                    </a>
+
+                    <!-- User Account / Auth Dropdown or Buttons -->
+                    {% if user.is_authenticated %}
+                        <div class="relative" @click.outside="userMenuOpen = false">
+                            <button @click="userMenuOpen = !userMenuOpen"
+                                    type="button"
+                                    class="flex items-center gap-2 p-2 sm:ps-3 sm:pe-2 rounded-xl border border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50 transition-colors text-sm font-medium">
+                                <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
+                                    {{ user.first_name|default:user.phone_number|slice:":1" }}
+                                </span>
+                                <span class="hidden sm:inline font-semibold text-xs">{{ user.first_name|default:user.phone_number }}</span>
+                                <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+
+                            <!-- Dropdown menu -->
+                            <div x-show="userMenuOpen"
+                                 x-transition
+                                 class="absolute end-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-100 py-1.5 text-sm z-50 divide-y divide-gray-100">
+                                <div class="px-4 py-2.5">
+                                    <p class="text-xs text-gray-500">حساب کاربری</p>
+                                    <p class="font-bold text-gray-900 truncate mt-0.5" dir="ltr">{{ user.phone_number }}</p>
+                                    <span class="inline-block mt-1 text-[11px] px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-medium">
+                                        {{ user.customer_group|customer_group_label }}
+                                    </span>
+                                </div>
+                                <div class="py-1">
+                                    <a href="{% url 'accounts:profile' %}" class="flex items-center gap-2 px-4 py-2 text-gray-700 hover:bg-gray-50">
+                                        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                        پروفایل و آدرس‌ها
+                                    </a>
+                                    <a href="{% url 'orders:list' %}" class="flex items-center gap-2 px-4 py-2 text-gray-700 hover:bg-gray-50">
+                                        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                                        سفارش‌های من
+                                    </a>
+                                </div>
+                                <div class="py-1">
+                                    <form method="post" action="{% url 'accounts:logout' %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="w-full text-start flex items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-50 transition-colors">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                                            خروج از حساب
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="flex items-center gap-2">
+                            <a href="{% url 'accounts:login' %}"
+                               class="text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl text-gray-700 hover:bg-gray-100 transition-colors">
+                                ورود
+                            </a>
+                            <a href="{% url 'accounts:register' %}"
+                               class="text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-500/20 transition-colors">
+                                ثبت‌نام
+                            </a>
+                        </div>
+                    {% endif %}
+
+                    <!-- Mobile Menu Hamburger Button -->
+                    <button @click="mobileMenuOpen = !mobileMenuOpen"
+                            type="button"
+                            class="lg:hidden p-2 rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Mobile Search Bar -->
+            <div class="md:hidden pb-3">
+                <form action="{% url 'products:list' %}" method="get" class="w-full relative">
+                    <input type="text"
+                           name="q"
+                           value="{{ request.GET.q|default:'' }}"
+                           placeholder="جستجوی کالا، برند یا مدل گوشی..."
+                           class="w-full bg-slate-50 focus:bg-white text-sm text-slate-900 rounded-xl py-2.5 !ps-11 pe-4 border border-slate-200 hover:border-slate-300 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none">
+                    <button type="submit" class="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-blue-600 transition-colors flex items-center justify-center p-1" aria-label="جستجو">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Mobile Drawer Menu -->
+        <div x-show="mobileMenuOpen"
+             x-transition
+             class="lg:hidden border-t border-gray-200 bg-white px-4 py-4 space-y-3">
+            <a href="{% url 'home' %}" class="block py-2 text-sm font-medium text-gray-700 hover:text-blue-600">صفحه اصلی</a>
+            <a href="{% url 'products:list' %}" class="block py-2 text-sm font-medium text-gray-700 hover:text-blue-600">همه محصولات</a>
+            {% if not user.is_authenticated or user.customer_group == 'retail' %}
+            <a href="{% url 'accounts:wholesale_create' %}" class="block py-2 text-sm font-medium text-blue-600">همکاری عمده و بنکداری</a>
+            {% endif %}
+            {% if user.is_authenticated %}
+                <hr class="border-gray-100">
+                <a href="{% url 'accounts:profile' %}" class="block py-2 text-sm font-medium text-gray-700">پروفایل و آدرس‌ها</a>
+                <a href="{% url 'orders:list' %}" class="block py-2 text-sm font-medium text-gray-700">سفارش‌های من</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Global Flash Messages -->
+    {% if messages %}
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 w-full">
+        {% for message in messages %}
+        <div class="rounded-xl p-4 mb-2 border flex items-center justify-between {% if message.tags == 'error' %}bg-red-50 text-red-800 border-red-200{% elif message.tags == 'success' %}bg-green-50 text-green-800 border-green-200{% elif message.tags == 'warning' %}bg-yellow-50 text-yellow-800 border-yellow-200{% else %}bg-blue-50 text-blue-800 border-blue-200{% endif %}">
+            <div class="flex items-center gap-3">
+                {% if message.tags == 'error' %}
+                    <svg class="w-5 h-5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                {% elif message.tags == 'success' %}
+                    <svg class="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                {% else %}
+                    <svg class="w-5 h-5 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                {% endif %}
+                <span class="text-sm font-medium">{{ message }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 text-sm border-t border-slate-800 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Col 1: Store Intro -->
+                <div class="md:col-span-2 space-y-4">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold">م</div>
+                        <span class="text-lg font-bold text-white">فروشگاه موجانبی</span>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed max-w-md">
+                        موجانبی، مرجع تخصصی پخش عمده و خرده جدیدترین لوازم جانبی گوشی‌های هوشمند. انواع قاب، گلس، کابل و شارژر با تضمین اصالت و بهترین قیمت بازار.
+                    </p>
+                    <div class="flex items-center gap-4 text-xs pt-2">
+                        <span class="text-slate-300 font-semibold">پشتیبانی تلفنی:</span>
+                        <span class="text-blue-400 font-mono text-sm" dir="ltr">021-88888888</span>
+                    </div>
+                </div>
+
+                <!-- Col 2: Fast Links -->
+                <div>
+                    <h4 class="text-white font-bold text-sm mb-4">دسترسی سریع</h4>
+                    <ul class="space-y-2 text-xs">
+                        <li><a href="{% url 'products:list' %}" class="hover:text-blue-400 transition-colors">فروشگاه و محصولات</a></li>
+                        <li><a href="{% url 'accounts:wholesale_create' %}" class="hover:text-blue-400 transition-colors">شرایط خرید عمده</a></li>
+                        <li><a href="{% url 'cart:detail' %}" class="hover:text-blue-400 transition-colors">سبد خرید</a></li>
+                    </ul>
+                </div>
+
+                <!-- Col 3: Customer Care -->
+                <div>
+                    <h4 class="text-white font-bold text-sm mb-4">خدمات مشتریان</h4>
+                    <ul class="space-y-2 text-xs">
+                        <li><a href="{% url 'accounts:profile' %}" class="hover:text-blue-400 transition-colors">حساب کاربری</a></li>
+                        <li><a href="{% url 'orders:list' %}" class="hover:text-blue-400 transition-colors">پیگیری سفارش‌ها</a></li>
+                        <li><a href="{% url 'accounts:address_list' %}" class="hover:text-blue-400 transition-colors">دفترچه آدرس‌ها</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Bottom Copyright -->
+            <div class="border-t border-slate-800 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+                <p>&copy; تمامی حقوق برای فروشگاه لوازم جانبی موبایل «موجانبی» محفوظ است.</p>
+                <p class="text-slate-400">طراحی با استانداردهای مدرن فرانت‌اند و رعایت اصول RTL</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Page-specific Scripts (Loaded before Alpine to register alpine:init listeners) -->
+    {% block extra_scripts %}{% endblock %}
+
+    <!-- Alpine.js (CSP Build, self-hosted) -->
+    <script src="{% static 'js/alpine.csp.min.js' %}" defer></script>
+</body>
+</html>

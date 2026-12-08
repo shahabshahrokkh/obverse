@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load static core_tags %}
+
+{% block title %}سفارش‌های من{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <div class="flex items-center justify-between pb-4 border-b border-gray-200">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">سفارش‌های من</h1>
+            <p class="text-xs text-gray-500 mt-1">تاریخچه و وضعیت سفارش‌های ثبت‌شده در موجانبی</p>
+        </div>
+        <a href="{% url 'products:list' %}" class="text-xs font-semibold text-blue-600 hover:text-blue-800">
+            خرید کالای جدید &larr;
+        </a>
+    </div>
+
+    {% if orders %}
+        <div class="space-y-4">
+            {% for order in orders %}
+            <div class="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-xs space-y-4">
+                <!-- Order Header Row -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gray-100 text-xs">
+                    <div class="flex items-center gap-4">
+                        <span class="font-bold text-gray-900">شماره سفارش:</span>
+                        <span class="font-mono text-sm text-blue-600 font-bold" dir="ltr">{{ order.order_number }}</span>
+                    </div>
+
+                    <div class="flex items-center gap-4">
+                        <span class="text-gray-500">{{ order.created_at|shamsi_datetime }}</span>
+                        <!-- Status Badge -->
+                        <span class="px-2.5 py-1 rounded-md text-xs font-bold border {{ order.status|order_status_badge_class }}">
+                            {{ order.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Order Content Summary -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1 text-xs">
+                        <p class="text-gray-700">
+                            تحویل‌گیرنده: <strong class="text-gray-900">{{ order.recipient_name }}</strong>
+                            ({{ order.province_name }}، {{ order.city_name }})
+                        </p>
+                        <p class="text-gray-500">
+                            تعداد اقلام: <strong>{{ order.lines.count }} ردیف کالا</strong> | روش ارسال: {{ order.shipping_method_name }}
+                        </p>
+                    </div>
+
+                    <div class="flex items-center justify-between sm:justify-end gap-6 pt-3 sm:pt-0 border-t sm:border-0 border-gray-100">
+                        <div class="text-end">
+                            <span class="block text-[11px] text-gray-400">مبلغ کل سفارش:</span>
+                            <span class="text-base font-extrabold text-gray-900">
+                                {{ order.total|format_price }}
+                            </span>
+                        </div>
+
+                        <a href="{% url 'orders:detail' order_number=order.order_number %}"
+                           class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-blue-600 hover:text-white text-gray-700 text-xs font-bold transition-all">
+                            مشاهده جزئیات &larr;
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% include "components/pagination.html" with page_obj=page_obj %}
+    {% else %}
+        <!-- Empty Orders State -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-12 text-center space-y-4 max-w-md mx-auto">
+            <div class="w-16 h-16 rounded-full bg-blue-50 text-blue-500 mx-auto flex items-center justify-center">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                </svg>
+            </div>
+            <h2 class="text-base font-bold text-gray-900">هنوز سفارشی ثبت نکرده‌اید</h2>
+            <p class="text-xs text-gray-500">
+                سفارش‌های ثبت‌شده شما در این صفحه قابل پیگیری خواهند بود.
+            </p>
+            <a href="{% url 'products:list' %}"
+               class="inline-block px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition-colors">
+                شروع خرید از فروشگاه
+            </a>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+

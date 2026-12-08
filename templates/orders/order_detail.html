@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+{% load static core_tags %}
+
+{% block title %}جزئیات سفارش {{ order.order_number }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Header & Status -->
+    <div class="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-gray-100">
+            <div>
+                <nav class="flex items-center gap-2 text-xs text-gray-500 mb-1">
+                    <a href="{% url 'orders:list' %}" class="hover:text-blue-600">سفارش‌های من</a>
+                    <span>/</span>
+                    <span class="text-gray-900 font-mono" dir="ltr">{{ order.order_number }}</span>
+                </nav>
+                <h1 class="text-xl font-bold text-gray-900 flex items-center gap-3">
+                    <span>سفارش</span>
+                    <span class="font-mono text-blue-600" dir="ltr">{{ order.order_number }}</span>
+                </h1>
+            </div>
+
+            <!-- Status Badge -->
+            <div class="flex items-center gap-3">
+                <span class="text-xs text-gray-500">{{ order.created_at|shamsi_datetime }}</span>
+                <span class="px-3 py-1.5 rounded-lg text-xs font-bold border {{ order.status|order_status_badge_class }}">
+                    {{ order.get_status_display }}
+                </span>
+            </div>
+        </div>
+
+        <!-- Payment Action Area -->
+        {% if order.status == 'pending_payment' %}
+            {% if can_pay %}
+                <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="space-y-1 text-xs text-amber-900">
+                        <p class="font-bold">سفارش شما در انتظار پرداخت است.</p>
+                        <p class="text-amber-700">
+                            موجودی اقلام این سفارش تا ساعت <strong>{{ order.reserved_until|shamsi_datetime }}</strong> رزرو می‌باشد.
+                        </p>
+                    </div>
+
+                    <form action="{% url 'payments:start' order_number=order.order_number %}" method="post">
+                        {% csrf_token %}
+                        <button type="submit"
+                                class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20 transition-all flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                            <span>پرداخت آنلاین با زرین‌پال &larr;</span>
+                        </button>
+                    </form>
+                </div>
+            {% else %}
+                <div class="p-4 rounded-xl bg-gray-100 border border-gray-300 text-gray-700 text-xs">
+                    <p class="font-bold">مهلت پرداخت این سفارش به پایان رسیده است.</p>
+                    <p class="text-gray-500 mt-1">رزرو موجودی کالاها منقضی شده است. جهت خرید مجدد، لطفاً کالاهای مورد نظر را دوباره به سبد اضافه کنید.</p>
+                </div>
+            {% endif %}
+        {% elif order.status == 'payment_review_required' %}
+            <div class="p-4 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs space-y-1">
+                <p class="font-bold flex items-center gap-2">
+                    <span class="text-base">⚠</span>
+                    <span>پرداخت با موفقیت انجام شده ولی به دلیل اتمام موجودی نیاز به بررسی توسط پشتیبانی دارد.</span>
+                </p>
+                <p class="text-red-700">
+                    همکاران ما در بخش پشتیبانی موضوع را بررسی و در صورت امکان کالا را تأمین یا وجه را به حساب شما بازگشت خواهند داد.
+                </p>
+            </div>
+        {% elif order.status == 'paid' or order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}
+            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-3">
+                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                <span>پرداخت این سفارش با موفقیت تأیید شده و سفارش در دست اقدام است.</span>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Main Grid: Items + Details -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+
+        <!-- Line Items (Col 1 & 2) -->
+        <div class="lg:col-span-2 space-y-6">
+
+            <!-- Items Table -->
+            <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-xs">
+                <div class="p-4 sm:p-5 border-b border-gray-100 font-bold text-sm text-gray-900">
+                    اقلام سفارش
+                </div>
+
+                <div class="divide-y divide-gray-100">
+                    {% for line in lines %}
+                    <div class="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+                        <div class="space-y-1">
+                            <h3 class="font-bold text-sm text-gray-900 leading-snug">
+                                {{ line.product_title_snapshot }}
+                            </h3>
+                            <div class="flex items-center gap-2 text-gray-500">
+                                <span>تنوع: <strong class="text-gray-800">{{ line.variant_name_snapshot }}</strong></span>
+                                <span>|</span>
+                                <span class="font-mono text-[11px]" dir="ltr">SKU: {{ line.sku_snapshot }}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-0 border-gray-100">
+                            <div class="text-gray-600">
+                                <span>{{ line.quantity }} عدد</span>
+                                <span class="text-gray-400 font-mono mx-1">&times;</span>
+                                <span class="font-bold">{{ line.unit_price|format_price }}</span>
+                            </div>
+
+                            <div class="text-end min-w-28 font-extrabold text-sm text-gray-900">
+                                {{ line.line_total|format_price }}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Delivery Address Snapshot -->
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs space-y-3">
+                <h3 class="font-bold text-sm text-gray-900 pb-2 border-b border-gray-100">
+                    نشانی تحویل‌گیرنده
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <span class="text-gray-500 block">نام تحویل‌گیرنده:</span>
+                        <span class="font-bold text-gray-900 mt-0.5 block">{{ order.recipient_name }}</span>
+                    </div>
+                    <div>
+                        <span class="text-gray-500 block">شماره تماس:</span>
+                        <span class="font-bold text-gray-900 font-mono mt-0.5 block" dir="ltr">{{ order.recipient_phone }}</span>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <span class="text-gray-500 block">آدرس کامل:</span>
+                        <span class="font-medium text-gray-900 mt-0.5 block">
+                            {{ order.province_name }}، {{ order.city_name }} — {{ order.address_line }}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="text-gray-500 block">کد پستی ۱۰ رقمی:</span>
+                        <span class="font-mono text-gray-900 mt-0.5 block" dir="ltr">{{ order.postal_code }}</span>
+                    </div>
+                    <div>
+                        <span class="text-gray-500 block">روش ارسال:</span>
+                        <span class="font-bold text-gray-900 mt-0.5 block">{{ order.shipping_method_name }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Transactions Audit Log -->
+            {% if payments %}
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 shadow-xs space-y-3">
+                <h3 class="font-bold text-sm text-gray-900 pb-2 border-b border-gray-100">
+                    سوابق تراکنش‌های پرداخت
+                </h3>
+                <div class="space-y-2">
+                    {% for pay in payments %}
+                    <div class="p-3 rounded-xl bg-gray-50 border border-gray-100 text-xs flex flex-wrap items-center justify-between gap-3">
+                        <div class="space-y-0.5">
+                            <span class="font-bold text-gray-800">{{ pay.get_status_display }}</span>
+                            {% if pay.ref_id %}
+                                <span class="text-gray-500 text-[11px] block font-mono" dir="ltr">کد رهگیری: {{ pay.ref_id }}</span>
+                            {% endif %}
+                            {% if pay.card_pan %}
+                                <span class="text-gray-500 text-[11px] block font-mono" dir="ltr">کارت: {{ pay.card_pan }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="text-end text-[11px] text-gray-500">
+                            <span>{{ pay.created_at|shamsi_datetime }}</span>
+                            <span class="block font-bold text-gray-900 text-xs mt-0.5">{{ pay.amount_toman|format_price }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+        <!-- Financial Summary (Col 3) -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-4 sticky top-24 shadow-xs">
+            <h2 class="text-base font-bold text-gray-900 pb-3 border-b border-gray-100">
+                صورتحساب سفارش
+            </h2>
+
+            <div class="space-y-3 text-xs">
+                <div class="flex items-center justify-between text-gray-600">
+                    <span>مبلغ اقلام:</span>
+                    <span class="font-bold text-gray-900">{{ order.subtotal|format_price }}</span>
+                </div>
+
+                <div class="flex items-center justify-between text-gray-600">
+                    <span>هزینه ارسال:</span>
+                    {% if order.shipping_cost == 0 %}
+                        <span class="font-bold text-emerald-600">رایگان</span>
+                    {% else %}
+                        <span class="font-bold text-gray-900">{{ order.shipping_cost|format_price }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-sm">
+                    <span class="font-bold text-gray-900">مبلغ نهایی:</span>
+                    <span class="font-extrabold text-blue-600 text-base">
+                        {{ order.total|format_price }}
+                    </span>
+                </div>
+            </div>
+
+            {% if order.can_be_paid %}
+            <form action="{% url 'payments:start' order_number=order.order_number %}" method="post" class="pt-2">
+                {% csrf_token %}
+                <button type="submit"
+                        class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-500/20 transition-all flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    <span>پرداخت سفارش</span>
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+

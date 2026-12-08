@@ -1,0 +1,1332 @@
+/* ==========================================================================
+   Mojanebi Admin Custom Styles — RTL, Vazirmatn Theme & Full Responsiveness
+   Breakpoints: 320px, 375px, 768px, 1024px, 1440px
+
+   This stylesheet loads LAST (via {% block responsive %} in base_site.html)
+   after Django's base.css, forms.css, rtl.css, responsive.css, responsive_rtl.css.
+   ========================================================================== */
+
+/* ─── Fonts ────────────────────────────────────────────────────────────── */
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('../fonts/Vazirmatn-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('../fonts/Vazirmatn-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* ─── Global Reset & Typography ────────────────────────────────────────── */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body, input, textarea, select, button, .button, h1, h2, h3, h4, h5, h6,
+.breadcrumbs, #header, #nav-sidebar, .module caption, table th, table td,
+.paginator, .action-counter, .help, .errornote {
+    font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+}
+
+html[dir="rtl"] body {
+    direction: rtl;
+    text-align: right;
+}
+
+/* ─── Container & Content Layout (Prevents Page-Level Horizontal Scroll) ─ */
+#container {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+}
+
+#content {
+    padding: 20px 24px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+#content-main {
+    float: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+}
+
+/* ─── Header & Branding ────────────────────────────────────────────────── */
+#header {
+    background: #0f172a !important;
+    color: #f8fafc;
+    padding: 12px 24px;
+    border-bottom: 3px solid #0284c7;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+}
+
+#site-name {
+    float: none !important;
+    display: flex;
+    align-items: center;
+}
+
+#site-name a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.brand-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #38bdf8;
+    letter-spacing: -0.02em;
+}
+
+.brand-subtitle {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #cbd5e1;
+    background: #1e293b;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid #334155;
+}
+
+#user-tools {
+    float: none !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-size: 0.82rem;
+    color: #94a3b8;
+    text-align: start;
+    margin: 0;
+    padding: 0;
+}
+
+#user-tools a {
+    color: #38bdf8;
+    text-decoration: none;
+}
+
+#user-tools a:hover {
+    color: #7dd3fc;
+    text-decoration: underline;
+}
+
+/* ─── Breadcrumbs ──────────────────────────────────────────────────────── */
+div.breadcrumbs {
+    background: #f8fafc;
+    color: #475569;
+    padding: 10px 24px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 0.85rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    line-height: 1.5;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    width: 100%;
+}
+
+div.breadcrumbs a {
+    color: #0284c7;
+    text-decoration: none;
+}
+
+div.breadcrumbs a:hover {
+    color: #0369a1;
+    text-decoration: underline;
+}
+
+/* ─── Page Headings & Object Tools ────────────────────────────────────── */
+#content > h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 6px 0;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+#content > h2 {
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: #475569;
+    margin: 0 0 16px 0;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.object-tools {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 0 18px 0 !important;
+    padding: 0 !important;
+    float: none !important;
+    position: static !important;
+    list-style: none !important;
+}
+
+.object-tools li {
+    float: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+}
+
+.object-tools a,
+.object-tools a:link,
+.object-tools a:visited {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 6px 14px !important;
+    background: #0284c7 !important;
+    color: #ffffff !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+    text-decoration: none !important;
+    line-height: 1.4 !important;
+    letter-spacing: normal !important;
+    text-transform: none !important;
+    transition: background 0.15s ease !important;
+}
+
+.object-tools a:hover,
+.object-tools a:focus {
+    background: #0369a1 !important;
+    color: #ffffff !important;
+    text-decoration: none !important;
+}
+
+/* ─── Modules & Cards ─────────────────────────────────────────────────── */
+.module {
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    margin-bottom: 24px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.module caption {
+    background: #f1f5f9;
+    color: #1e293b;
+    font-weight: 700;
+    padding: 10px 16px;
+    font-size: 0.95rem;
+}
+
+/* ==========================================================================
+   FORMS, FIELDSETS & INPUTS — Product Change Form Focus
+   ========================================================================== */
+
+/*
+ * Key issue: Django forms.css sets .form-row { overflow: hidden } which breaks
+ * flex wrapping. We override to overflow: visible.
+ *
+ * Django forms.css sets .aligned label { width: 160px; min-width: 160px }.
+ * Django forms.css sets .colM .aligned .vLargeTextField { width: 610px }.
+ * These fixed widths cause horizontal overflow on small screens.
+ *
+ * The actual structure is:
+ *   .form-row.field-XXX > div > .flex-container > label + input/select/textarea
+ * So we must target .flex-container for flex layout.
+ */
+
+/* Override the overflow: hidden from Django's forms.css */
+.form-row {
+    overflow: visible !important;
+    padding: 12px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.form-row:last-child {
+    border-bottom: none;
+}
+
+/* Flex container is the actual label+input wrapper Django generates */
+.flex-container {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+    gap: 4px 0;
+}
+
+/* Checkbox rows should stay horizontal */
+.flex-container.checkbox-row {
+    flex-wrap: nowrap;
+    align-items: center;
+}
+
+/* Label styling — Desktop: fixed width, acts as column header */
+.aligned label {
+    flex: 0 0 180px;
+    width: 180px;
+    max-width: 180px;
+    min-width: auto !important; /* Override Django's min-width: 160px */
+    float: none !important;
+    margin: 0 !important;
+    padding: 6px 0 0 16px;
+    font-weight: 600;
+    color: #334155;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    text-align: right;
+}
+
+/* Input / Select / Textarea — fill remaining space */
+.form-row input[type=text],
+.form-row input[type=password],
+.form-row input[type=email],
+.form-row input[type=url],
+.form-row input[type=number],
+.form-row input[type=tel],
+.form-row textarea,
+.form-row select,
+.form-row .vTextField {
+    flex: 1 1 200px;
+    max-width: 600px;
+    min-width: 0;
+    width: auto !important; /* Override Django's fixed width: 610px / 30em etc */
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.88rem;
+    color: #0f172a;
+    outline: none !important;
+    transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.form-row input[type=text]:hover,
+.form-row input[type=password]:hover,
+.form-row input[type=email]:hover,
+.form-row input[type=url]:hover,
+.form-row input[type=number]:hover,
+.form-row input[type=tel]:hover,
+.form-row textarea:hover,
+.form-row select:hover {
+    border-color: #94a3b8;
+    background: #f8fafc;
+}
+
+/* Override Django's .colM .aligned .vLargeTextField { width: 610px } */
+.colM .aligned .vLargeTextField,
+.colM .aligned .vXMLLargeTextField {
+    width: auto !important;
+    max-width: 100%;
+}
+
+/* BigInteger and Integer fields shouldn't be super wide */
+.form-row .vBigIntegerField,
+.form-row .vIntegerField {
+    max-width: 280px;
+}
+
+.form-row textarea {
+    min-height: 90px;
+    line-height: 1.5;
+    max-width: 100%;
+}
+
+/* Focus ring */
+.form-row input[type=text]:focus,
+.form-row input[type=password]:focus,
+.form-row input[type=email]:focus,
+.form-row input[type=url]:focus,
+.form-row input[type=number]:focus,
+.form-row input[type=tel]:focus,
+.form-row textarea:focus,
+.form-row select:focus {
+    background: #ffffff;
+    border-color: #2563eb;
+    outline: none !important;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+/* Placeholder styling */
+.form-row input::placeholder,
+.form-row textarea::placeholder,
+.inline-group .tabular td input::placeholder {
+    color: #94a3b8 !important;
+    opacity: 1;
+}
+
+/* Help text — should span full width below the input */
+.form-row .help,
+.form-row .help-tooltip,
+form .aligned p.help,
+form .aligned div.help {
+    flex-basis: 100%;
+    margin-right: 0 !important;
+    margin-left: 0 !important;
+    padding-right: 0 !important;
+    padding-left: 196px; /* 180px label + 16px padding */
+    margin-top: 4px;
+    color: #64748b;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+/* Override Django's form .aligned p.help, div.help { margin-left: 160px } for RTL */
+form .aligned input + p.help,
+form .aligned textarea + p.help,
+form .aligned select + p.help,
+form .aligned input + div.help,
+form .aligned textarea + div.help,
+form .aligned select + div.help {
+    margin-left: 0 !important;
+    padding-left: 196px;
+}
+
+/* Readonly fields (like search_text) */
+.flex-container .readonly {
+    flex: 1 1 200px;
+    min-width: 0;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    padding: 6px 0;
+    color: #475569;
+    font-size: 0.88rem;
+}
+
+/* Multi-field rows (tuple in fieldsets) */
+.form-row .fieldBox {
+    display: flex;
+    flex: 1 1 240px;
+    min-width: 0;
+    align-items: flex-start;
+    float: none !important;
+    margin: 0 0 0 16px;
+}
+
+.form-row .fieldBox:last-child {
+    margin-left: 0;
+}
+
+.form-row .fieldBox label {
+    flex: 0 0 120px;
+    width: 120px;
+    max-width: 120px;
+}
+
+/* Related widget wrappers (category select with add/edit/delete icons) */
+.related-widget-wrapper {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 200px;
+}
+
+.related-widget-wrapper select,
+.related-widget-wrapper .select2-container {
+    flex: 1 1 auto;
+    min-width: 0 !important;
+    max-width: calc(100% - 110px); /* Leave room for action icons */
+}
+
+.related-widget-wrapper > a {
+    flex: 0 0 auto;
+}
+
+/* File upload text in inline tables */
+p.file-upload {
+    word-break: break-all;
+    overflow-wrap: break-word;
+    max-width: 100%;
+    min-width: 0;
+    font-size: 0.82rem;
+}
+
+p.file-upload a {
+    word-break: break-all;
+}
+
+/* ==========================================================================
+   TABULAR INLINES (Variants, Images, Compatibility)
+   — Isolated horizontal scroll container per inline
+   ========================================================================== */
+.inline-group {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-bottom: 24px;
+    overflow: visible !important; /* Override Django responsive.css .inline-group { overflow: auto } */
+}
+
+.inline-group .tabular {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+}
+
+.inline-group .tabular fieldset.module {
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-width: 100%;
+    width: max-content;
+    box-sizing: border-box;
+}
+
+/* Sticky heading inside scrollable tabular */
+.inline-group .tabular fieldset.module h2 {
+    position: sticky;
+    right: 0;
+    left: 0;
+    background: #f1f5f9;
+    color: #1e293b;
+    padding: 10px 16px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    border-bottom: 1px solid #e2e8f0;
+    z-index: 2;
+    margin: 0;
+}
+
+.inline-group .tabular table {
+    width: 100%;
+    min-width: 740px;
+    border-collapse: collapse;
+    border: none;
+    margin: 0;
+    background: #ffffff;
+    table-layout: auto;
+}
+
+.inline-group .tabular th {
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 10px 12px;
+    border-bottom: 2px solid #e2e8f0;
+    white-space: nowrap;
+    text-align: right;
+}
+
+.inline-group .tabular td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+    font-size: 0.85rem;
+}
+
+/* Original column — completely hidden so it NEVER overlaps inputs */
+.inline-group .tabular th.original,
+.inline-group .tabular td.original {
+    display: none !important;
+    width: 0 !important;
+    max-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    overflow: hidden !important;
+    font-size: 0 !important;
+}
+
+.inline-group .tabular td.original p,
+.inline-group .tabular tr.has_original td.original p {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    height: 0 !important;
+    width: 0 !important;
+    overflow: hidden !important;
+    font-size: 0 !important;
+}
+
+.inline-group .tabular tr.has_original td {
+    padding-top: 8px !important;
+}
+
+.inline-group .tabular tr:nth-child(even) td {
+    background: #fbfcfe;
+}
+
+.inline-group .tabular tr:hover td {
+    background: #f0f9ff;
+}
+
+/* Input sizing inside tabular inline cells */
+.inline-group .tabular td input[type=text],
+.inline-group .tabular td input[type=number],
+.inline-group .tabular td input[type=password],
+.inline-group .tabular td select {
+    width: 100%;
+    background: #f8fafc;
+    padding: 7px 10px;
+    font-size: 0.85rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-sizing: border-box;
+    outline: none !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.inline-group .tabular td input[type=text]:hover,
+.inline-group .tabular td input[type=number]:hover,
+.inline-group .tabular td select:hover {
+    border-color: #94a3b8;
+}
+
+.inline-group .tabular td input[type=text]:focus,
+.inline-group .tabular td input[type=number]:focus,
+.inline-group .tabular td select:focus {
+    background: #ffffff;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    outline: none !important;
+}
+
+/* Specific column widths for product variant inline */
+.inline-group .tabular td.field-name {
+    min-width: 130px;
+}
+
+.inline-group .tabular td.field-sku {
+    min-width: 130px;
+}
+
+.inline-group .tabular td.field-price_override {
+    min-width: 110px;
+}
+
+.inline-group .tabular td.field-stock {
+    min-width: 80px;
+    max-width: 100px;
+}
+
+.inline-group .tabular td.field-color_code {
+    min-width: 90px;
+    max-width: 120px;
+}
+
+/* Checkbox columns — compact & centered */
+.inline-group .tabular td.field-is_default,
+.inline-group .tabular td.field-is_active,
+.inline-group .tabular td.field-is_main,
+.inline-group .tabular td.delete,
+.inline-group .tabular th.column-is_default,
+.inline-group .tabular th.column-is_active,
+.inline-group .tabular th.column-is_main,
+.inline-group .tabular th:last-child {
+    width: 65px;
+    min-width: 65px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.inline-group .tabular td.field-is_default input[type=checkbox],
+.inline-group .tabular td.field-is_active input[type=checkbox],
+.inline-group .tabular td.field-is_main input[type=checkbox],
+.inline-group .tabular td.delete input[type=checkbox] {
+    width: auto !important;
+    margin: 0 auto;
+    display: block;
+}
+
+/* Image inline: file upload cell */
+.inline-group .tabular td.field-image {
+    min-width: 200px;
+}
+
+.inline-group .tabular td.field-image p.file-upload {
+    font-size: 0.78rem;
+    line-height: 1.5;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+}
+
+.inline-group .tabular td.field-image p.file-upload a {
+    word-break: break-all;
+    overflow-wrap: anywhere;
+    color: #0284c7;
+    text-decoration: underline;
+    max-width: 220px;
+    display: inline-block;
+}
+
+.inline-group .tabular td.field-image input[type=file] {
+    max-width: 100%;
+    font-size: 0.75rem;
+    border: none;
+    padding: 2px 0;
+}
+
+/* Image preview cell */
+.inline-group .tabular td.field-image_preview,
+.inline-group .tabular th.column-image_preview {
+    width: 65px;
+    min-width: 65px;
+    text-align: center;
+}
+
+/* Variant select in image inline */
+.inline-group .tabular td.field-variant {
+    min-width: 160px;
+}
+
+.inline-group .tabular td.field-variant select {
+    width: 100%;
+}
+
+.inline-group .tabular td.field-variant .related-widget-wrapper {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    width: 100%;
+}
+
+.inline-group .tabular td.field-variant .related-widget-wrapper select {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: calc(100% - 90px);
+}
+
+.inline-group .tabular td.field-variant .related-widget-wrapper > a img {
+    width: 18px;
+    height: 18px;
+}
+
+/* Alt text column */
+.inline-group .tabular td.field-alt_text {
+    min-width: 120px;
+}
+
+/* Display order */
+.inline-group .tabular td.field-display_order,
+.inline-group .tabular th.column-display_order {
+    width: 75px;
+    min-width: 75px;
+}
+
+/* Compatibility inline: phone_model autocomplete */
+.inline-group .tabular td.field-phone_model {
+    min-width: 220px;
+}
+
+.inline-group .tabular td.field-phone_model .related-widget-wrapper {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    width: 100%;
+}
+
+.inline-group .tabular td.field-phone_model .select2-container {
+    flex: 1 1 auto;
+    min-width: 120px !important;
+    max-width: calc(100% - 90px) !important;
+}
+
+.inline-group .tabular td.field-phone_model .related-widget-wrapper > a img {
+    width: 18px;
+    height: 18px;
+}
+
+/* Notes column */
+.inline-group .tabular td.field-notes {
+    min-width: 160px;
+}
+
+/* Add row link */
+.inline-group .tabular tr.add-row td {
+    padding: 8px 10px;
+}
+
+/* ==========================================================================
+   CHANGELIST (Product list page)
+   ========================================================================== */
+#changelist {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+#changelist .changelist-form-container {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+}
+
+#changelist-form {
+    min-width: 0;
+    max-width: 100%;
+}
+
+#changelist-form .results {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+    min-width: 0;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    margin-bottom: 16px;
+}
+
+#changelist table#result_list {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+    margin: 0;
+}
+
+#changelist table#result_list thead th {
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 700;
+    padding: 10px 12px;
+    border-bottom: 2px solid #e2e8f0;
+    white-space: nowrap;
+    text-align: right;
+}
+
+#changelist table#result_list tbody td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+}
+
+#changelist table#result_list tbody tr:nth-child(even) td {
+    background: #fbfcfe;
+}
+
+#changelist table#result_list tbody tr:hover td {
+    background: #f0f9ff;
+}
+
+#changelist-filter {
+    flex: 0 0 240px;
+    min-width: 240px;
+    max-width: 260px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    margin: 0;
+    overflow: hidden;
+}
+
+#changelist-filter h2 {
+    background: #f1f5f9;
+    color: #1e293b;
+    font-size: 0.88rem;
+    font-weight: 700;
+    padding: 8px 12px;
+    margin: 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+#changelist-filter h3,
+#changelist-filter details summary {
+    font-size: 0.82rem;
+    color: #475569;
+    font-weight: 600;
+    padding: 6px 12px;
+}
+
+#changelist-filter ul {
+    padding: 0 12px 10px 12px;
+    margin: 0;
+}
+
+#changelist-filter li {
+    font-size: 0.82rem;
+    margin-bottom: 3px;
+}
+
+#changelist-filter li.selected a {
+    color: #0284c7;
+    font-weight: 700;
+}
+
+/* ==========================================================================
+   BUTTONS & SUBMIT ROW
+   ========================================================================== */
+.button,
+input[type=submit],
+input[type=button],
+.submit-row input,
+a.button {
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 0 20px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+    font-size: 0.88rem;
+    line-height: normal;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    min-height: 40px;
+    box-sizing: border-box;
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.2);
+}
+
+.button:hover,
+input[type=submit]:hover,
+input[type=button]:hover {
+    background: #1d4ed8;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.button.default,
+input[type=submit].default {
+    background: #059669;
+    box-shadow: 0 1px 3px rgba(5, 150, 105, 0.2);
+}
+
+.button.default:hover,
+input[type=submit].default:hover {
+    background: #047857;
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+}
+
+.submit-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 14px 20px !important;
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px !important;
+    margin-top: 24px !important;
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.submit-row input,
+.submit-row a.button {
+    margin: 0 !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    line-height: normal !important;
+    padding: 0 20px !important;
+    box-sizing: border-box !important;
+    border-radius: 10px !important;
+}
+
+/* Delete button in submit row — styled identically to other action buttons */
+.submit-row a.deletelink {
+    background: #dc2626 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 10px !important;
+    padding: 0 22px !important;
+    font-weight: 600 !important;
+    font-size: 0.88rem !important;
+    line-height: normal !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    text-decoration: none !important;
+    cursor: pointer !important;
+    transition: background 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease !important;
+    box-shadow: 0 1px 3px rgba(220, 38, 38, 0.25) !important;
+    margin-right: auto !important;
+    margin-left: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    vertical-align: middle !important;
+    overflow: visible !important;
+}
+
+.submit-row a.deletelink:hover,
+.submit-row a.deletelink:focus {
+    background: #b91c1c !important;
+    color: #ffffff !important;
+    text-decoration: none !important;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.35) !important;
+}
+
+/* Table inline delete button (round 'x' icon) */
+.inline-group .tabular td.delete .inline-deletelink {
+    float: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    vertical-align: middle !important;
+    margin: 0 auto !important;
+    width: 22px !important;
+    height: 22px !important;
+    background-size: contain !important;
+    cursor: pointer;
+}
+
+/* ==========================================================================
+   AUTOCOMPLETE & SELECT2
+   ========================================================================== */
+.select2-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+}
+
+.related-widget-wrapper .select2-container {
+    width: auto !important;
+    flex: 1 1 200px !important;
+    max-width: calc(100% - 110px) !important;
+    min-width: 140px !important;
+}
+
+.select2-container--admin-autocomplete .select2-selection--single {
+    height: 38px !important;
+    border-radius: 6px !important;
+    border: 1px solid #cbd5e1 !important;
+    display: flex !important;
+    align-items: center !important;
+}
+
+/* Inside tabular inlines, limit select2 size so it fits inside table cells */
+.inline-group .tabular td .select2-container {
+    min-width: 120px !important;
+    max-width: 220px !important;
+    width: 180px !important;
+}
+
+.inline-group .tabular td .related-widget-wrapper .select2-container {
+    min-width: 120px !important;
+    max-width: 180px !important;
+    width: 160px !important;
+}
+
+/* ==========================================================================
+   LTR FIELDS (Digits, Numbers, SKUs, Codes)
+   ========================================================================== */
+.ltr-field,
+td.field-phone_number,
+td.field-order_number,
+td.field-sku,
+td.field-authority,
+td.field-ref_id,
+td.field-card_pan,
+td.field-card_hash,
+td.field-postal_code,
+td.field-registration_number,
+td.field-economic_code,
+td.field-code,
+input#id_phone_number,
+input#id_postal_code,
+input#id_registration_number,
+input#id_economic_code,
+input#id_sku {
+    direction: ltr !important;
+    text-align: left !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   IMAGE THUMBNAILS
+   ========================================================================== */
+.admin-thumbnail {
+    max-height: 48px;
+    max-width: 48px;
+    object-fit: contain;
+    border-radius: 4px;
+    border: 1px solid #e2e8f0;
+    vertical-align: middle;
+}
+
+/* ==========================================================================
+   CUSTOM SCROLLBARS (for tabular inlines and changelist results)
+   ========================================================================== */
+.inline-group .tabular::-webkit-scrollbar,
+#changelist-form .results::-webkit-scrollbar {
+    height: 6px;
+    width: 6px;
+}
+
+.inline-group .tabular::-webkit-scrollbar-track,
+#changelist-form .results::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+}
+
+.inline-group .tabular::-webkit-scrollbar-thumb,
+#changelist-form .results::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 3px;
+}
+
+.inline-group .tabular::-webkit-scrollbar-thumb:hover,
+#changelist-form .results::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS
+   ========================================================================== */
+
+/* ─── <= 1023px: Tablet Landscape / Small Desktop ──────────────────────── */
+@media (max-width: 1023px) {
+    /* Changelist: stack filter above results */
+    #changelist {
+        flex-direction: column-reverse;
+        gap: 16px;
+    }
+
+    #changelist-filter {
+        flex: none;
+        width: 100% !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
+        margin-bottom: 12px;
+    }
+
+    #changelist-filter details summary {
+        padding: 8px 12px;
+        cursor: pointer;
+        font-weight: 700;
+    }
+
+    /* Form rows: label stacks above input */
+    .flex-container {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .flex-container.checkbox-row {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .aligned label {
+        flex: none;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: auto !important;
+        padding: 0 0 6px 0 !important;
+        text-align: right;
+    }
+
+    .form-row input[type=text],
+    .form-row input[type=password],
+    .form-row input[type=email],
+    .form-row input[type=url],
+    .form-row input[type=number],
+    .form-row input[type=tel],
+    .form-row textarea,
+    .form-row select,
+    .form-row .vTextField {
+        flex: none;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .form-row .vBigIntegerField,
+    .form-row .vIntegerField {
+        max-width: 100% !important;
+    }
+
+    .related-widget-wrapper {
+        width: 100%;
+    }
+
+    .related-widget-wrapper select,
+    .related-widget-wrapper .select2-container {
+        max-width: calc(100% - 110px);
+    }
+
+    .form-row .fieldBox {
+        flex-direction: column;
+        width: 100% !important;
+        margin: 0 0 12px 0 !important;
+    }
+
+    .form-row .fieldBox label {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .form-row .help,
+    .form-row .help-tooltip,
+    form .aligned p.help,
+    form .aligned div.help,
+    form .aligned input + p.help,
+    form .aligned textarea + p.help,
+    form .aligned select + p.help,
+    form .aligned input + div.help,
+    form .aligned textarea + div.help,
+    form .aligned select + div.help {
+        margin-right: 0 !important;
+        margin-left: 0 !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
+
+    .flex-container .readonly {
+        flex: none;
+        width: 100%;
+    }
+}
+
+/* ─── <= 767px: Tablet Portrait & Mobile ────────────────────────────────── */
+@media (max-width: 767px) {
+    #header {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px 14px;
+        gap: 10px;
+    }
+
+    #user-tools {
+        justify-content: flex-start;
+        border-top: 1px solid #1e293b;
+        padding-top: 8px;
+        font-size: 0.78rem;
+    }
+
+    #content {
+        padding: 12px 10px;
+    }
+
+    div.breadcrumbs {
+        padding: 8px 14px;
+        font-size: 0.78rem;
+    }
+
+    .form-row {
+        padding: 10px 10px;
+    }
+
+    /* Submit row: stack vertically */
+    .submit-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        padding: 12px 10px !important;
+        gap: 8px !important;
+    }
+
+    .submit-row input,
+    .submit-row a.button,
+    .submit-row a.deletelink {
+        width: 100% !important;
+        text-align: center !important;
+        justify-content: center !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        padding: 0 16px !important;
+        margin: 0 !important;
+        box-sizing: border-box !important;
+        line-height: normal !important;
+        border-radius: 10px !important;
+        overflow: visible !important;
+    }
+
+    /* Tabular inline table minimum width reduced for mobile */
+    .inline-group .tabular table {
+        min-width: 500px;
+    }
+
+    /* Related widget action icons smaller on mobile */
+    .related-widget-wrapper > a img,
+    .inline-group .tabular td .related-widget-wrapper > a img {
+        width: 16px;
+        height: 16px;
+    }
+
+    /* Inline original text even more compact */
+    .inline-group .tabular td.original p {
+        max-width: 120px;
+        font-size: 0.72rem;
+    }
+}
+
+/* ─── <= 375px: Small Mobile ────────────────────────────────────────────── */
+@media (max-width: 375px) {
+    #header {
+        padding: 8px 10px;
+    }
+
+    .brand-title {
+        font-size: 1.1rem;
+    }
+
+    #content {
+        padding: 8px 6px;
+    }
+
+    div.breadcrumbs {
+        padding: 6px 10px;
+        font-size: 0.75rem;
+    }
+
+    .module caption {
+        padding: 8px 12px;
+        font-size: 0.88rem;
+    }
+
+    .form-row {
+        padding: 8px 6px;
+    }
+
+    /* h1, h2 page titles */
+    #content > h1 {
+        font-size: 1.1rem;
+    }
+
+    #content > h2 {
+        font-size: 0.9rem;
+        word-break: break-word;
+    }
+}

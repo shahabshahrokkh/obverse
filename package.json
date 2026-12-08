@@ -1,0 +1,15 @@
+{
+  "name": "obverse-frontend",
+  "private": true,
+  "scripts": {
+    "build:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/output.css --minify",
+    "watch:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/output.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4"
+  },
+  "dependencies": {
+    "@alpinejs/csp": "^3.17.5",
+    "vazirmatn": "^33.0.3"
+  }
+}

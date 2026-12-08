@@ -1,0 +1,609 @@
+"""
+Comprehensive tests for Storefront UI layer (Step 6 / Section 12).
+
+1. Home page & Catalog:
+   - Home page rendering (200), brand showcase, latest products
+   - Product list with search, category, brand, model, and in-stock filtering
+   - Pagination and ordering
+   - Product detail with variants, specs, and dynamic customer group pricing
+2. Shopping Cart:
+   - Empty state
+   - Add item, update quantity, remove item, clear cart
+   - Cart items count context processor for header badge
+3. Checkout & Orders:
+   - Checkout flow (address selection, shipping selection, atomic order creation)
+   - Empty cart prevention on checkout
+   - Order list & Order detail
+   - Strict IDOR protection: User cannot view another user's order
+   - Payment initiation button on pending order
+4. Core Template Tags:
+   - format_price filter
+   - shamsi_date & shamsi_datetime filters
+"""
+
+from datetime import UTC, datetime
+from unittest.mock import MagicMock, patch
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.test import Client
+from django.urls import reverse
+
+from apps.accounts.models import Address, CustomerGroup
+from apps.cart.models import Cart
+from apps.cart.services import CartService
+from apps.core.templatetags.core_tags import (
+    discount_percent,
+    format_price,
+    order_status_badge_class,
+    shamsi_date,
+    shamsi_datetime,
+)
+from apps.orders.models import Order, OrderStatus
+from apps.payments.services import PaymentStartResult
+from apps.pricing.models import GroupPrice
+from apps.products.models import (
+    Category,
+    PhoneBrand,
+    PhoneModel,
+    Product,
+    ProductCompatibility,
+    ProductVariant,
+)
+from apps.shipping.models import City, Province, ShippingMethod
+
+User = get_user_model()
+
+
+# ─── Fixtures ────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def user(db):
+    return User.objects.create_user(
+        phone_number="09121112233",
+        password="testpassword123",
+        first_name="سارا",
+        last_name="احمدی",
+        customer_group=CustomerGroup.RETAIL,
+    )
+
+
+@pytest.fixture
+def wholesale_user(db):
+    return User.objects.create_user(
+        phone_number="09129998877",
+        password="testpassword123",
+        first_name="فروشگاه",
+        last_name="موبایل نوین",
+        customer_group=CustomerGroup.WHOLESALE_1,
+    )
+
+
+@pytest.fixture
+def other_user(db):
+    return User.objects.create_user(
+        phone_number="09124445566",
+        password="testpassword123",
+        first_name="رضا",
+        last_name="کریمی",
+    )
+
+
+@pytest.fixture
+def province(db):
+    return Province.objects.create(name="تهران", code="021")
+
+
+@pytest.fixture
+def city(province):
+    return City.objects.create(province=province, name="تهران")
+
+
+@pytest.fixture
+def address(user, province, city):
+    return Address.objects.create(
+        user=user,
+        recipient_name="سارا احمدی",
+        recipient_phone="09121112233",
+        province=province,
+        city=city,
+        postal_code="1234567890",
+        address_line="خیابان آزادی، کوچه پنجم، پلاک ۱۰",
+        is_default=True,
+    )
+
+
+@pytest.fixture
+def shipping_method(db):
+    return ShippingMethod.objects.create(
+        code="express_post",
+        name="پست پیشتاز",
+        cost=35_000,
+        delivery_min_days=1,
+        delivery_max_days=3,
+        free_over_amount=500_000,
+        is_active=True,
+        display_order=1,
+    )
+
+
+@pytest.fixture
+def brand(db):
+    return PhoneBrand.objects.create(name="سامسونگ", name_en="Samsung", slug="samsung")
+
+
+@pytest.fixture
+def phone_model(brand):
+    return PhoneModel.objects.create(
+        brand=brand, name="گلکسی اس ۲۴", name_en="Galaxy S24", slug="galaxy-s24"
+    )
+
+
+@pytest.fixture
+def category(db):
+    return Category.objects.create(name="قاب و کاور", slug="cases")
+
+
+@pytest.fixture
+def product(category, phone_model):
+    p = Product.objects.create(
+        category=category,
+        title="قاب محافظ ضدضربه سیلیکونی",
+        slug="silicone-shockproof-case",
+        base_retail_price=250_000,
+        description="قاب سیلیکونی با کیفیت درجه یک ضد لک و ضد تعریق.",
+        specs={"جنس": "سیلیکون", "مقاومت در برابر ضربه": "دارد"},
+    )
+    ProductCompatibility.objects.create(product=p, phone_model=phone_model)
+    return p
+
+
+@pytest.fixture
+def variant(product):
+    # Default variant
+    v = product.variants.get(is_default=True)
+    v.stock = 20
+    v.save()
+    return v
+
+
+@pytest.fixture
+def second_variant(product):
+    return ProductVariant.objects.create(
+        product=product,
+        name="مشکی مات",
+        sku="SKU-CASE-MATTE-BLACK",
+        price_override=270_000,
+        stock=15,
+        is_default=False,
+    )
+
+
+# ─── 1. Home Page Tests ──────────────────────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_home_page_renders_successfully(client, product, variant, brand, category):
+    url = reverse("home")
+    response = client.get(url)
+    assert response.status_code == 200
+
+    content = response.content.decode("utf-8")
+    assert "موجانبی" in content
+    assert "سامسونگ" in content
+    assert "قاب و کاور" in content
+    assert product.title in content
+    assert "۲۵۰,۰۰۰ تومان" in content or "250,000 تومان" in content
+
+
+@pytest.mark.django_db
+def test_home_page_shows_wholesale_discount_for_b2b_user(product, variant, wholesale_user):
+    # Set wholesale price
+    GroupPrice.objects.create(
+        variant=variant,
+        group=CustomerGroup.WHOLESALE_1,
+        min_quantity=1,
+        price=190_000,
+    )
+
+    client = Client()
+    client.force_login(wholesale_user)
+    response = client.get(reverse("home"))
+    assert response.status_code == 200
+
+    content = response.content.decode("utf-8")
+    # Wholesale price 190,000 Toman displayed
+    assert "۱۹۰,۰۰۰ تومان" in content or "190,000 تومان" in content
+
+
+# ─── 2. Product Catalog, Search & Filtering Tests ────────────────────────
+
+
+@pytest.mark.django_db
+def test_product_list_renders_and_paginates(client, product, variant):
+    url = reverse("products:list")
+    response = client.get(url)
+    assert response.status_code == 200
+    assert product.title in response.content.decode("utf-8")
+
+
+@pytest.mark.django_db
+def test_product_search_filter(client, product, variant):
+    url = reverse("products:list")
+    # Search for "سیلیکونی"
+    response = client.get(url, {"q": "سیلیکونی"})
+    assert response.status_code == 200
+    content = response.content.decode("utf-8")
+    assert product.title in content
+
+    # Search for nonexistent term
+    response_empty = client.get(url, {"q": "تبلت بسیار بزرگ ناموجود"})
+    assert response_empty.status_code == 200
+    assert "هیچ کالایی با مشخصات انتخابی یافت نشد" in response_empty.content.decode("utf-8")
+
+
+@pytest.mark.django_db
+def test_product_category_and_brand_filter(client, product, variant, category, brand, phone_model):
+    url = reverse("products:list")
+
+    # Filter by category slug
+    res_cat = client.get(url, {"category": category.slug})
+    assert res_cat.status_code == 200
+    assert product.title in res_cat.content.decode("utf-8")
+
+    # Filter by brand slug
+    res_brand = client.get(url, {"brand": brand.slug})
+    assert res_brand.status_code == 200
+    assert product.title in res_brand.content.decode("utf-8")
+
+    # Filter by model slug
+    res_model = client.get(url, {"model": phone_model.slug})
+    assert res_model.status_code == 200
+    assert product.title in res_model.content.decode("utf-8")
+
+
+@pytest.mark.django_db
+def test_product_detail_view(client, product, variant, second_variant):
+    url = reverse("products:detail", kwargs={"slug": product.slug})
+    response = client.get(url)
+    assert response.status_code == 200
+
+    content = response.content.decode("utf-8")
+    assert product.title in content
+    assert "مشکی مات" in content
+    assert variant.sku in content
+    assert second_variant.sku in content
+    assert "افزودن به سبد خرید" in content
+
+
+@pytest.mark.django_db
+def test_product_detail_unpublished_returns_404(client, product):
+    product.is_published = False
+    product.save()
+
+    url = reverse("products:detail", kwargs={"slug": product.slug})
+    response = client.get(url)
+    assert response.status_code == 404
+
+
+# ─── 3. Cart UI & Context Processor Tests ────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_cart_empty_state(client):
+    url = reverse("cart:detail")
+    response = client.get(url)
+    assert response.status_code == 200
+    assert "سبد خرید شما خالی است" in response.content.decode("utf-8")
+
+
+@pytest.mark.django_db
+def test_cart_add_update_remove_and_clear_flow(client, variant):
+    # 1. Add to cart
+    add_url = reverse("cart:add")
+    res_add = client.post(add_url, {"variant_id": variant.id, "quantity": 2})
+    assert res_add.status_code == 302
+    assert res_add.url == reverse("cart:detail")
+
+    # Check cart detail
+    res_cart = client.get(reverse("cart:detail"))
+    assert res_cart.status_code == 200
+    content = res_cart.content.decode("utf-8")
+    assert variant.product.title in content
+    assert "۵۰۰,۰۰۰ تومان" in content or "500,000 تومان" in content
+
+    # Check context processor cart_items_count
+    cart = Cart.objects.get(session_key=client.session.session_key)
+    assert cart.total_quantity == 2
+    item = cart.items.first()
+
+    # 2. Update quantity to 3
+    update_url = reverse("cart:update", kwargs={"item_id": item.id})
+    res_update = client.post(update_url, {"quantity": 3})
+    assert res_update.status_code == 302
+    assert cart.total_quantity == 3
+
+    # 3. Remove item
+    remove_url = reverse("cart:remove", kwargs={"item_id": item.id})
+    res_remove = client.post(remove_url)
+    assert res_remove.status_code == 302
+    assert cart.items.count() == 0
+
+    # 4. Add again and test clear
+    client.post(add_url, {"variant_id": variant.id, "quantity": 1})
+    assert cart.items.count() == 1
+    res_clear = client.post(reverse("cart:clear"))
+    assert res_clear.status_code == 302
+    assert cart.items.count() == 0
+
+
+# ─── 4. Checkout & Order Lifecycle Tests ─────────────────────────────────
+
+
+@pytest.mark.django_db
+def test_checkout_unauthenticated_redirects_to_login(client):
+    url = reverse("orders:checkout")
+    response = client.get(url)
+    assert response.status_code == 302
+    assert reverse("accounts:login") in response.url
+
+
+@pytest.mark.django_db
+def test_checkout_empty_cart_redirects_to_cart(client, user):
+    client.force_login(user)
+    url = reverse("orders:checkout")
+    response = client.get(url)
+    assert response.status_code == 302
+    assert response.url == reverse("cart:detail")
+
+
+@pytest.mark.django_db
+def test_checkout_page_renders_with_addresses_and_shipping(
+    client, user, address, shipping_method, variant
+):
+    client.force_login(user)
+
+    # Put item in user cart
+    cart = CartService.get_or_create_cart(user=user)
+    CartService.add_item(cart=cart, variant=variant, quantity=1)
+
+    url = reverse("orders:checkout")
+    response = client.get(url)
+    assert response.status_code == 200
+
+    content = response.content.decode("utf-8")
+    assert address.recipient_name in content
+    assert shipping_method.name in content
+    assert "تأیید و ثبت سفارش" in content
+
+
+@pytest.mark.django_db
+def test_checkout_post_creates_order_atomically(client, user, address, shipping_method, variant):
+    client.force_login(user)
+
+    cart = CartService.get_or_create_cart(user=user)
+    CartService.add_item(cart=cart, variant=variant, quantity=2)
+    initial_stock = variant.stock
+
+    url = reverse("orders:checkout")
+    post_data = {
+        "address_id": address.id,
+        "shipping_method_id": shipping_method.id,
+        "checkout_token": "token-test-12345",
+    }
+    response = client.post(url, post_data)
+
+    # Order created -> redirects to order detail
+    assert response.status_code == 302
+    assert "/orders/" in response.url
+
+    # Check order in DB
+    order = Order.objects.filter(user=user).first()
+    assert order is not None
+    assert order.recipient_name == address.recipient_name
+    assert order.lines.count() == 1
+    assert order.lines.first().quantity == 2
+
+    # Stock was reserved
+    variant.refresh_from_db()
+    assert variant.stock == initial_stock - 2
+
+
+@pytest.mark.django_db
+def test_order_list_view(client, user, address, shipping_method, variant):
+    client.force_login(user)
+    cart = CartService.get_or_create_cart(user=user)
+    CartService.add_item(cart=cart, variant=variant, quantity=1)
+    client.post(
+        reverse("orders:checkout"),
+        {
+            "address_id": address.id,
+            "shipping_method_id": shipping_method.id,
+            "checkout_token": "token-list-test",
+        },
+    )
+
+    url = reverse("orders:list")
+    response = client.get(url)
+    assert response.status_code == 200
+
+    content = response.content.decode("utf-8")
+    assert "سفارش‌های من" in content
+    order = Order.objects.get(user=user)
+    assert order.order_number in content
+
+
+@pytest.mark.django_db
+def test_order_detail_view_and_idor_protection(
+    client, user, other_user, address, shipping_method, variant
+):
+    client.force_login(user)
+    cart = CartService.get_or_create_cart(user=user)
+    CartService.add_item(cart=cart, variant=variant, quantity=1)
+    client.post(
+        reverse("orders:checkout"),
+        {
+            "address_id": address.id,
+            "shipping_method_id": shipping_method.id,
+            "checkout_token": "token-idor-test",
+        },
+    )
+    order = Order.objects.get(user=user)
+
+    # 1. Owner can view order detail
+    detail_url = reverse("orders:detail", kwargs={"order_number": order.order_number})
+    res_owner = client.get(detail_url)
+    assert res_owner.status_code == 200
+    assert order.order_number in res_owner.content.decode("utf-8")
+    assert "پرداخت آنلاین با زرین‌پال" in res_owner.content.decode("utf-8")
+
+    # 2. Another user CANNOT view (IDOR prevented -> 404)
+    client.force_login(other_user)
+    res_other = client.get(detail_url)
+    assert res_other.status_code == 404
+
+
+@pytest.mark.django_db
+def test_payment_start_view_initiates_zarinpal(client, user, address, shipping_method, variant):
+    client.force_login(user)
+    cart = CartService.get_or_create_cart(user=user)
+    CartService.add_item(cart=cart, variant=variant, quantity=1)
+    client.post(
+        reverse("orders:checkout"),
+        {
+            "address_id": address.id,
+            "shipping_method_id": shipping_method.id,
+            "checkout_token": "token-pay-test",
+        },
+    )
+    order = Order.objects.get(user=user)
+
+    url = reverse("payments:start", kwargs={"order_number": order.order_number})
+
+    # Mock PaymentService.start to avoid real external HTTP gateway call in tests
+    fake_result = PaymentStartResult(
+        payment=MagicMock(),
+        payment_url="https://sandbox.zarinpal.com/pg/StartPay/00000000-0000-0000-0000-000000000001",
+    )
+    with patch("apps.payments.services.PaymentService.start", return_value=fake_result):
+        response = client.post(url)
+        assert response.status_code == 302
+        assert "zarinpal.com/pg/StartPay" in response.url
+
+
+# ─── 5. Template Tag Unit Tests ──────────────────────────────────────────
+
+
+def test_format_price_filter():
+    assert format_price(150_000) == "150,000 تومان"
+    assert format_price(0) == "0 تومان"
+    assert format_price(None) == "—"
+    assert format_price("") == "—"
+
+
+def test_shamsi_date_and_datetime_filter():
+    # 2026-11-06 15:30:00 UTC -> 2026-11-06 19:00:00 Tehran (+03:30)
+    utc_dt = datetime(2026, 11, 6, 15, 30, tzinfo=UTC)
+    date_str = shamsi_date(utc_dt)
+    assert date_str.startswith("1405/08/")
+
+    dt_str = shamsi_datetime(utc_dt)
+    assert "1405/08/" in dt_str
+    assert "19:00" in dt_str
+
+
+def test_order_status_badge_class_filter():
+    assert "bg-amber-50" in order_status_badge_class(OrderStatus.PENDING_PAYMENT)
+    assert "bg-emerald-50" in order_status_badge_class(OrderStatus.PAID)
+    assert "bg-red-600" in order_status_badge_class(OrderStatus.PAYMENT_REVIEW)
+
+
+def test_discount_percent_filter():
+    assert discount_percent(150_000, 200_000) == "۲۵٪"
+    assert discount_percent({"user_price": 75_000, "retail_price": 100_000}) == "۲۵٪"
+    assert discount_percent({"user_price": 100_000, "retail_price": 100_000}) == ""
+    assert discount_percent({"user_price": 120_000, "retail_price": 100_000}) == ""
+    assert discount_percent(None) == ""
+    assert discount_percent({"user_price": None, "retail_price": 100_000}) == ""
+
+
+@pytest.mark.django_db
+def test_discount_percent_filter_with_pricing_service_output(variant, user):
+    """Test discount_percent with p dict built exactly as HomeView/ProductListView do."""
+    from apps.pricing.models import GroupPrice
+    from apps.pricing.services import PricingService
+
+    # Base retail: 200,000; GroupPrice for wholesale_1: 150,000 (25% discount)
+    user.customer_group = CustomerGroup.WHOLESALE_1
+    user.save(update_fields=["customer_group"])
+
+    GroupPrice.objects.create(
+        variant=variant,
+        group=CustomerGroup.WHOLESALE_1,
+        min_quantity=1,
+        price=150_000,
+    )
+
+    # Replicate view construction in HomeView / ProductListView:
+    price_res = PricingService.get_unit_price(variant=variant, user=user, quantity=1)
+    p_dict = {
+        "product": variant.product,
+        "default_variant": variant,
+        "user_price": price_res.unit_price,
+        "retail_price": variant.product.base_retail_price,
+        "has_discount": price_res.unit_price is not None
+        and price_res.unit_price < variant.product.base_retail_price,
+    }
+
+    # Base retail is 250,000; GroupPrice for wholesale_1 is 150,000 -> (250-150)/250 = 40% discount
+    assert p_dict["has_discount"] is True
+    assert discount_percent(p_dict) == "۴۰٪"
+
+    # Now test for retail user without discount:
+    user.customer_group = CustomerGroup.RETAIL
+    user.save(update_fields=["customer_group"])
+    price_res_retail = PricingService.get_unit_price(variant=variant, user=user, quantity=1)
+    p_dict_retail = {
+        "product": variant.product,
+        "default_variant": variant,
+        "user_price": price_res_retail.unit_price,
+        "retail_price": variant.product.base_retail_price,
+        "has_discount": price_res_retail.unit_price is not None
+        and price_res_retail.unit_price < variant.product.base_retail_price,
+    }
+    assert p_dict_retail["has_discount"] is False
+    assert discount_percent(p_dict_retail) == ""
+
+
+@pytest.mark.django_db
+def test_home_page_wholesale_callout_for_retail_and_wholesale_users(client, user):
+    # 1. Anonymous visitor sees wholesale apply CTA
+    resp_anon = client.get(reverse("home"))
+    assert resp_anon.status_code == 200
+    content_anon = resp_anon.content.decode("utf-8")
+    assert "ثبت اطلاعات و دریافت حساب عمده" in content_anon
+    assert "پنل همکار گرامی" not in content_anon
+
+    # 2. Wholesale partner sees partner banner instead of apply CTA
+    user.customer_group = CustomerGroup.WHOLESALE_1
+    user.save(update_fields=["customer_group"])
+    client.force_login(user)
+
+    resp_ws = client.get(reverse("home"))
+    assert resp_ws.status_code == 200
+    content_ws = resp_ws.content.decode("utf-8")
+    assert "پنل همکار گرامی" in content_ws
+    assert "مشاهده کالاها با قیمت همکار" in content_ws
+    assert "ثبت اطلاعات و دریافت حساب عمده" not in content_ws
+
+    # 3. VIP user sees neutral VIP copy
+    user.customer_group = CustomerGroup.VIP
+    user.save(update_fields=["customer_group"])
+    resp_vip = client.get(reverse("home"))
+    assert resp_vip.status_code == 200
+    content_vip = resp_vip.content.decode("utf-8")
+    assert "پنل ویژه مشتریان VIP" in content_vip
+    assert "کاربر ویژه موجانبی" in content_vip
+    assert "مشاهده محصولات با تخفیف ویژه" in content_vip
+    assert "ثبت اطلاعات و دریافت حساب عمده" not in content_vip

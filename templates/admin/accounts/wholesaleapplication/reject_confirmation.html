@@ -1,0 +1,63 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+<a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+&rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+&rsaquo; <a href="{% url 'admin:accounts_wholesaleapplication_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+&rsaquo; رد درخواست‌های عمده
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="module" style="padding: 24px; max-width: 800px; margin: 0 auto; background: white;">
+    <h2 style="color: #b91c1c; margin-bottom: 16px;">رد درخواست‌های همکاری عمده</h2>
+    <p style="margin-bottom: 20px; line-height: 1.8;">
+        شما در حال رد درخواست‌های زیر هستید. لطفاً دلیل رد درخواست را وارد کنید. این دلیل در پرونده متقاضی ثبت خواهد شد.
+    </p>
+
+    <form method="post" action="">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="reject_applications">
+        <input type="hidden" name="apply" value="1">
+        {% for app_id in selected_ids %}
+            <input type="hidden" name="_selected_action" value="{{ app_id }}">
+        {% endfor %}
+
+        <div style="margin-bottom: 24px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                        <th style="padding: 10px 16px; text-align: right;">نام فروشگاه / شرکت</th>
+                        <th style="padding: 10px 16px; text-align: right;">شماره موبایل</th>
+                        <th style="padding: 10px 16px; text-align: right;">شماره ثبت / پروانه</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in applications %}
+                    <tr style="border-bottom: 1px solid #f1f5f9;">
+                        <td style="padding: 10px 16px; font-weight: bold;">{{ app.company_name }}</td>
+                        <td style="padding: 10px 16px; direction: ltr; text-align: left;">{{ app.user.phone_number }}</td>
+                        <td style="padding: 10px 16px; direction: ltr; text-align: left;">{{ app.registration_number }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+            <label for="id_rejection_reason" style="display: block; font-weight: bold; margin-bottom: 8px;">
+                دلیل رد درخواست (الزامی):
+            </label>
+            <textarea name="rejection_reason" id="id_rejection_reason" rows="4" style="width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px;" required placeholder="مثال: مدارک ارائه‌شده ناخوانا است یا پروانه کسب منقضی شده است..."></textarea>
+        </div>
+
+        <div class="submit-row" style="display: flex; gap: 12px; align-items: center; background: none; padding: 0;">
+            <input type="submit" value="تأیید و ثبت رد درخواست" style="background: #dc2626; color: white; padding: 10px 20px; font-weight: bold; border-radius: 6px; border: none; cursor: pointer;">
+            <a href="{% url 'admin:accounts_wholesaleapplication_changelist' %}" class="button cancel-link" style="background: #64748b; color: white; padding: 10px 20px; text-decoration: none; border-radius: 6px; display: inline-block;">انصراف</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+

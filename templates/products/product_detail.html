@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% load static core_tags l10n %}
+
+{% block title %}{{ product.title }}{% endblock %}
+
+{% block content %}
+<div class="space-y-8"
+     x-data="productDetail"
+     data-initial-variant-id="{{ selected_variant_info.variant.id|default:'' }}"
+     data-initial-price="{{ selected_variant_info.user_price|default:product.base_retail_price|unlocalize }}"
+     data-initial-retail="{{ selected_variant_info.retail_price|default:product.base_retail_price|unlocalize }}"
+     data-initial-stock="{{ selected_variant_info.stock|default:0|unlocalize }}"
+     data-initial-image="{% if images %}{{ images.0.image.url }}{% endif %}">
+
+    <!-- Breadcrumb -->
+    <nav class="flex items-center gap-2 text-xs text-gray-500">
+        <a href="{% url 'home' %}" class="hover:text-blue-600">خانه</a>
+        <span>/</span>
+        <a href="{% url 'products:list' %}?category={{ product.category.slug }}" class="hover:text-blue-600">
+            {{ product.category.name }}
+        </a>
+        <span>/</span>
+        <span class="text-gray-900 font-medium truncate max-w-xs">{{ product.title }}</span>
+    </nav>
+
+    <!-- Main Detail Card -->
+    <div class="bg-white rounded-2xl border border-gray-200 p-6 lg:p-8 shadow-xs">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+
+            <!-- Gallery -->
+            <div class="space-y-4">
+                <!-- Main Image Preview -->
+                <div class="aspect-square bg-gray-50 rounded-xl border border-gray-200 overflow-hidden flex items-center justify-center p-6 relative">
+                    <template x-if="activeImage">
+                        <img :src="activeImage" alt="{{ product.title }}" class="max-w-full max-h-full object-contain">
+                    </template>
+                    <template x-if="!activeImage">
+                        <div class="text-gray-400 flex flex-col items-center">
+                            <svg class="w-20 h-20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <span class="text-xs mt-2">تصویری بارگذاری نشده است</span>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Thumbnails -->
+                {% if images and images|length > 1 %}
+                <div class="flex items-center gap-3 overflow-x-auto pb-2">
+                    {% for img in images %}
+                        <button type="button"
+                                @click="selectImage('{{ img.image.url }}')"
+                                class="w-16 h-16 rounded-lg border-2 overflow-hidden bg-gray-50 p-1 shrink-0 transition-all hover:border-blue-500 focus:outline-hidden"
+                                :class="imageThumbnailClass('{{ img.image.url }}')">
+                            <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.title }}" class="w-full h-full object-contain">
+                        </button>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Product Purchase Info -->
+            <div class="flex flex-col space-y-6">
+
+                <!-- Header / Category / Title -->
+                <div>
+                    <a href="{% url 'products:list' %}?category={{ product.category.slug }}"
+                       class="text-xs font-semibold text-blue-600 hover:text-blue-800">
+                        {{ product.category.name }}
+                    </a>
+                    <h1 class="text-xl sm:text-2xl font-bold text-gray-900 mt-1.5 leading-snug">
+                        {{ product.title }}
+                    </h1>
+                </div>
+
+                <!-- User Customer Group Badge if B2B -->
+                {% if user.is_authenticated and user.customer_group != 'retail' %}
+                <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between text-xs">
+                    <span class="text-blue-900 font-semibold">قیمت‌گذاری اختصاصی شما:</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white font-bold">
+                        {{ user.customer_group|customer_group_label }}
+                    </span>
+                </div>
+                {% endif %}
+
+                <!-- Variant Selector -->
+                {% if variant_info|length > 1 %}
+                <div class="space-y-3">
+                    <label class="block text-xs font-bold text-gray-700">انتخاب تنوع و رنگ:</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        {% for vi in variant_info %}
+                        <button type="button"
+                                @click="selectVariant('{{ vi.variant.id }}', {{ vi.user_price|unlocalize }}, {{ vi.retail_price|unlocalize }}, {{ vi.stock|unlocalize }})"
+                                class="p-3 rounded-xl border text-start transition-all relative focus:outline-hidden"
+                                :class="variantButtonClass('{{ vi.variant.id }}')">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-xs text-gray-900">{{ vi.variant.name }}</span>
+                                {% if vi.stock <= 0 %}
+                                    <span class="text-[10px] text-red-500 font-medium">ناموجود</span>
+                                {% endif %}
+                            </div>
+                            <span class="block text-[11px] text-gray-500 font-mono mt-1" dir="ltr">{{ vi.variant.sku }}</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Dynamic Pricing Display Area -->
+                <div class="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
+                    <div class="flex items-baseline justify-between">
+                        <span class="text-xs text-gray-500 font-medium">قیمت واحد کالا:</span>
+                        <div class="text-end">
+                            <!-- Retail price strikethrough if user gets discount -->
+                            <span class="block text-xs text-gray-400 line-through"
+                                  x-show="hasDiscount"
+                                  x-text="retailPriceText">
+                                {% if selected_variant_info.has_discount %}
+                                    {{ selected_variant_info.retail_price|format_price }}
+                                {% endif %}
+                            </span>
+                            <span class="text-2xl font-extrabold text-blue-600"
+                                  x-text="userPriceText">
+                                {{ selected_variant_info.user_price|format_price }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Stock Status -->
+                    <div class="flex items-center gap-2 text-xs pt-2 border-t border-gray-200/60">
+                        <span class="w-2 h-2 rounded-full" :class="stockBadgeClass"></span>
+                        <span x-show="isAvailable" class="text-green-700 font-medium">
+                            موجود در انبار (<span x-text="selectedStock"></span> عدد آماده ارسال)
+                        </span>
+                        <span x-show="!isAvailable" class="text-red-600 font-medium">
+                            در حال حاضر ناموجود
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Add to Cart Form -->
+                <form action="{% url 'cart:add' %}" method="post" class="space-y-4">
+                    {% csrf_token %}
+                    <input type="hidden" name="variant_id" :value="selectedVariantId" value="{{ selected_variant_info.variant.id }}">
+
+                    <div class="flex items-center gap-4">
+                        <!-- Quantity Controller -->
+                        <div class="flex items-center border border-gray-300 rounded-xl bg-white overflow-hidden shadow-xs" data-quantity-controller>
+                            <button type="button"
+                                    data-action="increase"
+                                    @click="increaseQuantity()"
+                                    class="w-10 h-11 text-gray-600 hover:bg-gray-100 hover:text-blue-600 active:bg-gray-200 flex items-center justify-center font-bold text-lg select-none transition-colors"
+                                    title="افزایش تعداد">
+                                +
+                            </button>
+                            <input type="number"
+                                   name="quantity"
+                                   x-model.number="quantity"
+                                   min="1"
+                                   :max="selectedStock"
+                                   @input="onQuantityInput($event)"
+                                   @change="onQuantityChange($event)"
+                                   class="w-14 h-11 text-center font-bold text-base text-gray-900 bg-white border-x border-y-0 border-gray-200 focus:ring-0 focus:border-gray-300 outline-hidden p-0 rounded-none"
+                                   dir="ltr"
+                                   value="1">
+                            <button type="button"
+                                    data-action="decrease"
+                                    @click="decreaseQuantity()"
+                                    class="w-10 h-11 text-gray-600 hover:bg-gray-100 hover:text-blue-600 active:bg-gray-200 flex items-center justify-center font-bold text-lg select-none transition-colors"
+                                    title="کاهش تعداد">
+                                -
+                            </button>
+                        </div>
+
+                        <!-- Add Button -->
+                        <button type="submit"
+                                :disabled="!isAvailable"
+                                class="flex-1 h-11 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-bold text-sm shadow-md shadow-blue-500/20 disabled:shadow-none transition-all flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                            </svg>
+                            <span>افزودن به سبد خرید</span>
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Details Tabs / Sections (Description, Specs, Compatibility) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <!-- Description & Technical Specs (Col 1 & 2) -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Description -->
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-3">
+                <h2 class="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">توضیحات و نقد محصول</h2>
+                <div class="text-xs sm:text-sm text-gray-600 leading-relaxed space-y-2">
+                    {{ product.description|linebreaks|default:"توضیحاتی برای این کالا درج نشده است." }}
+                </div>
+            </div>
+
+            <!-- Technical Specifications Table -->
+            {% if specs %}
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-3">
+                <h2 class="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">مشخصات فنی</h2>
+                <dl class="divide-y divide-gray-100 text-xs">
+                    {% for key, val in specs.items %}
+                    <div class="py-2.5 grid grid-cols-3 gap-4">
+                        <dt class="font-medium text-gray-500">{{ key }}</dt>
+                        <dd class="col-span-2 text-gray-900 font-semibold">{{ val }}</dd>
+                    </div>
+                    {% endfor %}
+                </dl>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Compatible Phone Models (Col 3) -->
+        <div class="space-y-6">
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-3">
+                <h2 class="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">گوشی‌های سازگار</h2>
+                {% if compatibilities %}
+                <ul class="space-y-2 max-h-80 overflow-y-auto">
+                    {% for compat in compatibilities %}
+                    <li class="p-2.5 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-between text-xs">
+                        <span class="font-bold text-gray-800">{{ compat.phone_model.brand.name }} {{ compat.phone_model.name }}</span>
+                        {% if compat.notes %}
+                            <span class="text-[11px] text-gray-500">{{ compat.notes }}</span>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-xs text-gray-500">سازگاری خاصی ثبت نشده است (سازگار با اکثر مدل‌ها).</p>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/product_detail.js' %}" defer></script>
+{% endblock %}
+
+

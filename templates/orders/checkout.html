@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% load static core_tags l10n %}
+
+{% block title %}تسویه‌حساب و ثبت سفارش{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <div class="pb-4 border-b border-gray-200">
+        <h1 class="text-2xl font-bold text-gray-900">تسویه‌حساب و انتخاب آدرس تحویل</h1>
+        <p class="text-xs text-gray-500 mt-1">آدرس تحویل‌گیرنده و روش ارسال مرسوله را انتخاب کنید.</p>
+    </div>
+
+    <form action="{% url 'orders:checkout' %}"
+          method="post"
+          x-data="checkout"
+          data-subtotal="{{ summary.subtotal|unlocalize }}"
+          data-shipping-cost="{{ methods_with_cost.0.cost|default:0|unlocalize }}"
+          data-method-id="{{ methods_with_cost.0.method.id|default:'' }}">
+        {% csrf_token %}
+        <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+
+            <!-- Address and Shipping Selection (Col 1 & 2) -->
+            <div class="lg:col-span-2 space-y-8">
+
+                <!-- 1. Address Section -->
+                <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center">۱</span>
+                            <h2 class="text-base font-bold text-gray-900">آدرس تحویل سفارش</h2>
+                        </div>
+                        <a href="{% url 'accounts:address_create' %}?next={% url 'orders:checkout' %}"
+                           class="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1">
+                            + افزودن آدرس جدید
+                        </a>
+                    </div>
+
+                    {% if addresses %}
+                        <div class="space-y-3">
+                            {% for addr in addresses %}
+                            <label class="block p-4 rounded-xl border cursor-pointer transition-all relative select-none hover:border-gray-300 {% if forloop.first %}border-blue-600 bg-blue-50/20{% else %}border-gray-200{% endif %}">
+                                <div class="flex items-start gap-3">
+                                    <input type="radio"
+                                           name="address_id"
+                                           value="{{ addr.id }}"
+                                           {% if forloop.first %}checked{% endif %}
+                                           class="mt-1 text-blue-600 focus:ring-blue-500">
+                                    <div class="flex-1 space-y-1 text-xs">
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-bold text-sm text-gray-900">{{ addr.recipient_name }}</span>
+                                            <span class="text-gray-500 font-mono" dir="ltr">{{ addr.recipient_phone }}</span>
+                                        </div>
+                                        <p class="text-gray-700 leading-relaxed">
+                                            {{ addr.province.name }}، {{ addr.city.name }} — {{ addr.address_line }}
+                                        </p>
+                                        <div class="text-[11px] text-gray-400 font-mono" dir="ltr">
+                                            کد پستی: {{ addr.postal_code }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="p-6 text-center rounded-xl bg-gray-50 border border-dashed border-gray-300 space-y-3">
+                            <p class="text-xs text-gray-500">شما هنوز هیچ آدرسی ثبت نکرده‌اید.</p>
+                            <a href="{% url 'accounts:address_create' %}?next={% url 'orders:checkout' %}"
+                               class="inline-block px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700">
+                                ثبت اولین آدرس تحویل &larr;
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- 2. Shipping Method Section -->
+                <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-4">
+                    <div class="flex items-center gap-2 pb-3 border-b border-gray-100">
+                        <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center">۲</span>
+                        <h2 class="text-base font-bold text-gray-900">روش ارسال مرسوله</h2>
+                    </div>
+
+                    {% if methods_with_cost %}
+                        <div class="space-y-3">
+                            {% for item in methods_with_cost %}
+                            <label class="block p-4 rounded-xl border cursor-pointer transition-all relative select-none hover:border-gray-300"
+                                   :class="shippingCardClass('{{ item.method.id }}')">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-3">
+                                        <input type="radio"
+                                               name="shipping_method_id"
+                                               value="{{ item.method.id }}"
+                                               @change="selectMethod('{{ item.method.id }}', {{ item.cost|unlocalize }})"
+                                               {% if forloop.first %}checked{% endif %}
+                                               class="text-blue-600 focus:ring-blue-500">
+                                        <div>
+                                            <span class="font-bold text-sm text-gray-900 block">{{ item.method.name }}</span>
+                                            <span class="text-xs text-gray-500">
+                                                تحویل بین {{ item.method.delivery_min_days }} تا {{ item.method.delivery_max_days }} روز کاری
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="text-end">
+                                        {% if item.cost == 0 %}
+                                            <span class="text-sm font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md">
+                                                رایگان
+                                            </span>
+                                        {% else %}
+                                            <span class="text-sm font-bold text-gray-900">
+                                                {{ item.cost|format_price }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-xs text-red-500">روش ارسالی در دسترس نیست. لطفاً با پشتیبانی تماس بگیرید.</p>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            <!-- Order Review & Summary (Col 3) -->
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-5 sticky top-24 shadow-xs">
+                <h2 class="text-base font-bold text-gray-900 pb-3 border-b border-gray-100">
+                    بررسی سفارش
+                </h2>
+
+                <!-- Items Mini List -->
+                <div class="space-y-3 max-h-56 overflow-y-auto divide-y divide-gray-100">
+                    {% for item in summary.items %}
+                    <div class="pt-2 flex items-center justify-between text-xs">
+                        <div class="truncate max-w-44">
+                            <span class="font-bold text-gray-900 block truncate">{{ item.product_title }}</span>
+                            <span class="text-gray-500 text-[11px]">{{ item.variant_name }} &times; {{ item.quantity }}</span>
+                        </div>
+                        <span class="font-semibold text-gray-800">{{ item.line_total|format_price }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="space-y-2.5 text-xs pt-3 border-t border-gray-100">
+                    <div class="flex items-center justify-between text-gray-600">
+                        <span>مبلغ اقلام:</span>
+                        <span class="font-bold text-gray-900">{{ summary.subtotal|format_price }}</span>
+                    </div>
+
+                    {% if summary.total_discount > 0 %}
+                    <div class="flex items-center justify-between text-emerald-600 font-semibold">
+                        <span>تخفیف کل:</span>
+                        <span>{{ summary.total_discount|format_price }}</span>
+                    </div>
+                    {% endif %}
+
+                    <div class="flex items-center justify-between text-gray-600">
+                        <span>هزینه ارسال:</span>
+                        <span class="font-bold"
+                              :class="shippingCostClass"
+                              x-text="shippingText">
+                            {% if methods_with_cost.0.cost == 0 %}
+                                رایگان
+                            {% else %}
+                                {{ methods_with_cost.0.cost|format_price }}
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-100 flex items-center justify-between text-sm">
+                        <span class="font-bold text-gray-900">مجموع با ارسال:</span>
+                        <span class="font-extrabold text-blue-600 text-base"
+                              x-text="totalText">
+                            {{ summary.subtotal|add:methods_with_cost.0.cost|default:summary.subtotal|format_price }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                {% if addresses and methods_with_cost %}
+                    <button type="submit"
+                            class="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm text-center shadow-lg shadow-blue-500/25 transition-all">
+                        تأیید و ثبت سفارش &larr;
+                    </button>
+                {% else %}
+                    <button type="button"
+                            disabled
+                            class="w-full py-3.5 rounded-xl bg-gray-200 text-gray-400 font-bold text-sm text-center cursor-not-allowed">
+                        ابتدا آدرس را تکمیل کنید
+                    </button>
+                {% endif %}
+
+                <p class="text-[11px] text-gray-400 text-center leading-relaxed">
+                    پس از ثبت، موجودی کالاها به مدت ۳۰ دقیقه برای شما رزرو خواهد شد.
+                </p>
+            </div>
+
+        </div>
+    </form>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/checkout.js' %}" defer></script>
+{% endblock %}
+

@@ -1,0 +1,87 @@
+[project]
+name = "obverse-shop"
+version = "0.1.0"
+description = "OBVERSE – Interactive techwear & clothing e-commerce store with editorial lookbook"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.2,<5.3",
+    "psycopg[binary]>=3.2,<4",
+    "django-environ>=0.12,<1",
+    "django-csp>=4.0,<5",
+    "redis>=5.2,<6",
+    "httpx>=0.28,<1",
+    "pillow>=11,<12",
+    "jdatetime>=5,<6",
+    "gunicorn>=23,<24",
+    "whitenoise[brotli]>=6.9,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8,<9",
+    "pytest-django>=4.9,<5",
+    "pytest-cov>=6,<7",
+    "factory-boy>=3.3,<4",
+    "ruff>=0.8,<1",
+]
+
+[tool.setuptools.packages.find]
+include = ["apps*", "config*"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["tests.py", "test_*.py", "*_tests.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = [
+    "--strict-markers",
+    "--tb=short",
+    "-q",
+]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+]
+filterwarnings = [
+    "ignore:Image size .* exceeds limit of .* pixels:PIL.Image.DecompressionBombWarning",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 99
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "DJ",  # flake8-django
+    "S",   # flake8-bandit (security)
+]
+ignore = [
+    "S101",  # assert used (needed in tests)
+    "S311",  # pseudo-random (used for non-crypto purposes like order numbers)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "S105", "S106"]
+"**/test_*.py" = ["S101", "S105", "S106"]
+"**/conftest.py" = ["S101", "S105", "S106"]
+"config/settings/**" = ["S105"]  # possible hardcoded password in settings
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps"]
+
+[tool.coverage.run]
+source = ["apps"]
+omit = [
+    "*/migrations/*",
+    "*/tests/*",
+    "*/__pycache__/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

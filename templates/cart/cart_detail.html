@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% load static core_tags %}
+
+{% block title %}سبد خرید{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <div class="flex items-center justify-between pb-4 border-b border-gray-200">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">سبد خرید شما</h1>
+            <p class="text-xs text-gray-500 mt-1">
+                {% if summary.is_empty %}
+                    سبد خرید شما خالی است.
+                {% else %}
+                    دارای {{ summary.total_items_count }} ردیف کالا (مجموعاً {{ summary.total_quantity }} عدد)
+                {% endif %}
+            </p>
+        </div>
+
+        {% if not summary.is_empty %}
+        <form action="{% url 'cart:clear' %}" method="post" onsubmit="return confirm('آیا از خالی کردن سبد خرید مطمئن هستید؟')">
+            {% csrf_token %}
+            <button type="submit" class="text-xs font-semibold text-red-600 hover:text-red-800 transition-colors">
+                خالی کردن سبد
+            </button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% if summary.is_empty %}
+        <!-- Empty Cart -->
+        <div class="bg-white rounded-2xl border border-gray-200 p-12 text-center space-y-4 max-w-lg mx-auto">
+            <div class="w-20 h-20 rounded-full bg-blue-50 text-blue-500 mx-auto flex items-center justify-center">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                </svg>
+            </div>
+            <h2 class="text-lg font-bold text-gray-900">سبد خرید شما خالی است!</h2>
+            <p class="text-xs text-gray-500 leading-relaxed">
+                می‌توانید برای مشاهده قاب‌ها، گلس‌ها و شارژرهای اورجینال به صفحه محصولات مراجعه کنید.
+            </p>
+            <a href="{% url 'products:list' %}"
+               class="inline-block px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all">
+                مشاهده فروشگاه و خرید
+            </a>
+        </div>
+    {% else %}
+        <!-- Stock Issue Warning -->
+        {% if summary.has_stock_issues %}
+        <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-center gap-3">
+            <svg class="w-5 h-5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+            </svg>
+            <span class="font-semibold">
+                برخی از اقلام سبد خرید موجودی کافی در انبار ندارند. لطفاً قبل از تسویه‌حساب تعداد آن‌ها را کاهش دهید یا حذف کنید.
+            </span>
+        </div>
+        {% endif %}
+
+        <!-- Main Cart Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+
+            <!-- Item Lines (Col 1 & 2) -->
+            <div class="lg:col-span-2 space-y-4">
+                {% for item in summary.items %}
+                <div class="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 {% if not item.in_stock %}border-red-300 bg-red-50/20{% endif %}">
+
+                    <!-- Info -->
+                    <div class="flex items-center gap-4 flex-1">
+                        <div class="w-16 h-16 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center p-2 shrink-0">
+                            <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-sm text-gray-900 leading-snug">
+                                {{ item.product_title }}
+                            </h3>
+                            <div class="flex items-center gap-2 mt-1 text-xs text-gray-500">
+                                <span>تنوع: <strong class="text-gray-800">{{ item.variant_name }}</strong></span>
+                                <span>|</span>
+                                <span class="font-mono text-[11px]" dir="ltr">{{ item.sku }}</span>
+                            </div>
+
+                            {% if not item.in_stock %}
+                                <span class="inline-block mt-1 text-xs text-red-600 font-bold">
+                                    موجودی انبار فقط {{ item.available_stock }} عدد است
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Quantity Updater & Line Price -->
+                    <div class="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-0 border-gray-100">
+
+                        <!-- Update Form -->
+                        <form action="{% url 'cart:update' item_id=item.item_id %}" method="post" class="flex items-center">
+                            {% csrf_token %}
+                            <div class="flex items-center border border-gray-300 rounded-lg bg-white overflow-hidden">
+                                <button type="submit"
+                                        name="quantity"
+                                        value="{{ item.quantity|add:1 }}"
+                                        class="w-8 h-8 text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold text-sm">
+                                    +
+                                </button>
+                                <span class="w-10 h-8 flex items-center justify-center font-bold text-xs" dir="ltr">
+                                    {{ item.quantity }}
+                                </span>
+                                <button type="submit"
+                                        name="quantity"
+                                        value="{{ item.quantity|add:-1 }}"
+                                        class="w-8 h-8 text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold text-sm">
+                                    -
+                                </button>
+                            </div>
+                        </form>
+
+                        <!-- Line Price -->
+                        <div class="text-end min-w-28">
+                            <span class="block text-xs text-gray-400">قیمت کل ردیف:</span>
+                            <span class="text-sm font-extrabold text-gray-900">
+                                {{ item.line_total|format_price }}
+                            </span>
+                        </div>
+
+                        <!-- Remove Button -->
+                        <form action="{% url 'cart:remove' item_id=item.item_id %}" method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="text-gray-400 hover:text-red-600 transition-colors p-1" title="حذف کالا">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </form>
+
+                    </div>
+
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Order Summary Sidebar (Col 3) -->
+            <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-5 sticky top-24 shadow-xs">
+                <h2 class="text-base font-bold text-gray-900 pb-3 border-b border-gray-100">
+                    خلاصه سفارش
+                </h2>
+
+                <div class="space-y-3 text-xs">
+                    <div class="flex items-center justify-between text-gray-600">
+                        <span>تعداد اقلام:</span>
+                        <span class="font-bold text-gray-900">{{ summary.total_quantity }} عدد</span>
+                    </div>
+
+                    {% if summary.total_discount > 0 %}
+                    <div class="flex items-center justify-between text-gray-600">
+                        <span>قیمت پایه (خرده‌فروشی):</span>
+                        <span class="text-gray-400 line-through">{{ summary.total_retail|format_price }}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-emerald-600 font-semibold">
+                        <span>سود شما از این خرید:</span>
+                        <span>{{ summary.total_discount|format_price }}</span>
+                    </div>
+                    {% endif %}
+
+                    <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-sm">
+                        <span class="font-bold text-gray-900">مبلغ قابل پرداخت:</span>
+                        <span class="font-extrabold text-blue-600 text-base">
+                            {{ summary.subtotal|format_price }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Checkout CTA Button -->
+                {% if user.is_authenticated %}
+                    <a href="{% url 'orders:checkout' %}"
+                       {% if summary.has_stock_issues %}
+                            class="block w-full py-3.5 rounded-xl bg-gray-300 text-gray-500 font-bold text-sm text-center cursor-not-allowed pointer-events-none"
+                       {% else %}
+                            class="block w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm text-center shadow-lg shadow-blue-500/25 transition-all"
+                       {% endif %}>
+                        ادامه ثبت سفارش و تسویه &larr;
+                    </a>
+                {% else %}
+                    <div class="space-y-2">
+                        <a href="{% url 'accounts:login' %}?next={% url 'orders:checkout' %}"
+                           class="block w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm text-center shadow-lg shadow-blue-500/25 transition-all">
+                            ورود به حساب و ثبت سفارش
+                        </a>
+                        <p class="text-[11px] text-gray-400 text-center">
+                            برای نهایی‌سازی سفارش و انتخاب آدرس، لطفاً وارد شوید یا ثبت‌نام کنید.
+                        </p>
+                    </div>
+                {% endif %}
+
+                <div class="text-[11px] text-gray-400 text-center leading-relaxed">
+                    هزینه ارسال در مرحله بعد بر اساس آدرس و روش ارسال انتخابی شما محاسبه می‌شود.
+                </div>
+            </div>
+
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+

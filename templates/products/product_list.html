@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% load static core_tags %}
+
+{% block title %}فروشگاه و محصولات{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Breadcrumb & Header Title -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-200">
+        <div>
+            <nav class="flex items-center gap-2 text-xs text-gray-500 mb-1">
+                <a href="{% url 'home' %}" class="hover:text-blue-600">خانه</a>
+                <span>/</span>
+                <span class="text-gray-900 font-medium">فروشگاه محصولات</span>
+                {% if selected_category %}
+                    <span>/</span>
+                    <span class="text-blue-600 font-semibold">{{ selected_category.name }}</span>
+                {% endif %}
+                {% if selected_brand %}
+                    <span>/</span>
+                    <span class="text-blue-600 font-semibold">{{ selected_brand.name }}</span>
+                {% endif %}
+            </nav>
+            <h1 class="text-2xl font-bold text-gray-900">
+                {% if query %}
+                    نتایج جستجو برای: «{{ query }}»
+                {% elif selected_category %}
+                    تجهیزات {{ selected_category.name }}
+                {% elif selected_brand %}
+                    لوازم جانبی {{ selected_brand.name }}
+                {% else %}
+                    تمامی محصولات
+                {% endif %}
+            </h1>
+            <p class="text-xs text-gray-500 mt-1">نمایش {{ total_results }} کالا</p>
+        </div>
+
+        <!-- Sorting Selector -->
+        <div class="flex items-center gap-3">
+            <span class="text-xs text-gray-500 font-medium whitespace-nowrap">مرتب‌سازی:</span>
+            <form method="get" id="ordering-form" class="flex items-center">
+                {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+                {% if category_slug %}<input type="hidden" name="category" value="{{ category_slug }}">{% endif %}
+                {% if brand_slug %}<input type="hidden" name="brand" value="{{ brand_slug }}">{% endif %}
+                {% if model_slug %}<input type="hidden" name="model" value="{{ model_slug }}">{% endif %}
+                {% if in_stock_only %}<input type="hidden" name="in_stock" value="1">{% endif %}
+
+                <select name="ordering"
+                        onchange="document.getElementById('ordering-form').submit()"
+                        class="bg-white border border-gray-300 text-gray-800 text-xs rounded-xl px-3 py-2 focus:ring-2 focus:ring-blue-100 focus:border-blue-500 outline-hidden">
+                    <option value="newest" {% if ordering == 'newest' %}selected{% endif %}>جدیدترین‌ها</option>
+                    <option value="price_asc" {% if ordering == 'price_asc' %}selected{% endif %}>ارزان‌ترین</option>
+                    <option value="price_desc" {% if ordering == 'price_desc' %}selected{% endif %}>گران‌ترین</option>
+                </select>
+            </form>
+        </div>
+    </div>
+
+    <!-- Active Filter Pills (if any) -->
+    {% if query or category_slug or brand_slug or model_slug or in_stock_only %}
+    <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs text-gray-400 font-medium">فیلترهای فعال:</span>
+
+        {% if query %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700">
+                عبارت: {{ query }}
+                <a href="?{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if model_slug %}model={{ model_slug }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
+            </span>
+        {% endif %}
+
+        {% if selected_category %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700">
+                دسته: {{ selected_category.name }}
+                <a href="?{% if query %}q={{ query }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if model_slug %}model={{ model_slug }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
+            </span>
+        {% endif %}
+
+        {% if selected_brand %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700">
+                برند: {{ selected_brand.name }}
+                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
+            </span>
+        {% endif %}
+
+        {% if selected_model %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700">
+                مدل: {{ selected_model.name }}
+                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
+            </span>
+        {% endif %}
+
+        {% if in_stock_only %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-700">
+                فقط کالاهای موجود
+                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if model_slug %}model={{ model_slug }}&{% endif %}{% if ordering %}ordering={{ ordering }}{% endif %}" class="hover:text-red-500 font-bold">&times;</a>
+            </span>
+        {% endif %}
+
+        <a href="{% url 'products:list' %}" class="text-xs text-red-600 hover:text-red-800 font-medium ms-2">
+            حذف همه فیلترها
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Main Grid: Sidebar + Product Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+
+        <!-- Sidebar Filters -->
+        <aside class="bg-white rounded-xl border border-gray-200 p-5 space-y-6">
+
+            <!-- Category Tree -->
+            <div>
+                <h3 class="font-bold text-sm text-gray-900 mb-3 pb-2 border-b border-gray-100 flex items-center justify-between">
+                    <span>دسته‌بندی‌ها</span>
+                </h3>
+                <ul class="space-y-1.5 text-xs">
+                    <li>
+                        <a href="{% url 'products:list' %}" class="block py-1 hover:text-blue-600 {% if not category_slug %}font-bold text-blue-600{% else %}text-gray-600{% endif %}">
+                            همه دسته‌ها
+                        </a>
+                    </li>
+                    {% for cat in categories %}
+                    <li>
+                        <a href="?category={{ cat.slug }}{% if query %}&q={{ query }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}"
+                           class="block py-1 hover:text-blue-600 {% if category_slug == cat.slug %}font-bold text-blue-600{% else %}text-gray-600{% endif %}">
+                            {{ cat.name }}
+                        </a>
+                        {% if cat.children.all %}
+                            <ul class="ps-3 mt-1 space-y-1 border-s border-gray-100">
+                                {% for sub in cat.children.all %}
+                                <li>
+                                    <a href="?category={{ sub.slug }}{% if query %}&q={{ query }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}"
+                                       class="block py-0.5 hover:text-blue-600 {% if category_slug == sub.slug %}font-bold text-blue-600{% else %}text-gray-500{% endif %}">
+                                        {{ sub.name }}
+                                    </a>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <!-- Phone Brands -->
+            <div>
+                <h3 class="font-bold text-sm text-gray-900 mb-3 pb-2 border-b border-gray-100">
+                    برند گوشی
+                </h3>
+                <ul class="space-y-1.5 text-xs max-h-48 overflow-y-auto">
+                    {% for b in brands %}
+                    <li>
+                        <a href="?brand={{ b.slug }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}"
+                           class="flex items-center justify-between py-1 hover:text-blue-600 {% if brand_slug == b.slug %}font-bold text-blue-600{% else %}text-gray-600{% endif %}">
+                            <span>{{ b.name }}</span>
+                            <span class="text-[10px] text-gray-400 font-mono" dir="ltr">{{ b.name_en }}</span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <!-- Phone Models (if brand selected) -->
+            {% if brand_models %}
+            <div>
+                <h3 class="font-bold text-sm text-gray-900 mb-3 pb-2 border-b border-gray-100">
+                    مدل‌های {{ selected_brand.name }}
+                </h3>
+                <ul class="space-y-1.5 text-xs max-h-48 overflow-y-auto">
+                    {% for m in brand_models %}
+                    <li>
+                        <a href="?model={{ m.slug }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}"
+                           class="block py-1 hover:text-blue-600 {% if model_slug == m.slug %}font-bold text-blue-600{% else %}text-gray-600{% endif %}">
+                            {{ m.name }}
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <!-- In-Stock Toggle Form -->
+            <div class="pt-4 border-t border-gray-100">
+                <form method="get">
+                    {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+                    {% if category_slug %}<input type="hidden" name="category" value="{{ category_slug }}">{% endif %}
+                    {% if brand_slug %}<input type="hidden" name="brand" value="{{ brand_slug }}">{% endif %}
+                    {% if model_slug %}<input type="hidden" name="model" value="{{ model_slug }}">{% endif %}
+                    {% if ordering %}<input type="hidden" name="ordering" value="{{ ordering }}">{% endif %}
+
+                    <label class="flex items-center gap-2 cursor-pointer text-xs text-gray-700 font-medium select-none">
+                        <input type="checkbox"
+                               name="in_stock"
+                               value="1"
+                               {% if in_stock_only %}checked{% endif %}
+                               onchange="this.form.submit()"
+                               class="rounded-sm border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span>فقط نمایش کالاهای موجود</span>
+                    </label>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Product Grid Area -->
+        <main class="lg:col-span-3 space-y-6">
+            {% if products_data %}
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6">
+                    {% for p in products_data %}
+                        {% include "components/product_card.html" with p=p %}
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% include "components/pagination.html" with page_obj=page_obj %}
+            {% else %}
+                <!-- Empty state -->
+                <div class="bg-white rounded-xl border border-gray-200 p-12 text-center space-y-4">
+                    <div class="w-16 h-16 rounded-full bg-blue-50 text-blue-500 mx-auto flex items-center justify-center">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-bold text-gray-900">هیچ کالایی با مشخصات انتخابی یافت نشد</h3>
+                    <p class="text-xs text-gray-500 max-w-sm mx-auto">
+                        لطفاً املای کلمات جستجو را بررسی کنید یا فیلترهای اعمال‌شده را تغییر دهید.
+                    </p>
+                    <a href="{% url 'products:list' %}"
+                       class="inline-block px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700 transition-colors">
+                        مشاهده همه کالاها
+                    </a>
+                </div>
+            {% endif %}
+        </main>
+    </div>
+
+</div>
+{% endblock %}
+

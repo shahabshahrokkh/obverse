@@ -1,0 +1,314 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ==========================================================================
+     Mojanebi Modern SaaS Form & Input Design System
+     Unified styling across all storefront forms (login, register, checkout,
+     address, wholesale, cart, filters, search).
+     ========================================================================== */
+
+  /* Text inputs, numbers, emails, passwords, search, textareas & selects */
+  [type="text"],
+  [type="password"],
+  [type="email"],
+  [type="number"],
+  [type="tel"],
+  [type="url"],
+  [type="search"],
+  textarea,
+  select {
+    width: 100%;
+    background-color: #f8fafc; /* Very light subtle gray (slate-50) */
+    color: #0f172a; /* Deep readable slate-900 */
+    border: 1px solid #e2e8f0; /* Subtle delicate border */
+    border-radius: 11px; /* Modern 10-12px rounded curve */
+    padding-block: 0.65rem; /* Comfortable touch-friendly padding */
+    padding-inline: 0.95rem;
+    font-size: 0.875rem; /* 14px */
+    font-family: inherit;
+    line-height: 1.5;
+    outline: none !important;
+    transition: background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+                border-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+                box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    box-sizing: border-box;
+  }
+
+  /* Hover state: slight border deepening */
+  [type="text"]:hover,
+  [type="password"]:hover,
+  [type="email"]:hover,
+  [type="number"]:hover,
+  [type="tel"]:hover,
+  [type="url"]:hover,
+  [type="search"]:hover,
+  textarea:hover,
+  select:hover {
+    border-color: #cbd5e1; /* slate-300 */
+    background-color: #f8fafc;
+  }
+
+  /* Focus state: crisp brand border, white background, soft atmospheric glow */
+  [type="text"]:focus,
+  [type="password"]:focus,
+  [type="email"]:focus,
+  [type="number"]:focus,
+  [type="tel"]:focus,
+  [type="url"]:focus,
+  [type="search"]:focus,
+  textarea:focus,
+  select:focus {
+    background-color: #ffffff;
+    border-color: #2563eb; /* Brand primary blue */
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    outline: none !important;
+  }
+
+  /* Placeholder styling: soft, clear, accessible */
+  input::placeholder,
+  textarea::placeholder {
+    color: #94a3b8 !important; /* Soft muted slate-400 */
+    font-weight: 400;
+    opacity: 1;
+  }
+
+  /* Textarea specifics */
+  textarea {
+    min-height: 90px;
+    resize: vertical;
+  }
+
+  /* Select dropdown custom modern arrow styling */
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: left 0.85rem center;
+    background-size: 1rem 1rem;
+    padding-left: 2.25rem;
+    cursor: pointer;
+  }
+
+  html[dir="rtl"] select {
+    background-position: left 0.85rem center;
+    padding-left: 2.25rem;
+    padding-right: 0.95rem;
+  }
+
+  /* Disabled state */
+  input:disabled,
+  textarea:disabled,
+  select:disabled {
+    background-color: #f1f5f9 !important;
+    border-color: #e2e8f0 !important;
+    color: #94a3b8 !important;
+    cursor: not-allowed !important;
+    opacity: 0.8;
+  }
+
+  /* File upload input: modern dropzone card styling */
+  input[type="file"] {
+    width: 100%;
+    background-color: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 11px;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.85rem;
+    color: #475569;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  input[type="file"]:hover {
+    border-color: #2563eb;
+    background-color: #eff6ff;
+  }
+
+  input[type="file"]:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    outline: none !important;
+  }
+
+  /* Modern styled file selector button (replaces ugly browser default) */
+  input[type="file"]::file-selector-button {
+    border: none;
+    background: #2563eb;
+    color: #ffffff;
+    padding: 0.45rem 1rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    margin-inline-end: 0.85rem;
+    box-shadow: 0 1px 2px 0 rgba(37, 99, 235, 0.2);
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  input[type="file"]::file-selector-button:hover {
+    background: #1d4ed8;
+    transform: translateY(-0.5px);
+  }
+
+  input[type="file"]::-webkit-file-upload-button {
+    border: none;
+    background: #2563eb;
+    color: #ffffff;
+    padding: 0.45rem 1rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    margin-inline-end: 0.85rem;
+    box-shadow: 0 1px 2px 0 rgba(37, 99, 235, 0.2);
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  input[type="file"]::-webkit-file-upload-button:hover {
+    background: #1d4ed8;
+    transform: translateY(-0.5px);
+  }
+
+  /* Modern Checkboxes & Radios */
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 1.15rem;
+    height: 1.15rem;
+    accent-color: #2563eb;
+    cursor: pointer;
+    border: 1.5px solid #cbd5e1;
+    background-color: #f8fafc;
+    transition: all 0.15s ease-in-out;
+    vertical-align: middle;
+  }
+
+  input[type="checkbox"] {
+    border-radius: 5px;
+  }
+
+  input[type="radio"] {
+    border-radius: 50%;
+  }
+
+  input[type="checkbox"]:focus,
+  input[type="radio"]:focus {
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+  }
+
+  /* Hide native number-input spinners globally */
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  /* Form Labels */
+  label {
+    color: #334155;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+}
+
+@layer components {
+  /* Brand Buttons: subtle shadow, vibrant hover, micro-interactions */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: #2563eb;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.875rem;
+    padding: 0.7rem 1.4rem;
+    border-radius: 11px;
+    border: none;
+    box-shadow: 0 1px 3px 0 rgba(37, 99, 235, 0.25), 0 1px 2px -1px rgba(37, 99, 235, 0.15);
+    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .btn-primary:hover {
+    background-color: #1d4ed8;
+    box-shadow: 0 6px 16px -2px rgba(37, 99, 235, 0.35);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 2px 0 rgba(37, 99, 235, 0.2);
+  }
+
+  .btn-primary:disabled {
+    background-color: #cbd5e1 !important;
+    color: #94a3b8 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    cursor: not-allowed !important;
+  }
+
+  /* Validation & Alert Boxes */
+  .alert-error {
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    border-radius: 11px;
+    padding: 0.85rem 1rem;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  .alert-success {
+    background-color: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+    border-radius: 11px;
+    padding: 0.85rem 1rem;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  .alert-warning {
+    background-color: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    border-radius: 11px;
+    padding: 0.85rem 1rem;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  .field-error {
+    color: #dc2626;
+    font-size: 0.78rem;
+    font-weight: 500;
+    margin-top: 0.35rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  /* Form Container Cards */
+  .form-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.02);
+  }
+}

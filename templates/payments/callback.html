@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load core_tags %}
+
+{% block title %}نتیجه پرداخت — موجانبی{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto my-12 p-8 bg-white rounded-2xl shadow-xs border border-gray-200 text-center">
+    {% if is_success %}
+        <div class="w-16 h-16 mx-auto mb-4 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl font-bold">
+            ✓
+        </div>
+        <h1 class="text-2xl font-bold text-gray-800 mb-2">پرداخت با موفقیت انجام شد</h1>
+        <p class="text-gray-600 mb-6">{{ message }}</p>
+
+        <div class="bg-gray-50 p-4 rounded-xl text-right text-sm space-y-2 mb-6 border border-gray-100">
+            <div class="flex justify-between">
+                <span class="text-gray-500">شماره سفارش:</span>
+                <span class="font-medium text-gray-800">{{ order.order_number }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-gray-500">کد رهگیری بانکی (Ref ID):</span>
+                <span class="font-mono font-medium text-gray-800">{{ ref_id }}</span>
+            </div>
+            <div class="flex justify-between">
+                <span class="text-gray-500">مبلغ پرداختی:</span>
+                <span class="font-medium text-gray-800">{{ payment.amount_toman|format_price }}</span>
+            </div>
+        </div>
+
+        <a href="{% url 'home' %}"
+           class="inline-block px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md shadow-blue-500/20 transition-all">
+            بازگشت به فروشگاه
+        </a>
+    {% else %}
+        <div class="w-16 h-16 mx-auto mb-4 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-3xl font-bold">
+            ✕
+        </div>
+        <h1 class="text-2xl font-bold text-gray-800 mb-2">پرداخت ناموفق بود</h1>
+        <p class="text-gray-600 mb-6">{{ message|default:error_message }}</p>
+
+        {% if order %}
+        <div class="bg-gray-50 p-4 rounded-xl text-right text-sm space-y-2 mb-6 border border-gray-100">
+            <div class="flex justify-between">
+                <span class="text-gray-500">شماره سفارش:</span>
+                <span class="font-medium text-gray-800">{{ order.order_number }}</span>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            {% if order %}
+            <a href="{% url 'orders:detail' order.order_number %}"
+               class="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md shadow-blue-500/20 transition-all">
+                تلاش مجدد برای پرداخت سفارش &larr;
+            </a>
+            {% endif %}
+            <a href="{% url 'home' %}"
+               class="w-full sm:w-auto px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm rounded-xl transition-all">
+                بازگشت به فروشگاه
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
