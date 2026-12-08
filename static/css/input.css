@@ -4,12 +4,15 @@
 
 @layer base {
   /* ==========================================================================
-     Mojanebi Modern SaaS Form & Input Design System
-     Unified styling across all storefront forms (login, register, checkout,
-     address, wholesale, cart, filters, search).
+     OBVERSE Minimalist Studio Form & Surface Design System
+     Tokens: #e4e4e4 bg, #f2f2f2 surface, #0d0d0d ink, #1747e6 accent, 3px radius
      ========================================================================== */
 
-  /* Text inputs, numbers, emails, passwords, search, textareas & selects */
+  ::selection {
+    background-color: #0d0d0d;
+    color: #cfcfcf;
+  }
+
   [type="text"],
   [type="password"],
   [type="email"],
@@ -20,23 +23,21 @@
   textarea,
   select {
     width: 100%;
-    background-color: #f8fafc; /* Very light subtle gray (slate-50) */
-    color: #0f172a; /* Deep readable slate-900 */
-    border: 1px solid #e2e8f0; /* Subtle delicate border */
-    border-radius: 11px; /* Modern 10-12px rounded curve */
-    padding-block: 0.65rem; /* Comfortable touch-friendly padding */
-    padding-inline: 0.95rem;
-    font-size: 0.875rem; /* 14px */
+    background-color: #fafafa;
+    color: #0d0d0d;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    border-radius: 3px;
+    padding-block: 0.65rem;
+    padding-inline: 0.9rem;
+    font-size: 0.875rem;
     font-family: inherit;
     line-height: 1.5;
     outline: none !important;
-    transition: background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-                border-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-                box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     box-sizing: border-box;
   }
 
-  /* Hover state: slight border deepening */
   [type="text"]:hover,
   [type="password"]:hover,
   [type="email"]:hover,
@@ -46,11 +47,10 @@
   [type="search"]:hover,
   textarea:hover,
   select:hover {
-    border-color: #cbd5e1; /* slate-300 */
-    background-color: #f8fafc;
+    border-color: rgba(0, 0, 0, 0.38);
+    background-color: #ffffff;
   }
 
-  /* Focus state: crisp brand border, white background, soft atmospheric glow */
   [type="text"]:focus,
   [type="password"]:focus,
   [type="email"]:focus,
@@ -61,33 +61,30 @@
   textarea:focus,
   select:focus {
     background-color: #ffffff;
-    border-color: #2563eb; /* Brand primary blue */
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12), 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    border-color: #0d0d0d;
+    box-shadow: 0 0 0 3px rgba(13, 13, 13, 0.08);
     outline: none !important;
   }
 
-  /* Placeholder styling: soft, clear, accessible */
   input::placeholder,
   textarea::placeholder {
-    color: #94a3b8 !important; /* Soft muted slate-400 */
+    color: #8b8b8b !important;
     font-weight: 400;
     opacity: 1;
   }
 
-  /* Textarea specifics */
   textarea {
     min-height: 90px;
     resize: vertical;
   }
 
-  /* Select dropdown custom modern arrow styling */
   select {
     appearance: none;
     -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%230d0d0d' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: left 0.85rem center;
-    background-size: 1rem 1rem;
+    background-size: 0.95rem 0.95rem;
     padding-left: 2.25rem;
     cursor: pointer;
   }
@@ -95,114 +92,76 @@
   html[dir="rtl"] select {
     background-position: left 0.85rem center;
     padding-left: 2.25rem;
-    padding-right: 0.95rem;
+    padding-right: 0.9rem;
   }
 
-  /* Disabled state */
   input:disabled,
   textarea:disabled,
   select:disabled {
-    background-color: #f1f5f9 !important;
-    border-color: #e2e8f0 !important;
-    color: #94a3b8 !important;
+    background-color: #ececec !important;
+    border-color: rgba(0, 0, 0, 0.1) !important;
+    color: #8b8b8b !important;
     cursor: not-allowed !important;
     opacity: 0.8;
   }
 
-  /* File upload input: modern dropzone card styling */
   input[type="file"] {
     width: 100%;
-    background-color: #f8fafc;
-    border: 1px dashed #cbd5e1;
-    border-radius: 11px;
+    background-color: #fafafa;
+    border: 1px dashed rgba(0, 0, 0, 0.25);
+    border-radius: 3px;
     padding: 0.55rem 0.85rem;
     font-size: 0.85rem;
-    color: #475569;
+    color: #333333;
     cursor: pointer;
     box-sizing: border-box;
-    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all 0.2s ease;
   }
 
   input[type="file"]:hover {
-    border-color: #2563eb;
-    background-color: #eff6ff;
+    border-color: #0d0d0d;
+    background-color: #ffffff;
   }
 
-  input[type="file"]:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
-    outline: none !important;
-  }
-
-  /* Modern styled file selector button (replaces ugly browser default) */
-  input[type="file"]::file-selector-button {
-    border: none;
-    background: #2563eb;
-    color: #ffffff;
-    padding: 0.45rem 1rem;
-    border-radius: 8px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    font-family: inherit;
-    cursor: pointer;
-    margin-inline-end: 0.85rem;
-    box-shadow: 0 1px 2px 0 rgba(37, 99, 235, 0.2);
-    transition: background-color 0.15s ease, transform 0.1s ease;
-  }
-
-  input[type="file"]::file-selector-button:hover {
-    background: #1d4ed8;
-    transform: translateY(-0.5px);
-  }
-
+  input[type="file"]::file-selector-button,
   input[type="file"]::-webkit-file-upload-button {
     border: none;
-    background: #2563eb;
+    background: #0d0d0d;
     color: #ffffff;
     padding: 0.45rem 1rem;
-    border-radius: 8px;
+    border-radius: 2px;
     font-size: 0.82rem;
-    font-weight: 600;
+    font-weight: 500;
     font-family: inherit;
     cursor: pointer;
     margin-inline-end: 0.85rem;
-    box-shadow: 0 1px 2px 0 rgba(37, 99, 235, 0.2);
-    transition: background-color 0.15s ease, transform 0.1s ease;
+    transition: background-color 0.2s ease;
   }
 
+  input[type="file"]::file-selector-button:hover,
   input[type="file"]::-webkit-file-upload-button:hover {
-    background: #1d4ed8;
-    transform: translateY(-0.5px);
+    background: #1747e6;
   }
 
-  /* Modern Checkboxes & Radios */
   input[type="checkbox"],
   input[type="radio"] {
-    width: 1.15rem;
-    height: 1.15rem;
-    accent-color: #2563eb;
+    width: 1.05rem;
+    height: 1.05rem;
+    accent-color: #0d0d0d;
     cursor: pointer;
-    border: 1.5px solid #cbd5e1;
-    background-color: #f8fafc;
-    transition: all 0.15s ease-in-out;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    background-color: #fafafa;
     vertical-align: middle;
   }
 
   input[type="checkbox"] {
-    border-radius: 5px;
+    border-radius: 2px;
   }
 
   input[type="radio"] {
     border-radius: 50%;
   }
 
-  input[type="checkbox"]:focus,
-  input[type="radio"]:focus {
-    outline: none !important;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
-  }
-
-  /* Hide native number-input spinners globally */
   input[type="number"]::-webkit-outer-spin-button,
   input[type="number"]::-webkit-inner-spin-button {
     -webkit-appearance: none;
@@ -214,60 +173,50 @@
     appearance: textfield;
   }
 
-  /* Form Labels */
   label {
-    color: #334155;
-    font-size: 0.875rem;
-    font-weight: 600;
+    color: #0d0d0d;
+    font-size: 0.82rem;
+    font-weight: 500;
     line-height: 1.4;
   }
 }
 
 @layer components {
-  /* Brand Buttons: subtle shadow, vibrant hover, micro-interactions */
   .btn-primary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    background-color: #2563eb;
+    background-color: #0d0d0d;
     color: #ffffff;
-    font-weight: 700;
-    font-size: 0.875rem;
-    padding: 0.7rem 1.4rem;
-    border-radius: 11px;
-    border: none;
-    box-shadow: 0 1px 3px 0 rgba(37, 99, 235, 0.25), 0 1px 2px -1px rgba(37, 99, 235, 0.15);
-    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    font-weight: 500;
+    font-size: 0.85rem;
+    padding: 0.72rem 1.4rem;
+    border-radius: 3px;
+    border: 1px solid #0d0d0d;
+    transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     cursor: pointer;
     text-decoration: none;
   }
 
   .btn-primary:hover {
-    background-color: #1d4ed8;
-    box-shadow: 0 6px 16px -2px rgba(37, 99, 235, 0.35);
-    transform: translateY(-1px);
-  }
-
-  .btn-primary:active {
-    transform: translateY(0);
-    box-shadow: 0 1px 2px 0 rgba(37, 99, 235, 0.2);
+    background-color: #1747e6;
+    border-color: #1747e6;
   }
 
   .btn-primary:disabled {
-    background-color: #cbd5e1 !important;
-    color: #94a3b8 !important;
-    box-shadow: none !important;
-    transform: none !important;
+    background-color: #cfcfcf !important;
+    border-color: #cfcfcf !important;
+    color: #8b8b8b !important;
     cursor: not-allowed !important;
   }
 
-  /* Validation & Alert Boxes */
   .alert-error {
     background-color: #fef2f2;
     border: 1px solid #fecaca;
     color: #991b1b;
-    border-radius: 11px;
+    border-radius: 3px;
     padding: 0.85rem 1rem;
     font-size: 0.85rem;
     line-height: 1.5;
@@ -277,7 +226,7 @@
     background-color: #f0fdf4;
     border: 1px solid #bbf7d0;
     color: #166534;
-    border-radius: 11px;
+    border-radius: 3px;
     padding: 0.85rem 1rem;
     font-size: 0.85rem;
     line-height: 1.5;
@@ -287,7 +236,7 @@
     background-color: #fffbeb;
     border: 1px solid #fde68a;
     color: #92400e;
-    border-radius: 11px;
+    border-radius: 3px;
     padding: 0.85rem 1rem;
     font-size: 0.85rem;
     line-height: 1.5;
@@ -303,12 +252,26 @@
     gap: 0.25rem;
   }
 
-  /* Form Container Cards */
   .form-card {
-    background-color: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
+    background-color: #f2f2f2;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 3px;
     padding: 2rem;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.02);
+  }
+
+  /* Studio lookbook crop frame used on catalog cards & product detail fallback */
+  .obv-studio-frame {
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(#ebebeb, #dcdcdc);
+  }
+
+  .obv-crop-img {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    height: auto;
+    max-width: none;
+    pointer-events: none;
   }
 }

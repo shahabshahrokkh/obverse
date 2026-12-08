@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
 
 from apps.products.views import HomeView
 
@@ -9,6 +10,7 @@ admin.site.site_title = "مدیریت OBVERSE"
 admin.site.index_title = "مدیریت فروشگاه پوشاک و لوک‌بوک"
 
 urlpatterns = [
+    path("favicon.ico", RedirectView.as_view(url="/static/favicon.svg", permanent=False)),
     path(settings.ADMIN_URL, admin.site.urls),
     path("accounts/", include("apps.accounts.urls")),
     path("products/", include("apps.products.urls")),

@@ -611,7 +611,7 @@ def test_home_page_wholesale_callout_for_retail_and_wholesale_users(client, user
     assert resp_vip.status_code == 200
     content_vip = resp_vip.content.decode("utf-8")
     assert "پنل ویژه مشتریان VIP" in content_vip
-    assert "کاربر ویژه موجانبی" in content_vip
+    assert "کاربر ویژه OBVERSE" in content_vip
     assert "مشاهده محصولات با تخفیف ویژه" in content_vip
     assert "ثبت اطلاعات و دریافت حساب عمده" not in content_vip
 
@@ -750,3 +750,27 @@ def test_cart_json_apis_add_update_remove_and_idor(client, user, other_user, var
     )
     assert res_rem.status_code == 200
     assert res_rem.json()["cart"]["is_empty"] is True
+
+
+@pytest.mark.django_db
+def test_catalog_and_product_detail_render_color_size_and_crop_fallback(client):
+    from django.core.management import call_command
+
+    call_command("seed_obverse_looks")
+
+    res_list = client.get(reverse("products:list"), {"size": "M", "season": "AW26"})
+    assert res_list.status_code == 200
+    list_html = res_list.content.decode("utf-8")
+    assert "ترنچ‌کت فنی AK 07" in list_html
+    assert "obv-crop-img" in list_html
+
+    res_detail = client.get(reverse("products:detail", kwargs={"slug": "ak-07-tech-trench"}))
+    assert res_detail.status_code == 200
+    detail_html = res_detail.content.decode("utf-8")
+    assert "product-variants-data" in detail_html
+    assert "انتخاب رنگ:" in detail_html
+    assert "انتخاب سایز:" in detail_html
+    assert "LOOKBOOK DETAIL" in detail_html
+
+    res_fav = client.get("/favicon.ico")
+    assert res_fav.status_code == 302

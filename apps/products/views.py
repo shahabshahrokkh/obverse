@@ -1,7 +1,7 @@
 """
 Views for Products and Lookbook domain (OBVERSE).
 
-- HomeView: Landing page (full Lookbook integration in Phase 3).
+- HomeView: Landing page (full Lookbook integration when Looks exist).
 - ProductListView: Catalog with search, collab/season/size/color/category filters, ordering.
 - ProductDetailView: Product page with Color × Size variants, size guide, and dynamic pricing.
 """
@@ -17,7 +17,22 @@ from apps.cart.views import serialize_cart_summary
 from apps.core.text import normalize_persian
 from apps.pricing.services import PricingService
 from apps.products.models import BrandCollab, Category, Product, ProductVariant, Season
-from apps.products.services import build_lookbook_payload
+from apps.products.services import SIZE_ORDER, build_lookbook_payload
+
+
+def _get_product_crop_preview(product) -> dict | None:
+    """Return studio LookHotspot crop preview dict when product lacks dedicated ProductImages."""
+    if product.images.all():
+        return None
+    hs = next(iter(product.look_hotspots.all()), None)
+    if not hs or not hs.look:
+        return None
+    return {
+        "image_url": hs.look.resolved_image_url,
+        "width_pct": round(hs.crop_zoom * 85, 1),
+        "tx_pct": round(-hs.x * 100, 2),
+        "ty_pct": round(-hs.y * 100, 2),
+    }
 
 
 class HomeView(View):
@@ -50,7 +65,7 @@ class HomeView(View):
         latest_products = (
             Product.objects.filter(is_active=True, is_published=True)
             .select_related("category", "brand_collab", "season")
-            .prefetch_related("images", "variants")
+            .prefetch_related("images", "variants", "look_hotspots__look")
             .order_by("-created_at")[:8]
         )
 
@@ -73,6 +88,7 @@ class HomeView(View):
                     "user_price": user_price,
                     "retail_price": p.base_retail_price,
                     "has_discount": user_price is not None and user_price < p.base_retail_price,
+                    "crop_preview": _get_product_crop_preview(p),
                 }
             )
 
@@ -108,7 +124,7 @@ class ProductListView(View):
         qs = (
             Product.objects.filter(is_active=True, is_published=True)
             .select_related("category", "brand_collab", "season")
-            .prefetch_related("images", "variants")
+            .prefetch_related("images", "variants", "look_hotspots__look")
         )
 
         query = request.GET.get("q", "").strip()
@@ -120,7 +136,6 @@ class ProductListView(View):
         ordering = request.GET.get("ordering", "newest").strip()
         in_stock_only = request.GET.get("in_stock", "").strip() in ("1", "true")
 
-        # ── Search ────────────────────────────────────────────────────────
         if query:
             normalized_q = normalize_persian(query)
             qs = qs.annotate(similarity=TrigramSimilarity("search_text", normalized_q)).filter(
@@ -130,7 +145,6 @@ class ProductListView(View):
                 | Q(code__icontains=query)
             )
 
-        # ── Category filter ───────────────────────────────────────────────
         selected_category = None
         if category_slug:
             selected_category = Category.objects.filter(slug=category_slug).first()
@@ -140,7 +154,6 @@ class ProductListView(View):
                 )
                 qs = qs.filter(category_id__in=cat_ids)
 
-        # ── BrandCollab & Season filters ──────────────────────────────────
         selected_brand = None
         if brand_slug:
             selected_brand = BrandCollab.objects.filter(slug=brand_slug).first()
@@ -155,20 +168,17 @@ class ProductListView(View):
             if selected_season:
                 qs = qs.filter(season=selected_season)
 
-        # ── Clothing Size & Color filters ─────────────────────────────────
         if size_filter:
             qs = qs.filter(variants__size__iexact=size_filter, variants__is_active=True)
 
         if color_filter:
             qs = qs.filter(variants__color_name__iexact=color_filter, variants__is_active=True)
 
-        # ── In-Stock filter ───────────────────────────────────────────────
         if in_stock_only:
             qs = qs.filter(variants__stock__gt=0, variants__is_active=True)
 
         qs = qs.distinct()
 
-        # ── Ordering ──────────────────────────────────────────────────────
         if ordering == "price_asc":
             qs = qs.order_by("base_retail_price", "-created_at")
         elif ordering == "price_desc":
@@ -178,7 +188,6 @@ class ProductListView(View):
         else:
             qs = qs.order_by("-created_at")
 
-        # ── Pagination ────────────────────────────────────────────────────
         paginator = Paginator(qs, self.paginate_by)
         page_number = request.GET.get("page", 1)
         page_obj = paginator.get_page(page_number)
@@ -203,6 +212,7 @@ class ProductListView(View):
                     "user_price": user_price,
                     "retail_price": p.base_retail_price,
                     "has_discount": user_price is not None and user_price < p.base_retail_price,
+                    "crop_preview": _get_product_crop_preview(p),
                 }
             )
 
@@ -211,12 +221,12 @@ class ProductListView(View):
         )
         brands = BrandCollab.objects.filter(is_active=True).order_by("display_order", "name")
         seasons = Season.objects.filter(is_active=True).order_by("display_order", "code")
-        available_sizes = list(
+        available_sizes = sorted(
             ProductVariant.objects.filter(is_active=True, product__is_active=True)
             .exclude(size="")
             .values_list("size", flat=True)
-            .distinct()
-            .order_by("size")
+            .distinct(),
+            key=lambda s: (SIZE_ORDER.get(s.upper(), 99), s),
         )
         available_colors = list(
             ProductVariant.objects.filter(is_active=True, product__is_active=True)
@@ -261,6 +271,7 @@ class ProductDetailView(View):
             Product.objects.select_related("category", "brand_collab", "season").prefetch_related(
                 "images",
                 "variants",
+                "look_hotspots__look",
             ),
             slug=slug,
             is_active=True,
@@ -279,18 +290,36 @@ class ProductDetailView(View):
         user = request.user if request.user.is_authenticated else None
 
         variant_info = []
+        colors_map: dict[str, dict] = {}
         for v in variants:
             price_res = PricingService.get_unit_price(variant=v, user=user, quantity=1)
-            variant_info.append(
-                {
-                    "variant": v,
-                    "user_price": price_res.unit_price,
-                    "price_source": price_res.source,
-                    "retail_price": v.effective_price,
-                    "has_discount": price_res.unit_price < v.effective_price,
-                    "in_stock": v.stock > 0,
-                    "stock": v.stock,
+            vi = {
+                "variant": v,
+                "user_price": price_res.unit_price,
+                "price_source": price_res.source,
+                "retail_price": v.effective_price,
+                "has_discount": price_res.unit_price < v.effective_price,
+                "in_stock": v.stock > 0,
+                "stock": v.stock,
+                "color_name": v.color_name or v.name or "پیش‌فرض",
+                "color_code": v.color_code or "#1d1d1d",
+                "size": v.size or "",
+            }
+            variant_info.append(vi)
+
+            ck = vi["color_name"]
+            if ck not in colors_map:
+                colors_map[ck] = {
+                    "name": ck,
+                    "code": vi["color_code"],
+                    "variants": [],
                 }
+            colors_map[ck]["variants"].append(vi)
+
+        # Sort sizes inside each color cleanly
+        for c_entry in colors_map.values():
+            c_entry["variants"].sort(
+                key=lambda item: (SIZE_ORDER.get(item["size"].upper(), 99), item["size"])
             )
 
         selected_variant_info = (
@@ -301,13 +330,32 @@ class ProductDetailView(View):
         )
 
         images = list(product.images.all().order_by("-is_main", "display_order"))
+        crop_preview = _get_product_crop_preview(product)
+
+        variants_payload = [
+            {
+                "id": vi["variant"].id,
+                "sku": vi["variant"].sku,
+                "name": vi["variant"].name,
+                "color_name": vi["color_name"],
+                "color_code": vi["color_code"],
+                "size": vi["size"],
+                "price": vi["user_price"],
+                "retail": vi["retail_price"],
+                "stock": vi["stock"],
+            }
+            for vi in variant_info
+        ]
 
         context = {
             "product": product,
             "variants": variants,
             "variant_info": variant_info,
+            "colors_matrix": list(colors_map.values()),
+            "variants_payload": variants_payload,
             "selected_variant_info": selected_variant_info,
             "images": images,
+            "crop_preview": crop_preview,
             "specs": product.specs if isinstance(product.specs, dict) else {},
         }
         return render(request, self.template_name, context)

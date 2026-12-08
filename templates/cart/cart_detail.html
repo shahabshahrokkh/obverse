@@ -30,20 +30,19 @@
 
     {% if summary.is_empty %}
         <!-- Empty Cart -->
-        <div class="bg-white rounded-2xl border border-gray-200 p-12 text-center space-y-4 max-w-lg mx-auto">
-            <div class="w-20 h-20 rounded-full bg-blue-50 text-blue-500 mx-auto flex items-center justify-center">
-                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
-                </svg>
-            </div>
-            <h2 class="text-lg font-bold text-gray-900">سبد خرید شما خالی است!</h2>
-            <p class="text-xs text-gray-500 leading-relaxed">
-                می‌توانید برای مشاهده قاب‌ها، گلس‌ها و شارژرهای اورجینال به صفحه محصولات مراجعه کنید.
+        <div class="bg-[#f2f2f2] rounded-[3px] border border-black/10 p-12 text-center space-y-4 max-w-lg mx-auto">
+            <h2 class="text-base font-medium text-[#0d0d0d]">سبد خرید شما خالی است!</h2>
+            <p class="text-xs text-[#8b8b8b] leading-relaxed">
+                می‌توانید از لوک‌بوک تعاملی یا کاتالوگ پوشاک OBVERSE، محصولات مورد نظر خود را به سبد اضافه کنید.
             </p>
-            <a href="{% url 'products:list' %}"
-               class="inline-block px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all">
-                مشاهده فروشگاه و خرید
-            </a>
+            <div class="flex items-center justify-center gap-3 pt-2">
+                <a href="{% url 'home' %}" class="btn-primary text-xs">
+                    بازگشت به لوک‌بوک
+                </a>
+                <a href="{% url 'products:list' %}" class="px-5 py-2.5 rounded-[3px] border border-black/20 bg-white text-[#0d0d0d] hover:border-[#0d0d0d] text-xs font-medium transition-colors">
+                    مشاهده کاتالوگ پوشاک
+                </a>
+            </div>
         </div>
     {% else %}
         <!-- Stock Issue Warning -->
@@ -141,53 +140,52 @@
             </div>
 
             <!-- Order Summary Sidebar (Col 3) -->
-            <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-5 sticky top-24 shadow-xs">
-                <h2 class="text-base font-bold text-gray-900 pb-3 border-b border-gray-100">
+            <div class="bg-[#f2f2f2] rounded-[3px] border border-black/10 p-6 space-y-5 sticky top-24">
+                <h2 class="text-sm font-medium text-[#0d0d0d] pb-3 border-b border-black/10">
                     خلاصه سفارش
                 </h2>
 
                 <div class="space-y-3 text-xs">
-                    <div class="flex items-center justify-between text-gray-600">
+                    <div class="flex items-center justify-between text-[#666]">
                         <span>تعداد اقلام:</span>
-                        <span class="font-bold text-gray-900">{{ summary.total_quantity }} عدد</span>
+                        <span class="font-medium text-[#0d0d0d]">{{ summary.total_quantity }} عدد</span>
                     </div>
 
                     {% if summary.total_discount > 0 %}
-                    <div class="flex items-center justify-between text-gray-600">
+                    <div class="flex items-center justify-between text-[#666]">
                         <span>قیمت پایه (خرده‌فروشی):</span>
-                        <span class="text-gray-400 line-through">{{ summary.total_retail|format_price }}</span>
+                        <span class="text-[#8b8b8b] line-through">{{ summary.total_retail|format_price }}</span>
                     </div>
-                    <div class="flex items-center justify-between text-emerald-600 font-semibold">
+                    <div class="flex items-center justify-between text-emerald-700 font-medium">
                         <span>سود شما از این خرید:</span>
                         <span>{{ summary.total_discount|format_price }}</span>
                     </div>
                     {% endif %}
 
-                    <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-sm">
-                        <span class="font-bold text-gray-900">مبلغ قابل پرداخت:</span>
-                        <span class="font-extrabold text-blue-600 text-base">
+                    <div class="pt-3 border-t border-black/10 flex items-center justify-between text-sm">
+                        <span class="font-medium text-[#0d0d0d]">مبلغ قابل پرداخت:</span>
+                        <span class="font-medium text-[#1747e6] text-base tabular-nums">
                             {{ summary.subtotal|format_price }}
                         </span>
                     </div>
                 </div>
 
-                <!-- Checkout CTA Button -->
                 {% if user.is_authenticated %}
                     <a href="{% url 'orders:checkout' %}"
                        {% if summary.has_stock_issues %}
-                            class="block w-full py-3.5 rounded-xl bg-gray-300 text-gray-500 font-bold text-sm text-center cursor-not-allowed pointer-events-none"
+                            class="block w-full py-3 rounded-[3px] bg-[#cfcfcf] text-[#8b8b8b] font-medium text-xs text-center cursor-not-allowed pointer-events-none"
                        {% else %}
-                            class="block w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm text-center shadow-lg shadow-blue-500/25 transition-all"
+                            class="btn-primary w-full text-center text-xs"
                        {% endif %}>
                         ادامه ثبت سفارش و تسویه &larr;
                     </a>
                 {% else %}
                     <div class="space-y-2">
                         <a href="{% url 'accounts:login' %}?next={% url 'orders:checkout' %}"
-                           class="block w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm text-center shadow-lg shadow-blue-500/25 transition-all">
+                           class="btn-primary w-full text-center text-xs">
                             ورود به حساب و ثبت سفارش
                         </a>
-                        <p class="text-[11px] text-gray-400 text-center">
+                        <p class="text-[11px] text-[#8b8b8b] text-center">
                             برای نهایی‌سازی سفارش و انتخاب آدرس، لطفاً وارد شوید یا ثبت‌نام کنید.
                         </p>
                     </div>

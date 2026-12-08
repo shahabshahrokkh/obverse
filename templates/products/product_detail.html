@@ -4,53 +4,64 @@
 {% block title %}{{ product.title }}{% endblock %}
 
 {% block content %}
+{{ variants_payload|json_script:"product-variants-data" }}
+
 <div class="space-y-8"
      x-data="productDetail"
      data-initial-variant-id="{{ selected_variant_info.variant.id|default:'' }}"
+     data-initial-color="{{ selected_variant_info.color_name|default:'' }}"
+     data-initial-size="{{ selected_variant_info.size|default:'' }}"
+     data-initial-sku="{{ selected_variant_info.variant.sku|default:'' }}"
      data-initial-price="{{ selected_variant_info.user_price|default:product.base_retail_price|unlocalize }}"
      data-initial-retail="{{ selected_variant_info.retail_price|default:product.base_retail_price|unlocalize }}"
      data-initial-stock="{{ selected_variant_info.stock|default:0|unlocalize }}"
      data-initial-image="{% if images %}{{ images.0.image.url }}{% endif %}">
 
     <!-- Breadcrumb -->
-    <nav class="flex items-center gap-2 text-xs text-gray-500">
-        <a href="{% url 'home' %}" class="hover:text-blue-600">خانه</a>
+    <nav class="flex items-center gap-2 text-[11px] text-[#8b8b8b]">
+        <a href="{% url 'home' %}" class="hover:text-[#0d0d0d]">لوک‌بوک</a>
         <span>/</span>
-        <a href="{% url 'products:list' %}?category={{ product.category.slug }}" class="hover:text-blue-600">
+        <a href="{% url 'products:list' %}?category={{ product.category.slug }}" class="hover:text-[#0d0d0d]">
             {{ product.category.name }}
         </a>
         <span>/</span>
-        <span class="text-gray-900 font-medium truncate max-w-xs">{{ product.title }}</span>
+        <span class="text-[#0d0d0d] font-medium truncate max-w-xs">{{ product.title }}</span>
     </nav>
 
     <!-- Main Detail Card -->
-    <div class="bg-white rounded-2xl border border-gray-200 p-6 lg:p-8 shadow-xs">
+    <div class="bg-[#f2f2f2] rounded-[3px] border border-black/10 p-6 lg:p-8">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
 
             <!-- Gallery -->
             <div class="space-y-4">
-                <!-- Main Image Preview -->
-                <div class="aspect-square bg-gray-50 rounded-xl border border-gray-200 overflow-hidden flex items-center justify-center p-6 relative">
+                <div class="aspect-[4/5] obv-studio-frame rounded-[3px] border border-black/10 overflow-hidden flex items-center justify-center relative">
                     <template x-if="activeImage">
-                        <img :src="activeImage" alt="{{ product.title }}" class="max-w-full max-h-full object-contain">
+                        <img :src="activeImage" alt="{{ product.title }}" class="w-full h-full object-contain p-6">
                     </template>
-                    <template x-if="!activeImage">
-                        <div class="text-gray-400 flex flex-col items-center">
-                            <svg class="w-20 h-20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                            </svg>
-                            <span class="text-xs mt-2">تصویری بارگذاری نشده است</span>
-                        </div>
-                    </template>
+                    {% if not images and crop_preview %}
+                        <img src="{{ crop_preview.image_url }}"
+                             alt="{{ product.title }}"
+                             class="obv-crop-img"
+                             style="width: {{ crop_preview.width_pct|unlocalize }}%; transform: translate({{ crop_preview.tx_pct|unlocalize }}%, {{ crop_preview.ty_pct|unlocalize }}%);">
+                        <span class="absolute bottom-3 start-3 bg-white/85 px-2.5 py-1 text-[10px] font-display tracking-[0.14em] uppercase rounded-[2px]" dir="ltr">
+                            LOOKBOOK DETAIL
+                        </span>
+                    {% else %}
+                        <template x-if="!activeImage">
+                            <div class="text-[#8b8b8b] flex flex-col items-center">
+                                <span class="font-display text-xs tracking-[0.2em] uppercase" dir="ltr">{{ product.code|default:"OBVERSE" }}</span>
+                                <span class="text-xs mt-2">تصویری بارگذاری نشده است</span>
+                            </div>
+                        </template>
+                    {% endif %}
                 </div>
 
-                <!-- Thumbnails -->
                 {% if images and images|length > 1 %}
                 <div class="flex items-center gap-3 overflow-x-auto pb-2">
                     {% for img in images %}
                         <button type="button"
                                 @click="selectImage('{{ img.image.url }}')"
-                                class="w-16 h-16 rounded-lg border-2 overflow-hidden bg-gray-50 p-1 shrink-0 transition-all hover:border-blue-500 focus:outline-hidden"
+                                class="w-16 h-20 rounded-[2px] border overflow-hidden bg-[#fafafa] p-1 shrink-0 transition-all"
                                 :class="imageThumbnailClass('{{ img.image.url }}')">
                             <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.title }}" class="w-full h-full object-contain">
                         </button>
@@ -59,80 +70,116 @@
                 {% endif %}
             </div>
 
-            <!-- Product Purchase Info -->
+            <!-- Purchase & Clothing Variant Matrix -->
             <div class="flex flex-col space-y-6">
 
-                <!-- Header / Category / Title -->
                 <div>
-                    <a href="{% url 'products:list' %}?category={{ product.category.slug }}"
-                       class="text-xs font-semibold text-blue-600 hover:text-blue-800">
-                        {{ product.category.name }}
-                    </a>
-                    <h1 class="text-xl sm:text-2xl font-bold text-gray-900 mt-1.5 leading-snug">
+                    <div class="flex items-center gap-3 text-[11px] text-[#8b8b8b] uppercase font-display tracking-[0.16em]" dir="ltr">
+                        {% if product.code %}<span>{{ product.code }}</span>{% endif %}
+                        {% if product.season %}<span>· {{ product.season.code }}</span>{% endif %}
+                        {% if product.brand_collab %}<span>· {{ product.brand_collab.name_en }}</span>{% endif %}
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-medium text-[#0d0d0d] mt-2 leading-snug tracking-tight">
                         {{ product.title }}
                     </h1>
                 </div>
 
-                <!-- User Customer Group Badge if B2B -->
                 {% if user.is_authenticated and user.customer_group != 'retail' %}
-                <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between text-xs">
-                    <span class="text-blue-900 font-semibold">قیمت‌گذاری اختصاصی شما:</span>
-                    <span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white font-bold">
+                <div class="p-3 bg-white border border-black/15 rounded-[3px] flex items-center justify-between text-xs">
+                    <span class="text-[#0d0d0d] font-medium">قیمت‌گذاری اختصاصی شما:</span>
+                    <span class="px-2.5 py-0.5 rounded-[2px] bg-[#0d0d0d] text-white font-medium">
                         {{ user.customer_group|customer_group_label }}
                     </span>
                 </div>
                 {% endif %}
 
-                <!-- Variant Selector -->
-                {% if variant_info|length > 1 %}
-                <div class="space-y-3">
-                    <label class="block text-xs font-bold text-gray-700">انتخاب تنوع و رنگ:</label>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                        {% for vi in variant_info %}
-                        <button type="button"
-                                @click="selectVariant('{{ vi.variant.id }}', {{ vi.user_price|unlocalize }}, {{ vi.retail_price|unlocalize }}, {{ vi.stock|unlocalize }})"
-                                class="p-3 rounded-xl border text-start transition-all relative focus:outline-hidden"
-                                :class="variantButtonClass('{{ vi.variant.id }}')">
-                            <div class="flex items-center justify-between">
-                                <span class="font-bold text-xs text-gray-900">{{ vi.variant.name }}</span>
-                                {% if vi.stock <= 0 %}
-                                    <span class="text-[10px] text-red-500 font-medium">ناموجود</span>
-                                {% endif %}
-                            </div>
-                            <span class="block text-[11px] text-gray-500 font-mono mt-1" dir="ltr">{{ vi.variant.sku }}</span>
-                        </button>
-                        {% endfor %}
+                <!-- Two-step Color × Size Selector (or flat list if no sizes) -->
+                {% if colors_matrix %}
+                <div class="space-y-4">
+                    <!-- Color Swatches -->
+                    <div>
+                        <div class="flex items-center justify-between text-xs mb-2">
+                            <span class="font-medium text-[#0d0d0d]">انتخاب رنگ:</span>
+                            <span class="text-[#8b8b8b]" x-text="selectedColor">{{ selected_variant_info.color_name }}</span>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            {% for c in colors_matrix %}
+                            <button type="button"
+                                    @click="selectColor('{{ c.name|escapejs }}')"
+                                    class="inline-flex items-center gap-2 px-3 py-2 rounded-[3px] border text-xs transition-colors"
+                                    :class="colorButtonClass('{{ c.name|escapejs }}')">
+                                <span class="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0" style="background: {{ c.code }};"></span>
+                                <span>{{ c.name }}</span>
+                            </button>
+                            {% endfor %}
+                        </div>
                     </div>
+
+                    <!-- Size Grid -->
+                    {% if selected_variant_info.size %}
+                    <div>
+                        <div class="flex items-center justify-between text-xs mb-2">
+                            <span class="font-medium text-[#0d0d0d]">انتخاب سایز:</span>
+                            <span class="text-[11px] text-[#8b8b8b] font-display" dir="ltr" x-text="selectedSku">{{ selected_variant_info.variant.sku }}</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2">
+                            {% for sz in "S,M,L,XL"|cut:"," %}{% endfor %}
+                            {% for vi in colors_matrix.0.variants %}
+                                <button type="button"
+                                        @click="selectSize('{{ vi.size|escapejs }}')"
+                                        :disabled="!isSizeAvailable('{{ vi.size|escapejs }}')"
+                                        class="h-10 rounded-[3px] border text-xs font-display font-medium transition-colors"
+                                        :class="sizeButtonClass('{{ vi.size|escapejs }}')"
+                                        dir="ltr">
+                                    {{ vi.size|default:"پیش‌فرض" }}
+                                </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% elif variant_info|length > 1 %}
+                    <div class="space-y-2">
+                        <label class="block text-xs font-medium text-[#0d0d0d]">انتخاب تنوع:</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            {% for vi in variant_info %}
+                            <button type="button"
+                                    @click="selectVariant('{{ vi.variant.id }}', {{ vi.user_price|unlocalize }}, {{ vi.retail_price|unlocalize }}, {{ vi.stock|unlocalize }})"
+                                    class="p-3 rounded-[3px] border text-start transition-colors"
+                                    :class="variantButtonClass('{{ vi.variant.id }}')">
+                                <span class="font-medium text-xs text-[#0d0d0d] block">{{ vi.variant.name }}</span>
+                                <span class="block text-[10px] text-[#8b8b8b] font-display mt-1" dir="ltr">{{ vi.variant.sku }}</span>
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
                 </div>
                 {% endif %}
 
-                <!-- Dynamic Pricing Display Area -->
-                <div class="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
+                <!-- Pricing Box -->
+                <div class="p-4 bg-white rounded-[3px] border border-black/10 space-y-2">
                     <div class="flex items-baseline justify-between">
-                        <span class="text-xs text-gray-500 font-medium">قیمت واحد کالا:</span>
+                        <span class="text-xs text-[#8b8b8b]">قیمت واحد:</span>
                         <div class="text-end">
-                            <!-- Retail price strikethrough if user gets discount -->
-                            <span class="block text-xs text-gray-400 line-through"
+                            <span class="block text-xs text-[#8b8b8b] line-through tabular-nums"
                                   x-show="hasDiscount"
                                   x-text="retailPriceText">
                                 {% if selected_variant_info.has_discount %}
                                     {{ selected_variant_info.retail_price|format_price }}
                                 {% endif %}
                             </span>
-                            <span class="text-2xl font-extrabold text-blue-600"
+                            <span class="text-2xl font-medium text-[#1747e6] tabular-nums"
                                   x-text="userPriceText">
                                 {{ selected_variant_info.user_price|format_price }}
                             </span>
                         </div>
                     </div>
 
-                    <!-- Stock Status -->
-                    <div class="flex items-center gap-2 text-xs pt-2 border-t border-gray-200/60">
+                    <div class="flex items-center gap-2 text-xs pt-2 border-t border-black/10">
                         <span class="w-2 h-2 rounded-full" :class="stockBadgeClass"></span>
-                        <span x-show="isAvailable" class="text-green-700 font-medium">
+                        <span x-show="isAvailable" class="text-[#0d0d0d] font-medium">
                             موجود در انبار (<span x-text="selectedStock"></span> عدد آماده ارسال)
                         </span>
-                        <span x-show="!isAvailable" class="text-red-600 font-medium">
+                        <span x-show="!isAvailable" class="text-red-700 font-medium">
                             در حال حاضر ناموجود
                         </span>
                     </div>
@@ -143,13 +190,12 @@
                     {% csrf_token %}
                     <input type="hidden" name="variant_id" :value="selectedVariantId" value="{{ selected_variant_info.variant.id }}">
 
-                    <div class="flex items-center gap-4">
-                        <!-- Quantity Controller -->
-                        <div class="flex items-center border border-gray-300 rounded-xl bg-white overflow-hidden shadow-xs" data-quantity-controller>
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center border border-black/20 rounded-[3px] bg-white overflow-hidden" data-quantity-controller>
                             <button type="button"
                                     data-action="increase"
                                     @click="increaseQuantity()"
-                                    class="w-10 h-11 text-gray-600 hover:bg-gray-100 hover:text-blue-600 active:bg-gray-200 flex items-center justify-center font-bold text-lg select-none transition-colors"
+                                    class="w-10 h-11 text-[#0d0d0d] hover:bg-black/5 flex items-center justify-center font-medium text-base select-none transition-colors"
                                     title="افزایش تعداد">
                                 +
                             </button>
@@ -160,57 +206,48 @@
                                    :max="selectedStock"
                                    @input="onQuantityInput($event)"
                                    @change="onQuantityChange($event)"
-                                   class="w-14 h-11 text-center font-bold text-base text-gray-900 bg-white border-x border-y-0 border-gray-200 focus:ring-0 focus:border-gray-300 outline-hidden p-0 rounded-none"
+                                   class="w-14 h-11 text-center font-medium text-sm text-[#0d0d0d] bg-white border-x border-y-0 border-black/15 p-0 rounded-none"
                                    dir="ltr"
                                    value="1">
                             <button type="button"
                                     data-action="decrease"
                                     @click="decreaseQuantity()"
-                                    class="w-10 h-11 text-gray-600 hover:bg-gray-100 hover:text-blue-600 active:bg-gray-200 flex items-center justify-center font-bold text-lg select-none transition-colors"
+                                    class="w-10 h-11 text-[#0d0d0d] hover:bg-black/5 flex items-center justify-center font-medium text-base select-none transition-colors"
                                     title="کاهش تعداد">
                                 -
                             </button>
                         </div>
 
-                        <!-- Add Button -->
                         <button type="submit"
                                 :disabled="!isAvailable"
-                                class="flex-1 h-11 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white font-bold text-sm shadow-md shadow-blue-500/20 disabled:shadow-none transition-all flex items-center justify-center gap-2">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
-                            </svg>
+                                class="btn-primary flex-1 h-11">
                             <span>افزودن به سبد خرید</span>
                         </button>
                     </div>
                 </form>
 
             </div>
-
         </div>
     </div>
 
-    <!-- Details Tabs / Sections (Description, Specs, Compatibility) -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-        <!-- Description & Technical Specs (Col 1 & 2) -->
+    <!-- Details & Clothing Guides -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-6">
-            <!-- Description -->
-            <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-3">
-                <h2 class="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">توضیحات و نقد محصول</h2>
-                <div class="text-xs sm:text-sm text-gray-600 leading-relaxed space-y-2">
+            <div class="bg-[#f2f2f2] rounded-[3px] border border-black/10 p-6 space-y-3">
+                <h2 class="text-sm font-medium text-[#0d0d0d] border-b border-black/10 pb-3">توضیحات طراحی و محصول</h2>
+                <div class="text-xs sm:text-sm text-[#444] leading-relaxed space-y-2">
                     {{ product.description|linebreaks|default:"توضیحاتی برای این کالا درج نشده است." }}
                 </div>
             </div>
 
-            <!-- Technical Specifications Table -->
             {% if specs %}
-            <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-3">
-                <h2 class="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">مشخصات فنی</h2>
-                <dl class="divide-y divide-gray-100 text-xs">
+            <div class="bg-[#f2f2f2] rounded-[3px] border border-black/10 p-6 space-y-3">
+                <h2 class="text-sm font-medium text-[#0d0d0d] border-b border-black/10 pb-3">مشخصات فنی</h2>
+                <dl class="divide-y divide-black/10 text-xs">
                     {% for key, val in specs.items %}
                     <div class="py-2.5 grid grid-cols-3 gap-4">
-                        <dt class="font-medium text-gray-500">{{ key }}</dt>
-                        <dd class="col-span-2 text-gray-900 font-semibold">{{ val }}</dd>
+                        <dt class="text-[#8b8b8b]">{{ key }}</dt>
+                        <dd class="col-span-2 text-[#0d0d0d] font-medium">{{ val }}</dd>
                     </div>
                     {% endfor %}
                 </dl>
@@ -218,34 +255,32 @@
             {% endif %}
         </div>
 
-        <!-- Composition, Fit/Care & Size Guide (Col 3) -->
         <div class="space-y-6">
-            <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-4">
-                <h2 class="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">جنس، قواره و راهنمای سایز</h2>
+            <div class="bg-[#f2f2f2] rounded-[3px] border border-black/10 p-6 space-y-4">
+                <h2 class="text-sm font-medium text-[#0d0d0d] border-b border-black/10 pb-3">جنس، قواره و راهنمای سایز</h2>
                 {% if product.composition %}
-                <div class="text-xs text-gray-600">
-                    <span class="font-bold text-gray-800 block mb-1">جنس و ترکیب:</span>
+                <div class="text-xs text-[#444]">
+                    <span class="font-medium text-[#0d0d0d] block mb-1">جنس و ترکیب:</span>
                     {{ product.composition|linebreaks }}
                 </div>
                 {% endif %}
                 {% if product.fit_care %}
-                <div class="text-xs text-gray-600">
-                    <span class="font-bold text-gray-800 block mb-1">قواره و نگهداری:</span>
+                <div class="text-xs text-[#444]">
+                    <span class="font-medium text-[#0d0d0d] block mb-1">قواره و نگهداری:</span>
                     {{ product.fit_care|linebreaks }}
                 </div>
                 {% endif %}
                 {% if product.size_guide %}
-                <div class="text-xs text-gray-600">
-                    <span class="font-bold text-gray-800 block mb-1">راهنمای سایز:</span>
+                <div class="text-xs text-[#444]">
+                    <span class="font-medium text-[#0d0d0d] block mb-1">راهنمای سایز:</span>
                     {{ product.size_guide|linebreaks }}
                 </div>
                 {% endif %}
                 {% if not product.composition and not product.fit_care and not product.size_guide %}
-                <p class="text-xs text-gray-500">جزئیات تکمیلی پوشاک برای این کالا ثبت نشده است.</p>
+                <p class="text-xs text-[#8b8b8b]">جزئیات تکمیلی پوشاک برای این کالا ثبت نشده است.</p>
                 {% endif %}
             </div>
         </div>
-
     </div>
 
 </div>
@@ -254,5 +289,3 @@
 {% block extra_scripts %}
 <script src="{% static 'js/product_detail.js' %}" defer></script>
 {% endblock %}
-
-

@@ -1,25 +1,119 @@
 /**
  * Product Detail interactive controller for Alpine.js (CSP-compliant).
- * Encapsulates all variant selection, image gallery, dynamic pricing preview,
- * and quantity controls into methods and getters to comply with strict CSP
- * (no inline expressions, eval, or multiline statements in HTML).
+ * Supports two-step Color × Size clothing selection as well as flat variant selection.
  */
 function initProductDetail() {
     Alpine.data('productDetail', () => ({
         selectedVariantId: '',
+        selectedColor: '',
+        selectedSize: '',
+        selectedSku: '',
         selectedPrice: 0,
         selectedRetail: 0,
         selectedStock: 0,
         quantity: 1,
         activeImage: '',
+        variants: [],
 
         init() {
             this.selectedVariantId = String(this.$el.dataset.initialVariantId || '');
+            this.selectedColor = String(this.$el.dataset.initialColor || '');
+            this.selectedSize = String(this.$el.dataset.initialSize || '');
+            this.selectedSku = String(this.$el.dataset.initialSku || '');
             this.selectedPrice = Number(this.$el.dataset.initialPrice) || 0;
             this.selectedRetail = Number(this.$el.dataset.initialRetail) || 0;
             this.selectedStock = Number(this.$el.dataset.initialStock) || 0;
             this.quantity = 1;
             this.activeImage = String(this.$el.dataset.initialImage || '');
+
+            var payloadEl = document.getElementById('product-variants-data');
+            if (payloadEl) {
+                try {
+                    this.variants = JSON.parse(payloadEl.textContent || '[]');
+                } catch (e) {
+                    this.variants = [];
+                }
+            }
+        },
+
+        selectColor(colorName) {
+            this.selectedColor = String(colorName);
+            var matching = this.variants.filter((v) => v.color_name === this.selectedColor);
+            if (!matching.length) return;
+            var preferred =
+                matching.find((v) => v.size === this.selectedSize && v.stock > 0) ||
+                matching.find((v) => v.stock > 0) ||
+                matching[0];
+            this.applyVariant(preferred);
+        },
+
+        selectSize(sizeLabel) {
+            var target =
+                this.variants.find(
+                    (v) => v.color_name === this.selectedColor && v.size === sizeLabel
+                ) || this.variants.find((v) => v.size === sizeLabel);
+            if (target) {
+                this.applyVariant(target);
+            }
+        },
+
+        applyVariant(v) {
+            if (!v) return;
+            this.selectedVariantId = String(v.id);
+            this.selectedColor = String(v.color_name || '');
+            this.selectedSize = String(v.size || '');
+            this.selectedSku = String(v.sku || '');
+            this.selectedPrice = Number(v.price) || 0;
+            this.selectedRetail = Number(v.retail) || 0;
+            this.selectedStock = Number(v.stock) || 0;
+            if (this.quantity > this.selectedStock) {
+                this.quantity = Math.max(1, this.selectedStock);
+            }
+        },
+
+        selectVariant(id, price, retail, stock) {
+            var found = this.variants.find((v) => String(v.id) === String(id));
+            if (found) {
+                this.applyVariant(found);
+                return;
+            }
+            this.selectedVariantId = String(id);
+            this.selectedPrice = Number(price) || 0;
+            this.selectedRetail = Number(retail) || 0;
+            this.selectedStock = Number(stock) || 0;
+            if (this.quantity > this.selectedStock) {
+                this.quantity = Math.max(1, this.selectedStock);
+            }
+        },
+
+        isColorSelected(colorName) {
+            return this.selectedColor === String(colorName);
+        },
+
+        colorButtonClass(colorName) {
+            return this.isColorSelected(colorName)
+                ? 'border-[#0d0d0d] bg-[#0d0d0d] text-white'
+                : 'border-black/15 bg-white text-[#0d0d0d] hover:border-black/40';
+        },
+
+        isSizeSelected(sizeLabel) {
+            return this.selectedSize === String(sizeLabel);
+        },
+
+        isSizeAvailable(sizeLabel) {
+            var v = this.variants.find(
+                (item) => item.color_name === this.selectedColor && item.size === sizeLabel
+            );
+            return v ? v.stock > 0 : false;
+        },
+
+        sizeButtonClass(sizeLabel) {
+            if (!this.isSizeAvailable(sizeLabel)) {
+                return 'border-black/10 bg-[#ececec] text-[#8b8b8b] line-through opacity-60 cursor-not-allowed';
+            }
+            return this.isSizeSelected(sizeLabel)
+                ? 'border-[#0d0d0d] bg-[#0d0d0d] text-white'
+                : 'border-black/15 bg-white text-[#0d0d0d] hover:border-[#0d0d0d]';
         },
 
         increaseQuantity() {
@@ -55,24 +149,14 @@ function initProductDetail() {
             event.target.value = this.quantity;
         },
 
-        selectVariant(id, price, retail, stock) {
-            this.selectedVariantId = String(id);
-            this.selectedPrice = Number(price) || 0;
-            this.selectedRetail = Number(retail) || 0;
-            this.selectedStock = Number(stock) || 0;
-            if (this.quantity > this.selectedStock) {
-                this.quantity = Math.max(1, this.selectedStock);
-            }
-        },
-
         isVariantSelected(id) {
             return this.selectedVariantId === String(id);
         },
 
         variantButtonClass(id) {
             return this.isVariantSelected(id)
-                ? 'border-blue-600 bg-blue-50/40 ring-2 ring-blue-100'
-                : 'border-gray-200 hover:border-gray-300';
+                ? 'border-[#0d0d0d] bg-white ring-1 ring-[#0d0d0d]'
+                : 'border-black/15 bg-white/70 hover:border-black/40';
         },
 
         selectImage(url) {
@@ -85,8 +169,8 @@ function initProductDetail() {
 
         imageThumbnailClass(url) {
             return this.isImageActive(url)
-                ? 'border-blue-600 ring-2 ring-blue-100'
-                : 'border-gray-200';
+                ? 'border-[#0d0d0d]'
+                : 'border-black/15';
         },
 
         get hasDiscount() {
@@ -106,7 +190,7 @@ function initProductDetail() {
         },
 
         get stockBadgeClass() {
-            return this.isAvailable ? 'bg-green-500' : 'bg-red-500';
+            return this.isAvailable ? 'bg-emerald-600' : 'bg-red-600';
         },
 
         formatPrice(amount) {
