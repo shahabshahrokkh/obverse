@@ -1,0 +1,341 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OBVERSE — Lookbook &amp; Archive</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600&display=swap">
+    <link rel="stylesheet" href="{% static 'css/obverse.css' %}?v=20261209-01">
+</head>
+<body class="custom-cursor">
+
+    <!-- Intro Loader -->
+    <div id="loader" class="loader" aria-hidden="true">
+        <div class="loader-brand" id="loaderBrand">
+            <span class="loader-char"><i>O</i></span>
+            <span class="loader-char"><i>B</i></span>
+            <span class="loader-char"><i>V</i></span>
+            <span class="loader-char"><i>E</i></span>
+            <span class="loader-char"><i>R</i></span>
+            <span class="loader-char"><i>S</i></span>
+            <span class="loader-char"><i>E</i></span>
+        </div>
+        <div id="loaderCount" class="loader-count">000</div>
+    </div>
+
+    <!-- Main App Root -->
+    <div id="app"
+         data-cart-summary-url="{% url 'cart:api_summary' %}"
+         data-cart-add-url="{% url 'cart:api_add' %}"
+         data-cart-update-prefix="/cart/api/update/"
+         data-cart-remove-prefix="/cart/api/remove/"
+         data-checkout-url="{% url 'orders:checkout' %}"
+         data-products-url="{% url 'products:list' %}"
+         data-total-looks="{{ looks_count }}">
+
+        <div hidden aria-hidden="true">{% csrf_token %}</div>
+
+        <!-- Stage -->
+        <main id="stage" class="stage" data-cursor="Drag">
+            <div id="wordmark" class="wordmark" aria-hidden="true"></div>
+            <div id="layers" class="layers"></div>
+
+            <!-- Wipe Seam -->
+            <div id="seam" class="seam" aria-hidden="true">
+                <span id="seamLabel" class="seam-label"></span>
+            </div>
+
+            <!-- Hold-to-zoom Magnifier Lens -->
+            <div id="zoomLens" class="zoom-lens" aria-hidden="true">
+                <div class="zoom-inner">
+                    <img id="zoomImg" class="zoom-img" src="" alt="">
+                    <span class="zoom-chip">2.4×</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Top Navigation -->
+        <header class="nav">
+            <div class="nav-item nav-logo-box">
+                <span class="nav-item-in">
+                    <a href="{% url 'home' %}" class="nav-logo" data-cursor="OBVERSE">OBVERSE</a>
+                </span>
+            </div>
+
+            <div class="nav-item">
+                <span class="nav-item-in">
+                    <button type="button" id="indexBtn" class="nav-icon-btn nav-grid-btn" aria-label="Index" data-cursor="Index">
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                            <circle cx="2" cy="2" r="1.15"/><circle cx="6" cy="2" r="1.15"/><circle cx="10" cy="2" r="1.15"/>
+                            <circle cx="2" cy="6" r="1.15"/><circle cx="6" cy="6" r="1.15"/><circle cx="10" cy="6" r="1.15"/>
+                            <circle cx="2" cy="10" r="1.15"/><circle cx="6" cy="10" r="1.15"/><circle cx="10" cy="10" r="1.15"/>
+                        </svg>
+                    </button>
+                </span>
+            </div>
+
+            <div class="nav-item">
+                <span class="nav-item-in">
+                    <button type="button" id="searchBtn" class="nav-icon-btn" aria-label="Search" data-cursor="Search">
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                            <circle cx="7" cy="7" r="4.8"/>
+                            <path d="M10.6 10.6L14 14" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                </span>
+            </div>
+
+            <div class="nav-item nav-fs-wrap">
+                <span class="nav-item-in">
+                    <button type="button" id="fsBtn" class="nav-link" data-cursor="Fullscreen">
+                        <span id="fsLabel">Fullscreen</span>
+                    </button>
+                </span>
+            </div>
+
+            <div class="nav-item nav-catalog-wrap">
+                <span class="nav-item-in">
+                    <a href="{% url 'products:list' %}" class="nav-link" dir="rtl" data-cursor="Catalog">فروشگاه</a>
+                </span>
+            </div>
+
+            <div class="nav-right">
+                <div class="nav-item curr-wrap" id="currWrap">
+                    <span class="nav-item-in">
+                        <button type="button" id="currBtn" class="curr-btn" aria-expanded="false" data-cursor="Currency">
+                            <span class="curr-code-box"><span id="currCode" class="curr-code">TMN</span></span>
+                            <span class="curr-caret">▾</span>
+                        </button>
+                    </span>
+                    <div id="currMenu" class="curr-menu" role="menu">
+                        <button type="button" class="curr-opt is-active" data-curr="TMN"><span>TMN</span><span>تومان</span></button>
+                        <button type="button" class="curr-opt" data-curr="USD"><span>USD</span><span>$</span></button>
+                        <button type="button" class="curr-opt" data-curr="EUR"><span>EUR</span><span>€</span></button>
+                        <button type="button" class="curr-opt" data-curr="GBP"><span>GBP</span><span>£</span></button>
+                        <button type="button" class="curr-opt" data-curr="JPY"><span>JPY</span><span>¥</span></button>
+                    </div>
+                </div>
+
+                <div class="nav-item nav-account-wrap">
+                    <span class="nav-item-in">
+                        {% if user.is_authenticated %}
+                            <a href="{% url 'accounts:profile' %}" class="nav-link" dir="rtl" data-cursor="Account">حساب من</a>
+                        {% else %}
+                            <a href="{% url 'accounts:login' %}" class="nav-link" data-cursor="Account">Account</a>
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="nav-item">
+                    <span class="nav-item-in">
+                        <button type="button" id="bagBtn" class="nav-link bag-btn" data-cursor="Bag">
+                            <span class="bag-label">Bag</span>
+                            <span>(<span class="bag-num-wrap"><span id="bagCount" class="bag-num">{{ cart_data.total_quantity|default:0 }}</span></span>)</span>
+                        </button>
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Top-left Slide Counter -->
+        <div class="counter" id="counter">
+            <div class="counter-row">
+                <div class="counter-digits">
+                    <div class="reel-box">
+                        <div id="reel1" class="reel reel-1">
+                            <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>
+                        </div>
+                    </div>
+                    <div class="reel-box">
+                        <div id="reel2" class="reel reel-2">
+                            <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>
+                        </div>
+                    </div>
+                </div>
+                <span id="counterTotal" class="counter-total">/{{ looks_count|stringformat:"02d" }}</span>
+            </div>
+            <div class="progress-track">
+                <div id="progressFill" class="progress-fill"></div>
+            </div>
+        </div>
+
+        <!-- Prev / Next Arrows -->
+        <button type="button" id="prevBtn" class="arrow arrow-prev" aria-label="Previous look" data-cursor="Prev">
+            <svg width="7" height="10" viewBox="0 0 7 10" fill="currentColor" aria-hidden="true">
+                <polygon points="7,0 0,5 7,10"/>
+            </svg>
+        </button>
+        <button type="button" id="nextBtn" class="arrow arrow-next" aria-label="Next look" data-cursor="Next">
+            <svg width="7" height="10" viewBox="0 0 7 10" fill="currentColor" aria-hidden="true">
+                <polygon points="0,0 7,5 0,10"/>
+            </svg>
+        </button>
+
+        <!-- Bottom-left Info -->
+        <aside class="info" id="infoBox">
+            <div class="info-line"><span id="infoCollab" class="info-title"></span></div>
+            <div class="info-line"><span id="infoSeason" class="info-title"></span></div>
+            <div class="info-line"><span id="infoCount" class="info-meta"></span></div>
+            <div class="info-line"><span id="infoSizes" class="info-meta"></span></div>
+            <div class="info-total-row">
+                <div class="info-line">
+                    <span id="infoTotal" class="info-total"></span>
+                </div>
+                <button type="button" id="addLookBtn" class="add-look-btn" aria-label="Add look to bag" data-cursor="Add look">+</button>
+            </div>
+        </aside>
+
+        <!-- Bottom-right Collab Mark -->
+        <div id="collabMark" class="collab-mark" aria-hidden="true"></div>
+
+        <!-- Bottom-centre Hint & Dots -->
+        <div id="hint" class="hint">
+            <span class="hint-drag"><strong>DRAG</strong> TO BROWSE</span>
+            <div id="dots" class="dots"></div>
+            <span class="hint-zoom"><strong>HOLD</strong> TO ZOOM</span>
+        </div>
+
+        <!-- Scrim -->
+        <div id="scrim" class="scrim"></div>
+
+        <!-- Quick View Drawer -->
+        <section id="qvDrawer" class="drawer qv-drawer" aria-hidden="true">
+            <div class="drawer-head">
+                <span id="qvHeader"></span>
+                <button type="button" id="qvClose" class="close-round" aria-label="Close">&times;</button>
+            </div>
+            <div class="drawer-scroll">
+                <div id="qvCloseup" class="crop-box qv-closeup">
+                    <img id="qvImg" src="" alt="">
+                    <span class="qv-detail-tag">DETAIL · 300%</span>
+                </div>
+                <div class="qv-body" id="qvBody">
+                    <div class="qv-reveal"><span id="qvCode" class="qv-code"></span></div>
+                    <div class="qv-reveal"><h2 id="qvName" class="qv-name" dir="rtl"></h2></div>
+                    <div class="qv-reveal"><div id="qvPrice" class="qv-price" dir="rtl"></div></div>
+                    <div class="qv-reveal"><p id="qvDesc" class="qv-desc" dir="rtl"></p></div>
+
+                    <div class="qv-reveal">
+                        <div class="qv-label-row">
+                            <span>COLOUR</span>
+                            <span id="qvColorName" class="qv-label-sub" dir="rtl"></span>
+                        </div>
+                        <div id="qvSwatches" class="swatches"></div>
+                    </div>
+
+                    <div class="qv-reveal">
+                        <div class="qv-label-row">
+                            <span>SIZE</span>
+                            <span id="qvSizeGuideLabel" class="qv-label-sub" dir="rtl">راهنمای سایز</span>
+                        </div>
+                        <div id="qvSizeGrid" class="size-grid"></div>
+                    </div>
+
+                    <div class="qv-reveal">
+                        <button type="button" id="qvAddBtn" class="qv-add">
+                            <span class="qv-add-fill"></span>
+                            <span id="qvAddText" class="qv-add-text" dir="rtl">افزودن به سبد</span>
+                        </button>
+                    </div>
+
+                    <div class="qv-reveal">
+                        <div class="qv-details">
+                            <details>
+                                <summary><span>جنس و ترکیب پارچه (Composition)</span><span class="plus">+</span></summary>
+                                <div id="qvComp" class="det-body" dir="rtl"></div>
+                            </details>
+                            <details>
+                                <summary><span>قواره و نگهداری (Fit &amp; Care)</span><span class="plus">+</span></summary>
+                                <div id="qvFit" class="det-body" dir="rtl"></div>
+                            </details>
+                            <details>
+                                <summary><span>ارسال و بازگشت (Shipping)</span><span class="plus">+</span></summary>
+                                <div class="det-body" dir="rtl">ارسال سریع به سراسر کشور. برای سبدهای بالای ۵,۰۰۰,۰۰۰ تومان ارسال رایگان است.</div>
+                            </details>
+                            <details>
+                                <summary><span>صفحه کامل محصول</span><span class="plus">+</span></summary>
+                                <div class="det-body" dir="rtl">
+                                    <a id="qvDetailLink" href="#" class="nav-link">مشاهده صفحه مستقل محصول و نظرات / مشخصات &larr;</a>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bag Drawer -->
+        <section id="bagDrawer" class="drawer bag-drawer" aria-hidden="true">
+            <div class="drawer-head">
+                <span id="bagHead">Bag (0)</span>
+                <button type="button" id="bagClose" class="close-round" aria-label="Close">&times;</button>
+            </div>
+            <div class="drawer-scroll">
+                <div id="bagItems" class="bag-items"></div>
+            </div>
+            <div class="bag-foot">
+                <div class="bag-foot-row">
+                    <span>Subtotal</span>
+                    <span id="bagSubtotal" dir="rtl">۰ تومان</span>
+                </div>
+                <div class="bag-foot-row">
+                    <span>Shipping</span>
+                    <span id="bagShipping" dir="rtl">رایگان</span>
+                </div>
+                <div class="bag-foot-row bag-foot-total">
+                    <span>Total</span>
+                    <span id="bagTotal" dir="rtl">۰ تومان</span>
+                </div>
+                <a id="bagCheckoutBtn" href="{% url 'orders:checkout' %}" class="bag-checkout" dir="rtl">
+                    تکمیل خرید و پرداخت &larr;
+                </a>
+            </div>
+        </section>
+
+        <!-- Search Overlay -->
+        <section id="searchOverlay" class="search-overlay" aria-hidden="true">
+            <div class="overlay-head">
+                <span>Search the archive</span>
+                <button type="button" id="searchClose" class="close-round" aria-label="Close">&times;</button>
+            </div>
+            <input id="searchInput" class="search-input" type="search" placeholder="Trench, boot, parka, ترنچ..." autocomplete="off">
+            <div class="search-meta-row">
+                <span id="searchCounter" class="search-counter"></span>
+                <a href="{% url 'products:list' %}" class="nav-link" dir="rtl">مشاهده همه در فروشگاه &larr;</a>
+            </div>
+            <div id="searchGrid" class="search-grid"></div>
+        </section>
+
+        <!-- Index Overlay -->
+        <section id="indexOverlay" class="index-overlay" aria-hidden="true">
+            <div class="overlay-head">
+                <span>Index — AW26 / SS27 collaborations</span>
+                <div class="index-head-actions">
+                    <a href="{% url 'products:list' %}" class="nav-link" dir="rtl">کاتالوگ کامل</a>
+                    <button type="button" id="indexClose" class="close-round" aria-label="Close">&times;</button>
+                </div>
+            </div>
+            <div id="indexGrid" class="index-grid"></div>
+        </section>
+
+        <!-- Toast -->
+        <div id="toast" class="toast" role="status" aria-live="polite">
+            <span class="toast-dot"></span>
+            <span id="toastText" dir="rtl"></span>
+        </div>
+
+        <!-- Custom Cursor -->
+        <div id="cursor" class="cursor" aria-hidden="true">
+            <div class="cursor-dot"></div>
+            <div id="cursorLabel" class="cursor-label"></div>
+        </div>
+    </div>
+
+    {{ lookbook_data|json_script:"obverse-looks-data" }}
+    {{ cart_data|json_script:"obverse-cart-data" }}
+    <script src="{% static 'js/obverse.js' %}" defer></script>
+</body>
+</html>

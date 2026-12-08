@@ -614,3 +614,139 @@ def test_home_page_wholesale_callout_for_retail_and_wholesale_users(client, user
     assert "کاربر ویژه موجانبی" in content_vip
     assert "مشاهده محصولات با تخفیف ویژه" in content_vip
     assert "ثبت اطلاعات و دریافت حساب عمده" not in content_vip
+
+
+# ─── 5. OBVERSE Lookbook & Cart JSON API Tests ───────────────────────────
+
+
+@pytest.mark.django_db
+def test_home_renders_obverse_lookbook_when_looks_seeded(client):
+    import json
+    import re
+
+    from django.core.management import call_command
+
+    call_command("seed_obverse_looks")
+
+    resp = client.get(reverse("home"))
+    assert resp.status_code == 200
+    content = resp.content.decode("utf-8")
+
+    assert "obverse-looks-data" in content
+    assert "obverse-cart-data" in content
+    assert "obverse.js" in content
+    assert "/05" in content
+
+    match = re.search(
+        r'<script id="obverse-looks-data" type="application/json">(.*?)</script>',
+        content,
+        re.DOTALL,
+    )
+    assert match is not None
+    looks_json = json.loads(match.group(1))
+    assert len(looks_json) == 5
+    assert looks_json[0]["collab"] == "Asker × KODA"
+    assert looks_json[0]["items"][0]["name"] == "ترنچ‌کت فنی AK 07"
+
+
+@pytest.mark.django_db
+def test_lookbook_payload_uses_wholesale_pricing(client, product, variant, brand, season):
+    from apps.products.models import Look, LookHotspot
+    from apps.products.services import build_lookbook_payload
+
+    look = Look.objects.create(
+        collab=brand,
+        season=season,
+        title="Asker × KODA",
+        slug="asker-koda-test",
+        image_url="https://images.higgs.ai/test.png",
+        display_order=1,
+    )
+    LookHotspot.objects.create(
+        look=look,
+        product=product,
+        x=0.44,
+        y=0.38,
+        preferred_side=LookHotspot.TagSide.LEFT,
+        crop_zoom=2.6,
+    )
+
+    GroupPrice.objects.create(
+        variant=variant,
+        group=CustomerGroup.WHOLESALE_1,
+        min_quantity=1,
+        price=175_000,
+    )
+
+    retail_payload = build_lookbook_payload(user=None)
+    assert len(retail_payload) == 1
+    assert retail_payload[0]["items"][0]["price"] == 250_000
+
+    ws_user = User.objects.create_user(
+        phone_number="09127776655",
+        password="testpassword123",
+        customer_group=CustomerGroup.WHOLESALE_1,
+    )
+    ws_payload = build_lookbook_payload(user=ws_user)
+    assert ws_payload[0]["items"][0]["price"] == 175_000
+
+
+@pytest.mark.django_db
+def test_cart_json_apis_add_update_remove_and_idor(client, user, other_user, variant):
+    import json
+
+    client.force_login(user)
+
+    # 1. Summary initially empty
+    res_sum = client.get(reverse("cart:api_summary"))
+    assert res_sum.status_code == 200
+    assert res_sum.json()["cart"]["total_quantity"] == 0
+
+    # 2. Add item via JSON
+    res_add = client.post(
+        reverse("cart:api_add"),
+        data=json.dumps({"variant_id": variant.id, "quantity": 2}),
+        content_type="application/json",
+    )
+    assert res_add.status_code == 200
+    add_data = res_add.json()
+    assert add_data["ok"] is True
+    assert add_data["cart"]["total_quantity"] == 2
+    item_id = add_data["added_item_id"]
+
+    # 3. Exceeding stock rejected
+    res_over = client.post(
+        reverse("cart:api_update", kwargs={"item_id": item_id}),
+        data=json.dumps({"quantity": variant.stock + 50}),
+        content_type="application/json",
+    )
+    assert res_over.status_code == 400
+    assert res_over.json()["ok"] is False
+
+    # 4. Update quantity validly
+    res_upd = client.post(
+        reverse("cart:api_update", kwargs={"item_id": item_id}),
+        data=json.dumps({"quantity": 3}),
+        content_type="application/json",
+    )
+    assert res_upd.status_code == 200
+    assert res_upd.json()["cart"]["total_quantity"] == 3
+
+    # 5. IDOR protection: other user cannot update or remove this item
+    other_client = Client()
+    other_client.force_login(other_user)
+    res_idor = other_client.post(
+        reverse("cart:api_remove", kwargs={"item_id": item_id}),
+        data=json.dumps({}),
+        content_type="application/json",
+    )
+    assert res_idor.status_code == 404
+
+    # 6. Owner removes item cleanly
+    res_rem = client.post(
+        reverse("cart:api_remove", kwargs={"item_id": item_id}),
+        data=json.dumps({}),
+        content_type="application/json",
+    )
+    assert res_rem.status_code == 200
+    assert res_rem.json()["cart"]["is_empty"] is True

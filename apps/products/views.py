@@ -12,28 +12,41 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
 from django.views import View
 
+from apps.cart.services import CartService
+from apps.cart.views import serialize_cart_summary
 from apps.core.text import normalize_persian
 from apps.pricing.services import PricingService
-from apps.products.models import BrandCollab, Category, Look, Product, ProductVariant, Season
+from apps.products.models import BrandCollab, Category, Product, ProductVariant, Season
+from apps.products.services import build_lookbook_payload
 
 
 class HomeView(View):
-    """Storefront homepage."""
+    """Storefront homepage: Full-viewport OBVERSE Lookbook Slider when looks exist."""
 
     template_name = "home.html"
 
     def get(self, request):
+        user = request.user if request.user.is_authenticated else None
+        lookbook_data = build_lookbook_payload(user=user)
+        cart = CartService.get_cart_for_request(request)
+        cart_data = serialize_cart_summary(cart, user=user)
+
+        if lookbook_data:
+            return render(
+                request,
+                "lookbook.html",
+                {
+                    "lookbook_data": lookbook_data,
+                    "cart_data": cart_data,
+                    "looks_count": len(lookbook_data),
+                },
+            )
+
         categories = Category.objects.filter(is_active=True, parent__isnull=True).order_by(
             "display_order", "name"
         )[:8]
         brands = BrandCollab.objects.filter(is_active=True).order_by("display_order", "name")[:6]
         seasons = Season.objects.filter(is_active=True).order_by("display_order", "code")
-        looks = (
-            Look.objects.filter(is_active=True)
-            .select_related("collab", "season")
-            .prefetch_related("hotspots__product__variants")
-            .order_by("display_order", "id")
-        )
         latest_products = (
             Product.objects.filter(is_active=True, is_published=True)
             .select_related("category", "brand_collab", "season")
@@ -41,7 +54,6 @@ class HomeView(View):
             .order_by("-created_at")[:8]
         )
 
-        user = request.user if request.user.is_authenticated else None
         products_with_pricing = []
         for p in latest_products:
             default_variant = p.variants.filter(is_active=True).first()
@@ -68,7 +80,6 @@ class HomeView(View):
             "categories": categories,
             "brands": brands,
             "seasons": seasons,
-            "looks": looks,
             "latest_products": products_with_pricing,
         }
         return render(request, self.template_name, context)

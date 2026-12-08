@@ -167,9 +167,9 @@ CONTENT_SECURITY_POLICY = {
     "DIRECTIVES": {
         "default-src": ["'self'"],
         "script-src": ["'self'"],
-        "style-src": ["'self'", "'unsafe-inline'"],  # Tailwind utilities
-        "img-src": ["'self'", "data:"],
-        "font-src": ["'self'"],
+        "style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        "img-src": ["'self'", "data:", "https://images.higgs.ai", "https://*.cloudfront.net"],
+        "font-src": ["'self'", "https://fonts.gstatic.com"],
         "connect-src": ["'self'"],
         "frame-ancestors": ["'none'"],
         "base-uri": ["'self'"],

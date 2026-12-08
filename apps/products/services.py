@@ -100,3 +100,147 @@ def rebuild_search_text_for_season(season):
     )
     for product in products:
         rebuild_search_text_for_product(product)
+
+
+SIZE_ORDER = {"XS": 0, "S": 1, "M": 2, "L": 3, "XL": 4, "XXL": 5}
+
+
+def build_lookbook_payload(user=None) -> list[dict]:
+    """
+    Build structured Lookbook JSON payload for the OBVERSE interactive slider.
+
+    Includes all active Looks ordered by display_order, their hotspots,
+    Color × Size variant matrices, live stock counts, and PricingService prices.
+    """
+    from apps.pricing.services import PricingService
+    from apps.products.models import Look
+
+    looks = (
+        Look.objects.filter(is_active=True)
+        .select_related("collab", "season")
+        .prefetch_related(
+            "hotspots__product__category",
+            "hotspots__product__brand_collab",
+            "hotspots__product__season",
+            "hotspots__product__variants",
+        )
+        .order_by("display_order", "id")
+    )
+
+    effective_user = user if (user and user.is_authenticated) else None
+    payload: list[dict] = []
+
+    for idx, look in enumerate(looks, start=1):
+        collab_en = look.collab.name_en
+        collab_fa = look.collab.name
+        wordmark = look.collab.resolved_wordmark
+        season_code = look.season.code if look.season else ""
+
+        items_data: list[dict] = []
+        look_total = 0
+
+        for hs in look.hotspots.all():
+            product = hs.product
+            if not (product.is_active and product.is_published):
+                continue
+
+            variants = [v for v in product.variants.all() if v.is_active]
+            real_variants = [
+                v for v in variants if not (v.sku == f"P{product.pk}-DEFAULT" and v.stock == 0)
+            ]
+            if real_variants:
+                variants = real_variants
+
+            colors_dict: dict[str, dict] = {}
+            all_sizes_set: set[str] = set()
+            min_price: int | None = None
+
+            for v in variants:
+                price_res = PricingService.get_unit_price(
+                    variant=v,
+                    user=effective_user,
+                    quantity=1,
+                )
+                unit_price = price_res.unit_price
+                if min_price is None or unit_price < min_price:
+                    min_price = unit_price
+
+                color_key = v.color_name or "پیش‌فرض"
+                color_code = v.color_code or "#1d1d1d"
+                size_label = v.size or "M"
+                all_sizes_set.add(size_label)
+
+                if color_key not in colors_dict:
+                    colors_dict[color_key] = {
+                        "name": color_key,
+                        "code": color_code,
+                        "variants": [],
+                    }
+
+                colors_dict[color_key]["variants"].append(
+                    {
+                        "id": v.id,
+                        "sku": v.sku,
+                        "size": size_label,
+                        "stock": v.stock,
+                        "price": unit_price,
+                        "retail_price": v.effective_price,
+                    }
+                )
+
+            item_price = min_price if min_price is not None else product.base_retail_price
+            look_total += item_price
+
+            ordered_sizes = sorted(
+                all_sizes_set or {"S", "M", "L", "XL"},
+                key=lambda s: (SIZE_ORDER.get(s.upper(), 99), s),
+            )
+
+            specs = product.specs if isinstance(product.specs, dict) else {}
+            usd_ref = specs.get("usd_reference")
+
+            items_data.append(
+                {
+                    "hotspot_id": hs.id,
+                    "product_id": product.id,
+                    "slug": product.slug,
+                    "detail_url": f"/products/{product.slug}/",
+                    "code": product.code or f"OB {product.id:02d}",
+                    "name": product.title,
+                    "category": product.category.name if product.category else "",
+                    "collab": collab_en,
+                    "collab_fa": collab_fa,
+                    "season": season_code,
+                    "price": item_price,
+                    "retail_price": product.base_retail_price,
+                    "usd_price": float(usd_ref) if usd_ref else round(item_price / 10_000, 2),
+                    "x": hs.x,
+                    "y": hs.y,
+                    "side": hs.preferred_side,
+                    "z": hs.crop_zoom,
+                    "description": product.description,
+                    "composition": product.composition,
+                    "fit_care": product.fit_care,
+                    "size_guide": product.size_guide,
+                    "sizes": ordered_sizes,
+                    "colors": list(colors_dict.values()),
+                }
+            )
+
+        payload.append(
+            {
+                "id": look.id,
+                "num": f"{idx:02d}",
+                "slug": look.slug,
+                "collab": collab_en,
+                "collab_fa": collab_fa,
+                "wordmark": wordmark,
+                "season": season_code,
+                "image_url": look.resolved_image_url,
+                "box": [look.box_x0, look.box_y0, look.box_x1, look.box_y1],
+                "total": look_total,
+                "items": items_data,
+            }
+        )
+
+    return payload
