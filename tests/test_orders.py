@@ -986,6 +986,39 @@ class TestExpireOrder:
         )
         assert OrderService.expire_order(order) is False
 
+    def test_transition_pending_to_cancelled_releases_stock_idempotently(
+        self,
+        cart_with_items,
+        user,
+        address,
+        shipping_method,
+        checkout_token,
+        variant_a,
+        variant_b,
+    ):
+        order = OrderService.create_from_cart(
+            cart=cart_with_items,
+            user=user,
+            address=address,
+            shipping_method=shipping_method,
+            checkout_token=checkout_token,
+        )
+        variant_a.refresh_from_db()
+        variant_b.refresh_from_db()
+        assert variant_a.stock == 8
+        assert variant_b.stock == 4
+
+        OrderService.transition(order, OrderStatus.CANCELLED)
+        variant_a.refresh_from_db()
+        variant_b.refresh_from_db()
+        assert order.status == OrderStatus.CANCELLED
+        assert variant_a.stock == 10
+        assert variant_b.stock == 5
+        assert (
+            StockMovement.objects.filter(order=order, reason=StockMovementReason.RELEASE).count()
+            == 2
+        )
+
 
 # ─── Management Command Tests ───────────────────────────────────────────
 

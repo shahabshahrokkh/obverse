@@ -451,6 +451,76 @@ def test_order_admin_cancel_pending_releases_stock_idempotently(
     ).exists()
 
 
+@pytest.mark.django_db
+def test_order_admin_manual_expire_pending_releases_stock(
+    superuser, regular_user, province, city, variant
+):
+    from apps.accounts.models import Address
+    from apps.cart.services import CartService
+    from apps.orders.models import StockMovementReason
+    from apps.orders.services import OrderService
+    from apps.shipping.models import ShippingMethod
+
+    variant.stock = 10
+    variant.save(update_fields=["stock"])
+
+    address = Address.objects.create(
+        user=regular_user,
+        recipient_name="کاربر تست",
+        recipient_phone="09122222222",
+        province=province,
+        city=city,
+        postal_code="1234567890",
+        address_line="خیابان ولیعصر",
+        is_default=True,
+    )
+    method = ShippingMethod.objects.create(
+        code="post_admin_expire",
+        name="پست",
+        cost=0,
+        delivery_min_days=1,
+        delivery_max_days=3,
+        is_active=True,
+    )
+    cart = CartService.get_or_create_cart(user=regular_user)
+    CartService.add_item(cart=cart, variant=variant, quantity=4)
+    order = OrderService.create_from_cart(
+        cart=cart,
+        user=regular_user,
+        address=address,
+        shipping_method=method,
+        checkout_token="admin-expire-test-token",
+    )
+    variant.refresh_from_db()
+    assert variant.stock == 6
+
+    order_admin = OrderAdmin(Order, AdminSite())
+    rf = RequestFactory()
+    req = rf.post(f"/admin/orders/order/{order.pk}/change/")
+    req.user = superuser
+
+    form = OrderAdminForm(
+        instance=order,
+        data={"status": OrderStatus.EXPIRED, "admin_notes": "انقضای دستی"},
+    )
+    assert form.is_valid(), form.errors
+    obj = form.save(commit=False)
+    order_admin.save_model(req, obj, form, change=True)
+
+    variant.refresh_from_db()
+    order.refresh_from_db()
+    assert order.status == OrderStatus.EXPIRED
+    assert variant.stock == 10
+    assert (
+        StockMovement.objects.filter(order=order, reason=StockMovementReason.RELEASE).count() == 1
+    )
+
+    # Calling expire_order afterwards stays idempotent
+    assert OrderService.expire_order(order) is False
+    variant.refresh_from_db()
+    assert variant.stock == 10
+
+
 # ─── 4. Immutability of Payment & StockMovement Admin ───────────────────
 
 

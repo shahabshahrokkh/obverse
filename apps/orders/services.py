@@ -96,42 +96,63 @@ class OrderService:
         admin_notes: str = "",
     ) -> Order:
         """
-        Transition an order to a new status.
+        Transition an order to a new status atomically.
+
+        If transitioning from ``PENDING_PAYMENT`` to ``CANCELLED`` or ``EXPIRED``,
+        reserved stock is released idempotently via ``release_order_stock``.
 
         Raises:
             ValidationError: If the transition is not allowed.
         """
-        if order.status in TERMINAL_STATUSES:
-            raise ValidationError(
-                f"سفارش در وضعیت نهایی «{order.get_status_display()}» قرار دارد"
-                " و قابل تغییر نیست.",
-                code="terminal_status",
+        with transaction.atomic():
+            locked = Order.objects.select_for_update().get(pk=order.pk)
+
+            if locked.status in TERMINAL_STATUSES:
+                raise ValidationError(
+                    f"سفارش در وضعیت نهایی «{locked.get_status_display()}» قرار دارد"
+                    " و قابل تغییر نیست.",
+                    code="terminal_status",
+                )
+
+            if not cls.can_transition(locked.status, new_status):
+                raise ValidationError(
+                    f"انتقال از «{locked.get_status_display()}»"
+                    f" به «{OrderStatus(new_status).label}» مجاز نیست.",
+                    code="invalid_transition",
+                )
+
+            if locked.status == OrderStatus.PENDING_PAYMENT and new_status in (
+                OrderStatus.CANCELLED,
+                OrderStatus.EXPIRED,
+            ):
+                reason_word = "لغو" if new_status == OrderStatus.CANCELLED else "انقضای"
+                cls.release_order_stock(
+                    locked,
+                    note=f"آزادسازی {reason_word} سفارش {locked.order_number}",
+                )
+
+            locked.status = new_status
+            update_fields = ["status", "updated_at"]
+
+            if admin_notes:
+                locked.admin_notes = (
+                    f"{locked.admin_notes}\n{admin_notes}".strip()
+                    if locked.admin_notes
+                    else admin_notes
+                )
+                update_fields.append("admin_notes")
+
+            locked.save(update_fields=update_fields)
+            order.status = locked.status
+            order.admin_notes = locked.admin_notes
+            order.updated_at = locked.updated_at
+
+            logger.info(
+                "Order %s transitioned to %s",
+                locked.order_number,
+                new_status,
             )
-
-        if not cls.can_transition(order.status, new_status):
-            raise ValidationError(
-                f"انتقال از «{order.get_status_display()}»"
-                f" به «{OrderStatus(new_status).label}» مجاز نیست.",
-                code="invalid_transition",
-            )
-
-        order.status = new_status
-        update_fields = ["status", "updated_at"]
-
-        if admin_notes:
-            order.admin_notes = (
-                f"{order.admin_notes}\n{admin_notes}".strip() if order.admin_notes else admin_notes
-            )
-            update_fields.append("admin_notes")
-
-        order.save(update_fields=update_fields)
-
-        logger.info(
-            "Order %s transitioned to %s",
-            order.order_number,
-            new_status,
-        )
-        return order
+            return order
 
     @classmethod
     def create_from_cart(
