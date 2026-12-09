@@ -932,3 +932,28 @@ def test_group1_cart_displays_look_crop_thumbnail_and_checkout_next_flow(client)
     )
     assert reg_res.status_code == 302
     assert reg_res.url == "/orders/checkout/"
+
+
+@pytest.mark.django_db
+def test_group2_mobile_responsive_controls_and_css_assets(client):
+    from django.conf import settings
+    from django.core.management import call_command
+
+    call_command("seed_obverse_looks")
+
+    res = client.get(reverse("products:list"))
+    assert res.status_code == 200
+    html = res.content.decode("utf-8")
+    assert "toggleFilters" in html
+    assert "filtersPanelClass" in html
+    assert "hidden lg:block" in html
+
+    css = (settings.BASE_DIR / "static" / "css" / "obverse.css").read_text(encoding="utf-8")
+    assert "height: 100vh;" in css
+    assert "height: 100dvh;" in css
+    assert "env(safe-area-inset-top" in css
+    assert "@media (max-width: 380px)" in css
+
+    js = (settings.BASE_DIR / "static" / "js" / "obverse.js").read_text(encoding="utf-8")
+    assert "infoEl.getBoundingClientRect()" in js
+    assert "topSafeY" in js

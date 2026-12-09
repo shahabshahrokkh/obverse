@@ -26,6 +26,14 @@ function initBaseShell() {
         toggleFilters() {
             this.filtersOpen = !this.filtersOpen;
         },
+
+        get filtersPanelClass() {
+            return this.filtersOpen ? 'block' : 'hidden lg:block';
+        },
+
+        get filtersChevronClass() {
+            return this.filtersOpen ? 'rotate-180' : '';
+        },
     }));
 }
 

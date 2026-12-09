@@ -262,11 +262,12 @@
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const isPhone = vw <= 640;
+    const isTiny = vw <= 380;
     const [x0, y0, x1, y1] = look.box;
 
-    const targetSubjH = vh * (isPhone ? 0.6 : 0.8);
-    const feetY = vh * (isPhone ? 0.78 : 0.905);
-    const maxSubjW = vw * (isPhone ? 0.62 : 0.5);
+    const targetSubjH = vh * (isPhone ? 0.54 : 0.8);
+    const feetY = vh * (isPhone ? 0.69 : 0.905);
+    const maxSubjW = vw * (isPhone ? 0.6 : 0.5);
 
     const imgRatio = 1744 / 2336;
     let imgH = targetSubjH / (y1 - y0);
@@ -287,6 +288,7 @@
       vw,
       vh,
       isPhone,
+      isTiny,
       imgLeft,
       imgTop,
       imgW,
@@ -363,9 +365,14 @@
     ctx.hit.style.width = `${g.subjW}px`;
     ctx.hit.style.height = `${g.subjH}px`;
 
-    const tagWidth = g.isPhone ? 150 : 186;
+    const tagWidth = g.isTiny ? Math.min(136, Math.max(118, g.vw - 48)) : (g.isPhone ? 150 : 186);
     const tagOffset = g.isPhone ? 24 : 40;
     const margin = 12;
+    const navEl = document.querySelector('.nav');
+    const infoEl = document.getElementById('infoBox');
+    const navRect = navEl ? navEl.getBoundingClientRect() : { bottom: 60 };
+    const infoRect = infoEl ? infoEl.getBoundingClientRect() : null;
+    const topSafeY = Math.max(navRect.bottom + 8, g.isPhone ? 124 : 68);
 
     ctx.hotspots.forEach((hs) => {
       const px = g.imgLeft + g.imgW * hs.item.x;
@@ -374,24 +381,54 @@
       hs.el.style.top = `${py}px`;
 
       let side = hs.item.side || 'left';
-      const rightFits = px + tagOffset + tagWidth <= g.vw - margin;
-      const leftFits = px - tagOffset - tagWidth >= margin;
+      const rightSpace = g.vw - margin - (px + tagOffset);
+      const leftSpace = (px - tagOffset) - margin;
+      const rightFits = rightSpace >= tagWidth;
+      const leftFits = leftSpace >= tagWidth;
 
       if (side === 'right' && !rightFits && leftFits) side = 'left';
       else if (side === 'left' && !leftFits && rightFits) side = 'right';
+      else if (!rightFits && !leftFits) {
+        side = rightSpace >= leftSpace ? 'right' : 'left';
+      }
 
       hs.el.classList.toggle('side-left', side === 'left');
       hs.el.classList.toggle('side-right', side === 'right');
 
-      // Reset custom shift before clamping
-      hs.tag.style.transform = '';
-      if (side === 'right' && !rightFits) {
-        const overflow = px + tagOffset + tagWidth - (g.vw - margin);
-        hs.tag.style.transform = `translateX(${-overflow}px)`;
-      } else if (side === 'left' && !leftFits) {
-        const overflow = margin - (px - tagOffset - tagWidth);
-        hs.tag.style.transform = `translateX(${overflow}px)`;
+      // Horizontal clamp strictly inside viewport margins
+      let tagLeft = side === 'right' ? px + tagOffset : px - tagOffset - tagWidth;
+      let dx = 0;
+      if (tagLeft < margin) {
+        dx = margin - tagLeft;
+      } else if (tagLeft + tagWidth > g.vw - margin) {
+        dx = (g.vw - margin) - (tagLeft + tagWidth);
       }
+      const finalLeft = tagLeft + dx;
+      const finalRight = finalLeft + tagWidth;
+
+      // Vertical collision avoidance against top nav & bottom info block
+      const tagHeight = g.isPhone ? 96 : 108; // collapsed + size chips headroom
+      let tagTop = py - 24;
+      let dy = 0;
+
+      if (
+        infoRect &&
+        infoRect.width > 0 &&
+        infoRect.height > 0 &&
+        finalRight > infoRect.left - 8 &&
+        finalLeft < infoRect.right + 8 &&
+        tagTop + tagHeight > infoRect.top - 10
+      ) {
+        dy = (infoRect.top - 10) - (tagTop + tagHeight);
+      } else if (tagTop + tagHeight > g.vh - margin) {
+        dy = (g.vh - margin) - (tagTop + tagHeight);
+      }
+
+      if (tagTop + dy < topSafeY) {
+        dy = topSafeY - tagTop;
+      }
+
+      hs.tag.style.transform = `translate3d(${Math.round(dx)}px, ${Math.round(dy)}px, 0)`;
     });
   }
 
@@ -1585,12 +1622,20 @@
 
   function revealFirstLook() {
     const look0 = LOOKS[0];
-    activeLayer = createLayer(0);
-    layersEl.appendChild(activeLayer.layer);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        fitWordmark();
+        if (activeLayer) layoutLayer(activeLayer);
+      });
+    }
 
     renderInfoText(look0);
     renderCollabMark(look0);
     updateCounter(0);
+
+    activeLayer = createLayer(0);
+    layersEl.appendChild(activeLayer.layer);
+    layoutLayer(activeLayer);
     buildIndexGrid();
     renderBagDrawer();
 
