@@ -37,7 +37,7 @@
                     آرشیو و فروشگاه پوشاک
                 {% endif %}
             </h1>
-            <p class="text-xs text-[#8b8b8b] mt-1 tabular-nums">نمایش {{ total_results }} کالا</p>
+            <p class="text-xs text-[#8b8b8b] mt-1 tabular-nums">نمایش {{ total_results|persian_digits }} کالا</p>
         </div>
 
         <div class="flex items-center gap-3">
@@ -191,9 +191,8 @@
                     {% for b in brands %}
                     <li>
                         <a href="?brand={{ b.slug }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if season_param %}&season={{ season_param }}{% endif %}{% if size_filter %}&size={{ size_filter }}{% endif %}"
-                           class="flex items-center justify-between py-1 hover:text-[#1747e6] {% if brand_slug == b.slug %}font-bold text-[#1747e6]{% else %}text-[#555]{% endif %}">
-                            <span>{{ b.name }}</span>
-                            <span class="text-[10px] text-[#8b8b8b] font-display" dir="ltr">{{ b.name_en }}</span>
+                           class="block py-1 hover:text-[#1747e6] {% if brand_slug == b.slug %}font-bold text-[#1747e6]{% else %}text-[#555]{% endif %}">
+                            {{ b.name }}
                         </a>
                     </li>
                     {% endfor %}

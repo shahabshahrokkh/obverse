@@ -114,6 +114,12 @@ function initProductDetail() {
                 : 'border-black/15 bg-white text-[#0d0d0d] hover:border-black/40';
         },
 
+        swatchClass(colorName) {
+            return this.isColorSelected(colorName)
+                ? 'border-white ring-1 ring-white/85'
+                : 'border-black/25';
+        },
+
         isSizeSelected(sizeLabel) {
             return this.selectedSize === String(sizeLabel);
         },
@@ -218,6 +224,10 @@ function initProductDetail() {
             return this.formatPrice(this.selectedRetail);
         },
 
+        get selectedStockText() {
+            return this.toPersianDigits(this.selectedStock);
+        },
+
         get isAvailable() {
             return this.selectedStock > 0;
         },
@@ -226,9 +236,15 @@ function initProductDetail() {
             return this.isAvailable ? 'bg-emerald-600' : 'bg-red-600';
         },
 
+        toPersianDigits(val) {
+            return String(val ?? '').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+        },
+
         formatPrice(amount) {
-            var n = Math.round(Number(amount) || 0);
-            return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' تومان';
+            var normalized = this.normalizeDigits(amount);
+            var n = Math.round(Number(normalized) || 0);
+            var grouped = n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            return this.toPersianDigits(grouped) + ' تومان';
         }
     }));
 }

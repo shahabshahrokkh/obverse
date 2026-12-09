@@ -78,7 +78,7 @@
                     <div class="flex items-center gap-3 text-[11px] text-[#8b8b8b] uppercase font-display tracking-[0.16em]" dir="ltr">
                         {% if product.code %}<span>{{ product.code }}</span>{% endif %}
                         {% if product.season %}<span>· {{ product.season.code }}</span>{% endif %}
-                        {% if product.brand_collab %}<span>· {{ product.brand_collab.name_en }}</span>{% endif %}
+                        {% if product.brand_collab %}<span dir="rtl">· {{ product.brand_collab.name }}</span>{% endif %}
                     </div>
                     <h1 class="text-2xl sm:text-3xl font-medium text-[#0d0d0d] mt-2 leading-snug tracking-tight">
                         {{ product.title }}
@@ -110,7 +110,9 @@
                                     @click="onSelectColor"
                                     class="inline-flex items-center gap-2 px-3 py-2 rounded-[3px] border text-xs transition-colors"
                                     :class="colorButtonClass('{{ c.name|escapejs }}')">
-                                <span class="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0" style="background: {{ c.code }};"></span>
+                                <span class="w-3.5 h-3.5 rounded-full border shrink-0 transition-all"
+                                      :class="swatchClass('{{ c.name|escapejs }}')"
+                                      style="background: {{ c.code }};"></span>
                                 <span>{{ c.name }}</span>
                             </button>
                             {% endfor %}
@@ -183,7 +185,7 @@
                     <div class="flex items-center gap-2 text-xs pt-2 border-t border-black/10">
                         <span class="w-2 h-2 rounded-full" :class="stockBadgeClass"></span>
                         <span x-show="isAvailable" class="text-[#0d0d0d] font-medium">
-                            موجود در انبار (<span x-text="selectedStock"></span> عدد آماده ارسال)
+                            موجود در انبار (<span x-text="selectedStockText"></span> عدد آماده ارسال)
                         </span>
                         <span x-show="!isAvailable" class="text-red-700 font-medium">
                             در حال حاضر ناموجود

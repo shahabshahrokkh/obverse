@@ -131,6 +131,16 @@
   }
 
   // ── Helpers ──
+  function toPersianDigits(val) {
+    return String(val ?? '').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  }
+
+  function toLatinDigits(val) {
+    return String(val ?? '').replace(/[۰-۹]/g, (d) =>
+      String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    );
+  }
+
   function getCsrfToken() {
     const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
     if (input && input.value) return input.value;
@@ -324,7 +334,7 @@
 
     const hit = document.createElement('div');
     hit.className = 'hit';
-    hit.dataset.cursor = 'Hold · Zoom';
+    hit.dataset.cursor = 'نگه‌دارید · زوم';
 
     figIn.appendChild(shadow);
     figIn.appendChild(img);
@@ -447,7 +457,7 @@
 
     const tag = document.createElement('div');
     tag.className = 'hs-tag';
-    tag.dataset.cursor = 'Quick view';
+    tag.dataset.cursor = 'نمایش سریع';
     tag.setAttribute('role', 'button');
     tag.setAttribute('tabindex', '0');
 
@@ -475,7 +485,7 @@
       chip.type = 'button';
       chip.className = 'hs-size';
       chip.textContent = sz;
-      chip.dataset.cursor = `Add ${sz}`;
+      chip.dataset.cursor = `افزودن ${sz}`;
       if (!variant || variant.stock <= 0) {
         chip.disabled = true;
       }
@@ -606,14 +616,14 @@
   }
 
   function renderInfoText(look) {
-    infoCollabEl.textContent = look.collab;
-    infoSeasonEl.textContent = `Season: ${look.season || 'AW26'}`;
-    infoCountEl.textContent = `This look ${look.items.length} positions`;
+    infoCollabEl.textContent = look.collab_fa || look.collab;
+    infoSeasonEl.innerHTML = `فصل: <span class="ltr-iso" dir="ltr">${look.season || 'AW26'}</span>`;
+    infoCountEl.textContent = `${toPersianDigits(look.items.length)} آیتم در این استایل`;
     const allSizes = new Set();
     look.items.forEach((it) => it.sizes.forEach((s) => allSizes.add(s)));
-    infoSizesEl.textContent = `Size: ${Array.from(allSizes).join('-')}`;
+    infoSizesEl.innerHTML = `سایزها: <span class="ltr-iso" dir="ltr">${Array.from(allSizes).join('-')}</span>`;
     infoTotalEl.innerHTML = '';
-    const lbl = document.createTextNode('Total: ');
+    const lbl = document.createTextNode('جمع کل: ');
     const val = document.createElement('span');
     val.className = 'price-blue';
     val.dataset.priceToman = String(look.total);
@@ -814,9 +824,9 @@
   }
 
   function updateBagBadge(newQty) {
-    bagHeadEl.textContent = `Bag (${newQty})`;
+    bagHeadEl.textContent = `سبد خرید (${toPersianDigits(newQty)})`;
     if (newQty === lastBagQty) {
-      bagCountEl.textContent = String(newQty);
+      bagCountEl.textContent = toPersianDigits(newQty);
       return;
     }
     lastBagQty = newQty;
@@ -827,13 +837,13 @@
       [{ transform: 'translateY(0)' }, { transform: 'translateY(-110%)' }],
       { duration: 280, easing: EXIT, fill: 'forwards' }
     ).finished.then(() => {
-      bagCountEl.textContent = String(newQty);
+      bagCountEl.textContent = toPersianDigits(newQty);
       bagCountEl.animate(
         [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }],
         { duration: 520, easing: OUT, fill: 'forwards' }
       );
     }).catch(() => {
-      bagCountEl.textContent = String(newQty);
+      bagCountEl.textContent = toPersianDigits(newQty);
     });
   }
 
@@ -901,7 +911,7 @@
     const item = look.items[qvState.itemIdx];
     const color = item.colors[qvState.colorIdx] || item.colors[0] || { name: '', code: '#1d1d1d', variants: [] };
 
-    qvHeaderEl.textContent = `${look.collab} — ${look.num}/${String(LOOKS.length).padStart(2, '0')}`;
+    qvHeaderEl.innerHTML = `${look.collab_fa || look.collab} — <span class="ltr-iso" dir="ltr">${look.num}/${String(LOOKS.length).padStart(2, '0')}</span>`;
     updateCropImg(qvImgEl, look.image_url, item.x, item.y, item.z);
 
     qvCodeEl.textContent = `${item.code} · ${item.season || look.season}`;
@@ -1013,8 +1023,8 @@
   // ── Bag Drawer ──
   function renderBagDrawer(animateRows = false) {
     const qty = CART.total_quantity || 0;
-    bagHeadEl.textContent = `Bag (${qty})`;
-    bagCountEl.textContent = String(qty);
+    bagHeadEl.textContent = `سبد خرید (${toPersianDigits(qty)})`;
+    bagCountEl.textContent = toPersianDigits(qty);
 
     bagSubtotalEl.dataset.priceToman = String(CART.subtotal || 0);
     bagSubtotalEl.textContent = formatPrice(CART.subtotal || 0);
@@ -1072,7 +1082,7 @@
       minusBtn.addEventListener('click', () => updateBagItem(row.item_id, row.quantity - 1, el));
 
       const qtyNum = document.createElement('span');
-      qtyNum.textContent = String(row.quantity);
+      qtyNum.textContent = toPersianDigits(row.quantity);
 
       const plusBtn = document.createElement('button');
       plusBtn.type = 'button';
@@ -1093,7 +1103,7 @@
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button';
       removeBtn.className = 'bag-remove';
-      removeBtn.textContent = 'Remove';
+      removeBtn.textContent = 'حذف';
       removeBtn.addEventListener('click', () => removeBagItem(row.item_id, el));
 
       bottom.appendChild(qtyBox);
@@ -1176,15 +1186,15 @@
       : allPieces;
 
     searchCounterEl.textContent = q
-      ? `${filtered.length} PIECES MATCHING "${q.toUpperCase()}"`
-      : `${allPieces.length} PIECES ACROSS ${LOOKS.length} LOOKS`;
+      ? `${toPersianDigits(filtered.length)} محصول مطابق با «${q}»`
+      : `${toPersianDigits(allPieces.length)} محصول در ${toPersianDigits(LOOKS.length)} استایل`;
 
     searchGridEl.innerHTML = '';
     filtered.forEach(({ look, lookIdx, item, itemIdx }, idx) => {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'search-card';
-      card.dataset.cursor = 'Open';
+      card.dataset.cursor = 'مشاهده';
 
       const imgWrap = document.createElement('div');
       imgWrap.className = 'crop-box search-card-img';
@@ -1242,7 +1252,7 @@
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'index-card' + (idx === currentIndex ? ' is-active' : '');
-      card.dataset.cursor = 'View';
+      card.dataset.cursor = 'مشاهده';
 
       const vis = document.createElement('div');
       vis.className = 'index-card-visual';
@@ -1265,7 +1275,7 @@
       collab.textContent = look.collab;
       const sub = document.createElement('div');
       sub.className = 'index-sub';
-      sub.textContent = `${look.season} · ${look.items.length} pcs`;
+      sub.textContent = `${look.season} · ${toPersianDigits(look.items.length)} آیتم`;
       right.appendChild(collab);
       right.appendChild(sub);
 
@@ -1373,7 +1383,7 @@
     zoomImgEl.src = LOOKS[ctx.lookIdx].image_url;
     zoomLensEl.classList.add('is-active');
     requestAnimationFrame(() => zoomLensEl.classList.add('is-open'));
-    setCursorLabel('Zoom');
+    setCursorLabel('زوم');
     positionMagnifier(x, y);
   }
 
@@ -1447,7 +1457,7 @@
     if (dragging && activeLayer) {
       activeLayer.fig.style.transform = `translateX(${dx * 0.35}px) rotate(${dx * 0.004}deg)`;
       wordmarkEl.style.transform = `translate(calc(-50% + ${-dx * 0.08}px), -50%)`;
-      setCursorLabel(dx < 0 ? 'Next →' : '← Prev');
+      setCursorLabel(dx < 0 ? 'بعدی ←' : '→ قبلی');
     }
   });
 
@@ -1529,7 +1539,7 @@
   function toggleFullscreen() {
     document.body.classList.toggle('fs');
     const isFs = document.body.classList.contains('fs');
-    fsLabelEl.textContent = isFs ? 'Exit fullscreen' : 'Fullscreen';
+    fsLabelEl.textContent = isFs ? 'خروج از تمام‌صفحه' : 'تمام‌صفحه';
     fitWordmark();
   }
 
@@ -1612,8 +1622,8 @@
     const dot = document.createElement('button');
     dot.type = 'button';
     dot.className = 'dot-btn' + (idx === 0 ? ' is-active' : '');
-    dot.dataset.cursor = look.num;
-    dot.setAttribute('aria-label', `Look ${look.num}`);
+    dot.dataset.cursor = toPersianDigits(look.num);
+    dot.setAttribute('aria-label', `استایل ${look.num}`);
     dot.addEventListener('click', () => {
       if (idx !== currentIndex) go(idx, idx > currentIndex ? 1 : -1);
     });

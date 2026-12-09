@@ -126,10 +126,9 @@ body.custom-cursor .cursor.is-visible {
   top: 12px;
   background: var(--ink);
   color: #fff;
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   padding: 4px 8px;
   border-radius: 2px;
   white-space: nowrap;
@@ -960,6 +959,12 @@ body.fs .collab-mark {
 }
 
 /* ── Hint & Dots (bottom-centre) ── */
+.ltr-iso {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+
 .hint {
   position: fixed;
   left: 50%;
@@ -969,9 +974,8 @@ body.fs .collab-mark {
   display: flex;
   align-items: center;
   gap: 16px;
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0;
   color: var(--mute);
   transition: transform 1s var(--ease), opacity 0.8s var(--ease);
 }
@@ -1119,9 +1123,9 @@ body.fs .hint {
   justify-content: space-between;
   gap: 12px;
   border-bottom: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
 }
 
 .close-round {
@@ -1261,9 +1265,9 @@ body.fs .hint {
   justify-content: space-between;
   gap: 6px 12px;
   margin-top: 20px;
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 .qv-guide-btn {
@@ -1446,6 +1450,27 @@ body.fs .hint {
   font-size: 12.5px;
   color: #555;
   line-height: 1.65;
+}
+
+.qv-full-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  transition: border-color 0.25s var(--out), background 0.25s var(--out);
+}
+
+.qv-full-link:hover {
+  border-color: var(--ink);
+  background: #fafafa;
 }
 
 /* Bag Drawer */

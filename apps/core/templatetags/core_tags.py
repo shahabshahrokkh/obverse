@@ -18,19 +18,27 @@ register = template.Library()
 TEHRAN_TZ = zoneinfo.ZoneInfo("Asia/Tehran")
 
 
+@register.filter(name="persian_digits")
+def persian_digits(value):
+    """Convert Latin digits in a string/integer to Persian numerals for display."""
+    if value is None:
+        return ""
+    return str(value).translate(_LATIN_TO_PERSIAN)
+
+
 @register.filter(name="format_price")
 def format_price(value):
     """
-    Format an integer/float price with thousands separator and 'تومان'.
+    Format an integer/float price with thousands separator, Persian digits, and 'تومان'.
 
     Example:
-        {{ 150000|format_price }} -> "150,000 تومان"
+        {{ 150000|format_price }} -> "۱۵۰,۰۰۰ تومان"
     """
     if value is None or value == "":
         return "—"
     try:
         val = int(value)
-        return f"{val:,} تومان"
+        return f"{val:,}".translate(_LATIN_TO_PERSIAN) + " تومان"
     except (ValueError, TypeError):
         return str(value)
 

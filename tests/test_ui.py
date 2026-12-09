@@ -503,10 +503,13 @@ def test_payment_start_view_initiates_zarinpal(client, user, address, shipping_m
 
 
 def test_format_price_filter():
-    assert format_price(150_000) == "150,000 تومان"
-    assert format_price(0) == "0 تومان"
+    from apps.core.templatetags.core_tags import persian_digits
+
+    assert format_price(150_000) == "۱۵۰,۰۰۰ تومان"
+    assert format_price(0) == "۰ تومان"
     assert format_price(None) == "—"
     assert format_price("") == "—"
+    assert persian_digits("2 ردیف") == "۲ ردیف"
 
 
 def test_shamsi_date_and_datetime_filter():
@@ -786,13 +789,13 @@ def test_store_branding_centralized_in_lookbook_and_preloader(client):
     resp = client.get(reverse("home"))
     assert resp.status_code == 200
     html = resp.content.decode("utf-8")
-    assert "<title>SHABSHAH — Lookbook &amp; Archive</title>" in html
+    assert "<title>SHABSHAH | آرشیو پوشاک</title>" in html
     assert '<span class="loader-char"><i>S</i></span>' in html
 
     with override_settings(STORE_NAME="CUSTOM", STORE_NAME_FA="CUSTOM"):
         resp_custom = client.get(reverse("home"))
         custom_html = resp_custom.content.decode("utf-8")
-        assert "<title>CUSTOM — Lookbook &amp; Archive</title>" in custom_html
+        assert "<title>CUSTOM | آرشیو پوشاک</title>" in custom_html
         assert '<span class="loader-char"><i>C</i></span>' in custom_html
         assert '<span class="loader-char"><i>M</i></span>' in custom_html
 
@@ -1007,3 +1010,32 @@ def test_group4_quickview_size_guide_and_light_studio_loader(client):
     assert "background: var(--bg);" in css
     assert ".qv-size-guide-box" in css
     assert "min-height: 46px;" in css
+
+
+@pytest.mark.django_db
+def test_phase3_persian_localization_digits_and_consistency(client):
+    from django.core.management import call_command
+
+    call_command("seed_obverse_looks")
+
+    res_home = client.get(reverse("home"))
+    assert res_home.status_code == 200
+    home_html = res_home.content.decode("utf-8")
+    assert "Vazirmatn" in home_html
+    assert "تمام‌صفحه" in home_html
+    assert "سبد خرید" in home_html
+    assert "جمع کل" in home_html
+    assert 'class="qv-full-link"' in home_html
+
+    res_reg = client.get(reverse("accounts:register"))
+    assert res_reg.status_code == 200
+    reg_html = res_reg.content.decode("utf-8")
+    assert "btn-primary" in reg_html
+    assert "bg-blue-600" not in reg_html
+
+    res_detail = client.get(reverse("products:detail", kwargs={"slug": "ak-07-tech-trench"}))
+    assert res_detail.status_code == 200
+    detail_html = res_detail.content.decode("utf-8")
+    assert "swatchClass(" in detail_html
+    assert "۱۲,۴۰۰,۰۰۰ تومان" in detail_html
+    assert "Asker × KODA" not in detail_html

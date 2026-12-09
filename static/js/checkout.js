@@ -51,9 +51,21 @@ function initCheckout() {
             return this.formatPrice(this.subtotal + this.shippingCost);
         },
 
+        toLatinDigits(str) {
+            return String(str ?? '').replace(/[۰-۹]/g, (d) =>
+                String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+            );
+        },
+
+        toPersianDigits(str) {
+            return String(str ?? '').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+        },
+
         formatPrice(amount) {
-            var n = Math.round(Number(amount) || 0);
-            return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' تومان';
+            var normalized = this.toLatinDigits(amount).replace(/,/g, '');
+            var n = Math.round(Number(normalized) || 0);
+            var grouped = n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+            return this.toPersianDigits(grouped) + ' تومان';
         }
     }));
 }

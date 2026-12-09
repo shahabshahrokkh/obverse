@@ -108,7 +108,7 @@
                         <span class="hidden sm:inline">سبد خرید</span>
                         {% if cart_items_count and cart_items_count > 0 %}
                             <span class="bg-[#1747e6] text-white text-[11px] font-medium rounded-[2px] h-4 min-w-4 px-1 flex items-center justify-center tabular-nums">
-                                {{ cart_items_count }}
+                                {{ cart_items_count|persian_digits }}
                             </span>
                         {% endif %}
                     </a>
