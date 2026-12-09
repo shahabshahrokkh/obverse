@@ -611,7 +611,7 @@ def test_home_page_wholesale_callout_for_retail_and_wholesale_users(client, user
     assert resp_vip.status_code == 200
     content_vip = resp_vip.content.decode("utf-8")
     assert "پنل ویژه مشتریان VIP" in content_vip
-    assert "کاربر ویژه OBVERSE" in content_vip
+    assert "کاربر ویژه SHABSHAH" in content_vip
     assert "مشاهده محصولات با تخفیف ویژه" in content_vip
     assert "ثبت اطلاعات و دریافت حساب عمده" not in content_vip
 
@@ -774,3 +774,24 @@ def test_catalog_and_product_detail_render_color_size_and_crop_fallback(client):
 
     res_fav = client.get("/favicon.ico")
     assert res_fav.status_code == 302
+
+
+@pytest.mark.django_db
+def test_store_branding_centralized_in_lookbook_and_preloader(client):
+    from django.core.management import call_command
+    from django.test import override_settings
+
+    call_command("seed_obverse_looks")
+
+    resp = client.get(reverse("home"))
+    assert resp.status_code == 200
+    html = resp.content.decode("utf-8")
+    assert "<title>SHABSHAH — Lookbook &amp; Archive</title>" in html
+    assert '<span class="loader-char"><i>S</i></span>' in html
+
+    with override_settings(STORE_NAME="CUSTOM", STORE_NAME_FA="CUSTOM"):
+        resp_custom = client.get(reverse("home"))
+        custom_html = resp_custom.content.decode("utf-8")
+        assert "<title>CUSTOM — Lookbook &amp; Archive</title>" in custom_html
+        assert '<span class="loader-char"><i>C</i></span>' in custom_html
+        assert '<span class="loader-char"><i>M</i></span>' in custom_html

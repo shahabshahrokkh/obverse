@@ -70,6 +70,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.core.context_processors.store_branding",
                 "apps.cart.context_processors.cart",
             ],
         },
@@ -134,6 +135,12 @@ PRIVATE_MEDIA_ROOT = BASE_DIR / "media_private"
 
 # Default primary key
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Store / Brand Identity (Single Source of Truth)
+STORE_NAME = env("STORE_NAME", default="SHABSHAH")
+STORE_NAME_FA = env("STORE_NAME_FA", default="SHABSHAH")
+STORE_TAGLINE = env("STORE_TAGLINE", default="آرشیو پوشاک")
+STORE_SEASON_LABEL = env("STORE_SEASON_LABEL", default="AW26 / SS27")
 
 # Admin URL
 ADMIN_URL = env("ADMIN_URL", default="admin/")

@@ -5,8 +5,8 @@ from django.views.generic import RedirectView
 
 from apps.products.views import HomeView
 
-admin.site.site_header = "پنل مدیریت OBVERSE"
-admin.site.site_title = "مدیریت OBVERSE"
+admin.site.site_header = f"پنل مدیریت {settings.STORE_NAME}"
+admin.site.site_title = f"مدیریت {settings.STORE_NAME}"
 admin.site.index_title = "مدیریت فروشگاه پوشاک و لوک‌بوک"
 
 urlpatterns = [

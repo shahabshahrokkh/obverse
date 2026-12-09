@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OBVERSE — Lookbook &amp; Archive</title>
+    <title>{{ STORE_NAME }} — Lookbook &amp; Archive</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,13 +16,7 @@
     <!-- Intro Loader -->
     <div id="loader" class="loader" aria-hidden="true">
         <div class="loader-brand" id="loaderBrand">
-            <span class="loader-char"><i>O</i></span>
-            <span class="loader-char"><i>B</i></span>
-            <span class="loader-char"><i>V</i></span>
-            <span class="loader-char"><i>E</i></span>
-            <span class="loader-char"><i>R</i></span>
-            <span class="loader-char"><i>S</i></span>
-            <span class="loader-char"><i>E</i></span>
+            {% for ch in STORE_NAME %}<span class="loader-char"><i>{{ ch }}</i></span>{% endfor %}
         </div>
         <div id="loaderCount" class="loader-count">000</div>
     </div>
@@ -62,7 +56,7 @@
         <header class="nav">
             <div class="nav-item nav-logo-box">
                 <span class="nav-item-in">
-                    <a href="{% url 'home' %}" class="nav-logo" data-cursor="OBVERSE">OBVERSE</a>
+                    <a href="{% url 'home' %}" class="nav-logo" data-cursor="{{ STORE_NAME }}">{{ STORE_NAME }}</a>
                 </span>
             </div>
 

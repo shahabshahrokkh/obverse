@@ -1,5 +1,5 @@
 {
-  "name": "obverse-frontend",
+  "name": "shabshah-frontend",
   "private": true,
   "scripts": {
     "build:css": "npx tailwindcss -i ./static/css/input.css -o ./static/css/output.css --minify",

@@ -368,7 +368,7 @@ def test_production_settings_enforce_valid_secret_key():
     env["DJANGO_SETTINGS_MODULE"] = "config.settings.prod"
     env["SECRET_KEY"] = "django-insecure-test-placeholder"
     env["REDIS_URL"] = "redis://127.0.0.1:6379/0"
-    env["ALLOWED_HOSTS"] = "mojanebi.ir"
+    env["ALLOWED_HOSTS"] = "shabshah.ir"
 
     result = subprocess.run(
         [sys.executable, "manage.py", "check", "--settings=config.settings.prod"],
@@ -387,7 +387,7 @@ def test_production_settings_valid_configuration_passes():
     env["DJANGO_SETTINGS_MODULE"] = "config.settings.prod"
     env["SECRET_KEY"] = "super-secret-key-production-random-value-at-least-50-chars-long"
     env["REDIS_URL"] = "redis://127.0.0.1:6379/0"
-    env["ALLOWED_HOSTS"] = "mojanebi.ir,www.mojanebi.ir"
+    env["ALLOWED_HOSTS"] = "shabshah.ir,www.shabshah.ir"
 
     result = subprocess.run(
         [sys.executable, "manage.py", "check", "--deploy", "--settings=config.settings.prod"],

@@ -193,7 +193,7 @@ def test_admin_index_access_staff_user(staff_user):
     content = response.content.decode("utf-8")
     # Custom CSS & Persian Vazirmatn theme checks
     assert "admin_custom.css" in content
-    assert "فروشگاه OBVERSE" in content
+    assert "فروشگاه SHABSHAH" in content
     assert "پنل مدیریت" in content
 
 

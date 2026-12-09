@@ -19,7 +19,7 @@
                      style="width: {{ p.crop_preview.width_pct|unlocalize }}%; transform: translate({{ p.crop_preview.tx_pct|unlocalize }}%, {{ p.crop_preview.ty_pct|unlocalize }}%);">
             {% else %}
                 <div class="w-full h-full flex items-center justify-center text-[#8b8b8b]">
-                    <span class="font-display text-xs tracking-[0.2em] uppercase" dir="ltr">{{ p.product.code|default:"OBVERSE" }}</span>
+                    <span class="font-display text-xs tracking-[0.2em] uppercase" dir="ltr">{{ p.product.code|default:STORE_NAME }}</span>
                 </div>
             {% endif %}
         {% endwith %}

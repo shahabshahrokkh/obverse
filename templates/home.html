@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static core_tags %}
 
-{% block title %}صفحه اصلی — OBVERSE{% endblock %}
+{% block title %}صفحه اصلی — {{ STORE_NAME }}{% endblock %}
 
 {% block content %}
 <div class="space-y-12">
@@ -10,11 +10,11 @@
     <div class="relative rounded-[3px] bg-[#0d0d0d] text-white p-8 sm:p-12 border border-black/15">
         <div class="max-w-2xl space-y-4">
             <span class="inline-block font-display text-[11px] tracking-[0.18em] uppercase text-[#cfcfcf] border border-white/20 px-3 py-1 rounded-[2px]" dir="ltr">
-                OBVERSE · AW26 / SS27 ARCHIVE
+                {{ STORE_NAME }} · {{ STORE_SEASON_LABEL }} ARCHIVE
             </span>
             <h1 class="text-3xl sm:text-5xl font-medium tracking-tight leading-tight">
                 طراحی مینیمال، <br>
-                <span class="text-[#8b8b8b]">کالکشن فصلی OBVERSE</span>
+                <span class="text-[#8b8b8b]">کالکشن فصلی {{ STORE_NAME }}</span>
             </h1>
             <p class="text-sm sm:text-base text-[#b5b5b5] leading-relaxed">
                 مجموعه‌ای منتخب از پوشاک تک‌ویر، بیرون‌پوش، شلوار و کفش با جزئیات فنی و سایزبندی کامل.
@@ -98,7 +98,7 @@
         <div class="space-y-1.5 text-center md:text-start">
             <h3 class="text-lg font-medium text-[#0d0d0d]">فروشگاه پوشاک یا بوتیک دارید؟</h3>
             <p class="text-xs text-[#666] max-w-xl">
-                با ثبت درخواست همکاری عمده در OBVERSE، از قیمت‌های پلکانی همکار و شرایط ویژه بهره‌مند شوید.
+                با ثبت درخواست همکاری عمده در {{ STORE_NAME_FA }}، از قیمت‌های پلکانی همکار و شرایط ویژه بهره‌مند شوید.
             </p>
         </div>
         <a href="{% url 'accounts:wholesale_create' %}" class="btn-primary text-xs whitespace-nowrap">
@@ -109,7 +109,7 @@
     <section class="rounded-[3px] bg-[#0d0d0d] text-white p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
         <div class="space-y-1.5 text-center md:text-start">
             <span class="font-display text-[10px] tracking-[0.18em] uppercase text-[#8b8b8b]" dir="ltr">VIP ACCESS</span>
-            <h3 class="text-lg font-medium">خوش آمدید، کاربر ویژه OBVERSE</h3>
+            <h3 class="text-lg font-medium">خوش آمدید، کاربر ویژه {{ STORE_NAME_FA }}</h3>
             <p class="text-xs text-[#b5b5b5] max-w-xl">
                 شما در پنل ویژه مشتریان VIP هستید و تعرفه‌های اختصاصی به‌صورت خودکار روی قیمت‌ها اعمال شده‌اند.
             </p>

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}OBVERSE{% endblock %} | فروشگاه پوشاک و آرشیو استایل</title>
+    <title>{% block title %}{{ STORE_NAME }}{% endblock %} | {{ STORE_TAGLINE }}</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,7 +40,7 @@
     <div class="bg-[#0d0d0d] text-[#cfcfcf] text-[11px] py-2 px-4 border-b border-white/10">
         <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-                <span class="font-display tracking-[0.16em] uppercase text-white font-medium" dir="ltr">OBVERSE · AW26 / SS27</span>
+                <span class="font-display tracking-[0.16em] uppercase text-white font-medium" dir="ltr">{{ STORE_NAME }} · {{ STORE_SEASON_LABEL }}</span>
                 <span class="hidden sm:inline text-white/25">|</span>
                 <span class="hidden sm:inline text-white/70">ارسال رایگان برای سفارش‌های بالای ۵,۰۰۰,۰۰۰ تومان</span>
             </div>
@@ -67,8 +67,8 @@
                 <!-- Logo & Primary Nav -->
                 <div class="flex items-center gap-7">
                     <a href="{% url 'home' %}" class="flex items-center gap-2.5 group">
-                        <span class="font-display text-base font-semibold tracking-[0.04em] text-[#0d0d0d]" dir="ltr">OBVERSE</span>
-                        <span class="hidden sm:inline text-[11px] text-[#8b8b8b] border-s border-black/15 ps-2.5">آرشیو پوشاک</span>
+                        <span class="font-display text-base font-semibold tracking-[0.04em] text-[#0d0d0d]" dir="ltr">{{ STORE_NAME }}</span>
+                        <span class="hidden sm:inline text-[11px] text-[#8b8b8b] border-s border-black/15 ps-2.5">{{ STORE_TAGLINE }}</span>
                     </a>
 
                     <nav class="hidden lg:flex items-center gap-6 text-[13px] font-medium text-[#0d0d0d]/80">
@@ -227,9 +227,9 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
                 <div class="md:col-span-2 space-y-3">
-                    <span class="font-display text-base font-semibold tracking-[0.06em] text-white block" dir="ltr">OBVERSE</span>
+                    <span class="font-display text-base font-semibold tracking-[0.06em] text-white block" dir="ltr">{{ STORE_NAME }}</span>
                     <p class="text-xs text-[#8b8b8b] leading-relaxed max-w-md">
-                        آرشیو و فروشگاه پوشاک فنی OBVERSE — طراحی مینیمال، کالکشن‌های مشترک فصلی و ارسال مستقیم به سراسر کشور.
+                        آرشیو و فروشگاه پوشاک فنی {{ STORE_NAME_FA }} — طراحی مینیمال، کالکشن‌های مشترک فصلی و ارسال مستقیم به سراسر کشور.
                     </p>
                 </div>
 
@@ -254,8 +254,8 @@
             </div>
 
             <div class="border-t border-white/10 mt-8 pt-5 flex flex-col sm:flex-row items-center justify-between text-[11px] text-[#8b8b8b] gap-3">
-                <p>&copy; تمامی حقوق برای فروشگاه پوشاک OBVERSE محفوظ است.</p>
-                <p class="font-display tracking-widest uppercase" dir="ltr">OBVERSE ARCHIVE · TMN</p>
+                <p>&copy; تمامی حقوق برای فروشگاه پوشاک {{ STORE_NAME_FA }} محفوظ است.</p>
+                <p class="font-display tracking-widest uppercase" dir="ltr">{{ STORE_NAME }} ARCHIVE · TMN</p>
             </div>
         </div>
     </footer>

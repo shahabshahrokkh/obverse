@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: mojanebi-web
+    name: shabshah-web
     runtime: docker
     plan: free
     region: frankfurt
@@ -18,7 +18,7 @@ services:
         value: "https://*.onrender.com"
       - key: DATABASE_URL
         fromDatabase:
-          name: mojanebi-db
+          name: shabshah-db
           property: connectionString
       - key: REDIS_URL
         sync: false
@@ -30,8 +30,8 @@ services:
         value: "True"
 
 databases:
-  - name: mojanebi-db
+  - name: shabshah-db
     plan: free
     region: frankfurt
-    databaseName: mojanebi_db
-    user: mojanebi_user
+    databaseName: shabshah_db
+    user: shabshah_user

@@ -128,7 +128,7 @@ class PaymentService:
             status=PaymentStatus.INITIATED,
         )
 
-        description = f"خرید از فروشگاه موجانبی — سفارش {order.order_number}"
+        description = f"خرید از فروشگاه {settings.STORE_NAME_FA} — سفارش {order.order_number}"
         mobile = order.recipient_phone or (user.phone_number if user else "")
         email = user.email if (user and user.email) else ""
 

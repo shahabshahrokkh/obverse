@@ -49,7 +49,7 @@
                     {% else %}
                         <template x-if="!activeImage">
                             <div class="text-[#8b8b8b] flex flex-col items-center">
-                                <span class="font-display text-xs tracking-[0.2em] uppercase" dir="ltr">{{ product.code|default:"OBVERSE" }}</span>
+                                <span class="font-display text-xs tracking-[0.2em] uppercase" dir="ltr">{{ product.code|default:STORE_NAME }}</span>
                                 <span class="text-xs mt-2">تصویری بارگذاری نشده است</span>
                             </div>
                         </template>
