@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خطای داخلی سرور (۵۰۰) | SHABSHAH</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            background: #e4e4e4;
+            color: #0d0d0d;
+            font-family: Tahoma, "Helvetica Neue", Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+        }
+        header {
+            background: #f2f2f2;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .brand {
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-decoration: none;
+            color: #0d0d0d;
+            font-size: 15px;
+        }
+        .nav-links { display: flex; gap: 16px; font-size: 13px; }
+        .nav-links a { color: #0d0d0d; text-decoration: none; }
+        main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .card {
+            max-width: 480px;
+            width: 100%;
+            background: #f2f2f2;
+            border: 1px solid rgba(0, 0, 0, 0.14);
+            border-radius: 3px;
+            padding: 36px 28px;
+            text-align: center;
+        }
+        .code {
+            font-size: 52px;
+            font-weight: 200;
+            letter-spacing: -0.04em;
+            margin-bottom: 10px;
+        }
+        h1 { font-size: 19px; font-weight: 600; margin-bottom: 10px; }
+        p { font-size: 13px; color: #555; line-height: 1.7; margin-bottom: 22px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+        .btn-dark {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #0d0d0d;
+            color: #fff;
+            text-decoration: none;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+        .btn-light {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #fff;
+            color: #0d0d0d;
+            border: 1px solid rgba(0, 0, 0, 0.2);
+            text-decoration: none;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="/" class="brand" dir="ltr">SHABSHAH</a>
+        <nav class="nav-links">
+            <a href="/">صفحه اصلی</a>
+            <a href="/products/">فروشگاه</a>
+        </nav>
+    </header>
+    <main>
+        <div class="card">
+            <div class="code" dir="ltr">500</div>
+            <h1>اختلال موقت در پردازش درخواست</h1>
+            <p>در حال حاضر مشکلی در سمت سرور رخ داده است. لطفاً چند لحظه دیگر مجدداً تلاش کنید یا به صفحه اصلی بازگردید.</p>
+            <div class="actions">
+                <a href="/" class="btn-dark">بازگشت به صفحه اصلی</a>
+                <a href="/products/" class="btn-light">مشاهده محصولات</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

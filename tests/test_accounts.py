@@ -223,6 +223,35 @@ class TestAuthentication:
         assert response.status_code == 200
         assert not User.objects.filter(phone_number="09123334456").exists()
 
+    def test_user_registration_requires_first_and_last_name(self):
+        client = Client()
+        response = client.post(
+            "/accounts/register/",
+            {
+                "phone_number": "09123334499",
+                "first_name": "   ",
+                "last_name": "",
+                "password": "strongPassword123",
+                "password_confirm": "strongPassword123",
+            },
+        )
+        assert response.status_code == 200
+        html = response.content.decode("utf-8")
+        assert "لطفاً نام خود را وارد کنید." in html
+        assert "لطفاً نام خانوادگی خود را وارد کنید." in html
+        assert not User.objects.filter(phone_number="09123334499").exists()
+
+    def test_existing_user_without_names_can_still_login_and_view_profile(self):
+        User.objects.create_user(phone_number="09123334488", password="strongPassword123")
+        client = Client()
+        login_res = client.post(
+            "/accounts/login/",
+            {"phone_number": "09123334488", "password": "strongPassword123"},
+        )
+        assert login_res.status_code == 302
+        prof_res = client.get("/accounts/profile/")
+        assert prof_res.status_code == 200
+
     def test_user_login_safe_next_redirect(self):
         """Safe relative next URL redirects to that target."""
         User.objects.create_user(phone_number="09124445566", password="mySecretPassword")

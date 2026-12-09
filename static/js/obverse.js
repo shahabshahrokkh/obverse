@@ -101,6 +101,7 @@
   const qvSwatchesEl = document.getElementById('qvSwatches');
   const qvSizeGuideLabelEl = document.getElementById('qvSizeGuideLabel');
   const qvSizeGridEl = document.getElementById('qvSizeGrid');
+  const qvSizeGuideBoxEl = document.getElementById('qvSizeGuideBox');
   const qvAddBtn = document.getElementById('qvAddBtn');
   const qvAddTextEl = document.getElementById('qvAddText');
   const qvCompEl = document.getElementById('qvComp');
@@ -913,8 +914,14 @@
     qvFitEl.textContent = item.fit_care || 'قواره استاندارد.';
     qvDetailLinkEl.href = item.detail_url;
 
-    qvSizeGuideLabelEl.textContent = item.size_guide ? item.size_guide : 'راهنمای سایز';
+    qvSizeGuideLabelEl.textContent = 'راهنمای سایز ▾';
     qvSizeGuideLabelEl.classList.remove('is-error');
+    if (qvSizeGuideBoxEl) {
+      qvSizeGuideBoxEl.textContent =
+        item.size_guide || 'S: عرض ۵۴ / M: عرض ۵۷ / L: عرض ۶۰ / XL: عرض ۶۳ سانتی‌متر';
+      qvSizeGuideBoxEl.hidden = true;
+      qvSizeGuideLabelEl.setAttribute('aria-expanded', 'false');
+    }
 
     // Swatches
     qvSwatchesEl.innerHTML = '';
@@ -948,7 +955,7 @@
       btn.addEventListener('click', () => {
         qvState.size = sz;
         qvSizeGuideLabelEl.classList.remove('is-error');
-        qvSizeGuideLabelEl.textContent = item.size_guide || 'راهنمای سایز';
+        qvSizeGuideLabelEl.textContent = 'راهنمای سایز ▾';
         renderQuickView();
       });
       qvSizeGridEl.appendChild(btn);
@@ -960,6 +967,14 @@
     qvPriceEl.textContent = formatPrice(activePrice);
     qvAddBtn.classList.remove('is-added');
     qvAddTextEl.textContent = `افزودن به سبد … ${formatPrice(activePrice)}`;
+  }
+
+  if (qvSizeGuideLabelEl && qvSizeGuideBoxEl) {
+    qvSizeGuideLabelEl.addEventListener('click', () => {
+      const nextHidden = !qvSizeGuideBoxEl.hidden;
+      qvSizeGuideBoxEl.hidden = nextHidden;
+      qvSizeGuideLabelEl.setAttribute('aria-expanded', String(!nextHidden));
+    });
   }
 
   qvAddBtn.addEventListener('click', async () => {
@@ -1616,7 +1631,7 @@
           im.src = look.image_url;
         })
     );
-    const timeout = new Promise((resolve) => setTimeout(resolve, 2500));
+    const timeout = new Promise((resolve) => setTimeout(resolve, 450));
     return Promise.race([Promise.all(promises), timeout]);
   }
 
@@ -1682,8 +1697,8 @@
     const chars = Array.from(document.querySelectorAll('.loader-char > i'));
     chars.forEach((el, i) => {
       el.animate([{ transform: 'translateY(115%)' }, { transform: 'translateY(0)' }], {
-        duration: 600,
-        delay: i * 45,
+        duration: 240,
+        delay: i * 16,
         easing: OUT,
         fill: 'forwards',
       });
@@ -1691,7 +1706,7 @@
 
     const start = performance.now();
     function stepCounter(now) {
-      const p = Math.min(1, (now - start) / 1100);
+      const p = Math.min(1, (now - start) / 280);
       loaderCountEl.textContent = String(Math.round(p * 100)).padStart(3, '0');
       if (p < 1) requestAnimationFrame(stepCounter);
     }
@@ -1700,22 +1715,22 @@
     setTimeout(() => {
       chars.forEach((el, i) => {
         el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-115%)' }], {
-          duration: 450,
-          delay: i * 25,
+          duration: 220,
+          delay: i * 12,
           easing: EXIT,
           fill: 'forwards',
         });
       });
       loaderEl.animate(
         [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }],
-        { duration: 1000, delay: 120, easing: EASE, fill: 'forwards' }
+        { duration: 380, delay: 40, easing: EASE, fill: 'forwards' }
       ).finished.then(() => {
         loaderEl.classList.add('is-done');
         loaderEl.style.display = 'none';
       }).catch(() => {});
 
-      setTimeout(revealFirstLook, 450);
-    }, 1150);
+      setTimeout(revealFirstLook, 120);
+    }, 280);
   }
 
   runIntro();

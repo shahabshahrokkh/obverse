@@ -969,3 +969,41 @@ def test_sticky_header_uses_opaque_backdrop_class(client):
 
     output_css = (settings.BASE_DIR / "static" / "css" / "output.css").read_text(encoding="utf-8")
     assert "obv-sticky-header" in output_css
+
+
+@pytest.mark.django_db
+def test_group4_custom_404_and_standalone_500_templates(client):
+    from django.template.loader import render_to_string
+    from django.test import override_settings
+
+    with override_settings(DEBUG=False):
+        res_404 = client.get("/this-page-does-not-exist-404-check/")
+        assert res_404.status_code == 404
+        html_404 = res_404.content.decode("utf-8")
+        assert "صفحه مورد نظر یافت نشد" in html_404
+        assert 'href="/products/"' in html_404
+
+    # 500.html must render cleanly with completely empty context (zero DB/context processors)
+    html_500 = render_to_string("500.html", {})
+    assert "500" in html_500
+    assert "SHABSHAH" in html_500
+    assert 'href="/"' in html_500
+
+
+@pytest.mark.django_db
+def test_group4_quickview_size_guide_and_light_studio_loader(client):
+    from django.conf import settings
+    from django.core.management import call_command
+
+    call_command("seed_obverse_looks")
+
+    res = client.get(reverse("home"))
+    assert res.status_code == 200
+    html = res.content.decode("utf-8")
+    assert "qvSizeGuideBox" in html
+
+    css = (settings.BASE_DIR / "static" / "css" / "obverse.css").read_text(encoding="utf-8")
+    assert ".loader {\n  position: fixed;" in css
+    assert "background: var(--bg);" in css
+    assert ".qv-size-guide-box" in css
+    assert "min-height: 46px;" in css

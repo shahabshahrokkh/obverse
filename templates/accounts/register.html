@@ -27,7 +27,7 @@
 
         <div class="grid grid-cols-2 gap-3">
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1.5">نام</label>
+                <label class="block text-sm font-semibold text-gray-700 mb-1.5">نام <span class="text-red-600">*</span></label>
                 {{ form.first_name }}
                 {% if form.first_name.errors %}
                 <p class="field-error">
@@ -37,7 +37,7 @@
                 {% endif %}
             </div>
             <div>
-                <label class="block text-sm font-semibold text-gray-700 mb-1.5">نام خانوادگی</label>
+                <label class="block text-sm font-semibold text-gray-700 mb-1.5">نام خانوادگی <span class="text-red-600">*</span></label>
                 {{ form.last_name }}
                 {% if form.last_name.errors %}
                 <p class="field-error">

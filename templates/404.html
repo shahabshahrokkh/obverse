@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}صفحه یافت نشد (۴۰۴){% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto py-12">
+    <div class="bg-[#f2f2f2] border border-black/15 rounded-[3px] p-8 sm:p-10 text-center space-y-5">
+        <span class="font-display text-5xl sm:text-6xl font-extralight tracking-[-0.04em] text-[#0d0d0d] block" dir="ltr">404</span>
+        <h1 class="text-xl font-medium text-[#0d0d0d]">صفحه مورد نظر یافت نشد</h1>
+        <p class="text-xs sm:text-sm text-[#666] leading-relaxed">
+            ممکن است نشانی صفحه تغییر کرده یا محصول مورد نظر از آرشیو خارج شده باشد.
+        </p>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <a href="{% url 'home' %}" class="btn-primary w-full sm:w-auto text-xs">
+                بازگشت به لوک‌بوک
+            </a>
+            <a href="{% url 'products:list' %}" class="w-full sm:w-auto px-5 py-2.5 rounded-[3px] border border-black/20 bg-white hover:border-[#0d0d0d] text-xs font-medium text-[#0d0d0d] transition-colors">
+                مشاهده کاتالوگ پوشاک
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

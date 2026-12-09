@@ -175,8 +175,8 @@ body.rec-mode .cursor-label {
   position: fixed;
   inset: 0;
   z-index: 9000;
-  background: var(--ink);
-  color: #f0f0f0;
+  background: var(--bg);
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -215,7 +215,7 @@ body.rec-mode .cursor-label {
   font-weight: 300;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--mute);
 }
 
 /* ── Stage ── */
@@ -1256,12 +1256,41 @@ body.fs .hint {
 
 .qv-label-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 6px 12px;
   margin-top: 20px;
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+.qv-guide-btn {
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.qv-guide-btn.is-error {
+  color: #d62828;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.qv-size-guide-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: #333;
 }
 
 .qv-label-sub {
@@ -1342,7 +1371,9 @@ body.fs .hint {
 .qv-add {
   position: relative;
   width: 100%;
-  height: 46px;
+  min-height: 46px;
+  height: auto;
+  padding: 11px 16px;
   margin-top: 22px;
   background: var(--ink);
   color: #fff;
@@ -1350,6 +1381,9 @@ body.fs .hint {
   font-size: 13px;
   font-weight: 500;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .qv-add-fill {
@@ -1368,6 +1402,10 @@ body.fs .hint {
 .qv-add-text {
   position: relative;
   z-index: 2;
+  display: block;
+  white-space: normal;
+  line-height: 1.45;
+  text-align: center;
 }
 
 .qv-details {

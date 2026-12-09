@@ -34,6 +34,25 @@ class UserRegistrationForm(forms.ModelForm):
             "phone_number": forms.TextInput(attrs={"dir": "ltr", "placeholder": "۰۹۱۲۱۲۳۴۵۶۷"}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["first_name"].required = True
+        self.fields["first_name"].error_messages["required"] = "لطفاً نام خود را وارد کنید."
+        self.fields["last_name"].required = True
+        self.fields["last_name"].error_messages["required"] = "لطفاً نام خانوادگی خود را وارد کنید."
+
+    def clean_first_name(self):
+        first_name = (self.cleaned_data.get("first_name") or "").strip()
+        if not first_name:
+            raise ValidationError("لطفاً نام خود را وارد کنید.", code="required")
+        return first_name
+
+    def clean_last_name(self):
+        last_name = (self.cleaned_data.get("last_name") or "").strip()
+        if not last_name:
+            raise ValidationError("لطفاً نام خانوادگی خود را وارد کنید.", code="required")
+        return last_name
+
     def clean_phone_number(self):
         phone = normalize_digits(self.cleaned_data.get("phone_number", ""))
         validate_iran_phone_number(phone)
