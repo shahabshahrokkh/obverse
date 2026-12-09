@@ -1039,3 +1039,27 @@ def test_phase3_persian_localization_digits_and_consistency(client):
     assert "swatchClass(" in detail_html
     assert "۱۲,۴۰۰,۰۰۰ تومان" in detail_html
     assert "Asker × KODA" not in detail_html
+
+
+@pytest.mark.django_db
+def test_hotspot_touch_interaction_uses_pointer_type_and_targets(client):
+    from django.conf import settings
+    from django.core.management import call_command
+
+    call_command("seed_obverse_looks")
+
+    res = client.get(reverse("home"))
+    assert res.status_code == 200
+
+    js = (settings.BASE_DIR / "static" / "js" / "obverse.js").read_text(encoding="utf-8")
+    # Must use pointerenter/pointerleave + event pointerType (not viewport width)
+    assert "el.addEventListener('pointerenter'" in js
+    assert "el.addEventListener('pointerleave'" in js
+    assert "e.pointerType === 'touch'" in js
+    assert "lastTouchTime" in js
+    assert "is-touch-open" in js
+
+    css = (settings.BASE_DIR / "static" / "css" / "obverse.css").read_text(encoding="utf-8")
+    assert ".hotspot.is-touch-open .hs-size" in css
+    assert "min-height: 42px;" in css
+    assert "touch-action: manipulation;" in css

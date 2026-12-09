@@ -447,6 +447,7 @@ body.fs .layers {
   box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.35);
   text-align: left;
   clip-path: inset(0 100% 0 0);
+  touch-action: manipulation;
   transition: box-shadow 0.35s var(--out);
 }
 
@@ -510,6 +511,33 @@ body.fs .layers {
   margin-top: 10px;
 }
 
+.hotspot.is-touch-open .hs-tag {
+  width: min(204px, calc(100vw - 32px));
+}
+
+.hotspot.is-touch-open.is-open .hs-sizes {
+  height: 42px;
+  margin-top: 10px;
+}
+
+.hotspot.is-touch-open .hs-size {
+  height: 42px;
+  min-height: 42px;
+  font-size: 12px;
+}
+
+@media (pointer: coarse) {
+  .hotspot.is-open .hs-sizes {
+    height: 42px;
+    margin-top: 10px;
+  }
+  .hs-size {
+    height: 42px;
+    min-height: 42px;
+    font-size: 12px;
+  }
+}
+
 .hs-size {
   height: 27px;
   border: 1px solid var(--line);
@@ -520,6 +548,7 @@ body.fs .layers {
   align-items: center;
   justify-content: center;
   background: rgba(255, 255, 255, 0.5);
+  touch-action: manipulation;
   transition: background 0.2s var(--out), color 0.2s var(--out), transform 0.16s var(--out);
 }
 
@@ -1950,13 +1979,21 @@ body.fs .hint {
     padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px));
   }
   .hs-tag {
-    width: 150px;
-    padding: 8px 22px 8px 10px;
+    width: min(184px, calc(100vw - 36px));
+    padding: 10px 24px 10px 10px;
     font-size: 11px;
   }
   .hs-name,
   .hs-price {
     font-size: 11px;
+  }
+  .hotspot.is-open .hs-sizes {
+    height: 42px;
+  }
+  .hs-size {
+    height: 42px;
+    min-height: 42px;
+    font-size: 12px;
   }
   .hs-leg {
     width: 18px;
@@ -1991,7 +2028,7 @@ body.fs .hint {
     font-size: 12px;
   }
   .hs-tag {
-    width: min(136px, calc(100vw - 48px));
-    padding: 7px 18px 7px 8px;
+    width: min(176px, calc(100vw - 32px));
+    padding: 9px 20px 9px 9px;
   }
 }

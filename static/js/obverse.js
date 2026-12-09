@@ -40,6 +40,7 @@
   let currentIndex = 0;
   let busy = false;
   let wheelLockedUntil = 0;
+  let lastTouchTime = 0;
   let activeLayer = null;
   let qvState = { lookIdx: 0, itemIdx: 0, colorIdx: 0, size: null };
   let lastBagQty = CART.total_quantity || 0;
@@ -376,7 +377,7 @@
     ctx.hit.style.width = `${g.subjW}px`;
     ctx.hit.style.height = `${g.subjH}px`;
 
-    const tagWidth = g.isTiny ? Math.min(136, Math.max(118, g.vw - 48)) : (g.isPhone ? 150 : 186);
+    const tagWidth = g.isTiny ? Math.min(176, Math.max(140, g.vw - 32)) : (g.isPhone ? 184 : 186);
     const tagOffset = g.isPhone ? 24 : 40;
     const margin = 12;
     const navEl = document.querySelector('.nav');
@@ -418,7 +419,7 @@
       const finalRight = finalLeft + tagWidth;
 
       // Vertical collision avoidance against top nav & bottom info block
-      const tagHeight = g.isPhone ? 96 : 108; // collapsed + size chips headroom
+      const tagHeight = g.isPhone ? 116 : 114; // collapsed + touch size chips headroom
       let tagTop = py - 24;
       let dy = 0;
 
@@ -493,6 +494,9 @@
         e.stopPropagation();
         if (!variant) return;
         addVariantToCart(variant.id, 1, tag, LOOKS[lookIdx].image_url, item, sz);
+        if (e.pointerType === 'touch' || Date.now() - lastTouchTime < 800) {
+          el.classList.remove('is-open', 'is-touch-open');
+        }
       });
       sizesRow.appendChild(chip);
     });
@@ -506,19 +510,40 @@
     el.appendChild(leg);
     el.appendChild(tag);
 
-    el.addEventListener('mouseenter', () => {
+    el.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'touch' || Date.now() - lastTouchTime < 800) return;
       document.querySelectorAll('.hotspot.is-open').forEach((other) => {
-        if (other !== el) other.classList.remove('is-open');
+        if (other !== el) other.classList.remove('is-open', 'is-touch-open');
       });
+      el.classList.remove('is-touch-open');
       el.classList.add('is-open');
     });
 
-    el.addEventListener('mouseleave', () => {
-      el.classList.remove('is-open');
+    el.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'touch' || Date.now() - lastTouchTime < 800) return;
+      el.classList.remove('is-open', 'is-touch-open');
+    });
+
+    tag.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch') {
+        lastTouchTime = Date.now();
+      } else {
+        lastTouchTime = 0;
+      }
     });
 
     tag.addEventListener('click', (e) => {
       if (e.target.closest('.hs-size')) return;
+      const isTouchTap = e.pointerType === 'touch' || Date.now() - lastTouchTime < 800;
+      if (isTouchTap && !el.classList.contains('is-open')) {
+        e.preventDefault();
+        e.stopPropagation();
+        document.querySelectorAll('.hotspot.is-open').forEach((other) => {
+          if (other !== el) other.classList.remove('is-open', 'is-touch-open');
+        });
+        el.classList.add('is-open', 'is-touch-open');
+        return;
+      }
       openQuickView(lookIdx, itemIdx);
     });
 
@@ -1603,6 +1628,19 @@
       currBtn.setAttribute('aria-expanded', 'false');
       switchCurrency(opt.dataset.curr);
     });
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch') {
+      lastTouchTime = Date.now();
+      if (!e.target.closest('.hotspot')) {
+        document.querySelectorAll('.hotspot.is-open').forEach((openEl) => {
+          openEl.classList.remove('is-open', 'is-touch-open');
+        });
+      }
+    } else if (e.pointerType === 'mouse') {
+      lastTouchTime = 0;
+    }
   });
 
   document.addEventListener('click', (e) => {
