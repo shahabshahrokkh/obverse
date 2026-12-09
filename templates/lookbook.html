@@ -284,9 +284,18 @@
                     <span>Total</span>
                     <span id="bagTotal" dir="rtl">۰ تومان</span>
                 </div>
+                {% if user.is_authenticated %}
                 <a id="bagCheckoutBtn" href="{% url 'orders:checkout' %}" class="bag-checkout" dir="rtl">
                     تکمیل خرید و پرداخت &larr;
                 </a>
+                {% else %}
+                <div class="bag-auth-note" dir="rtl">
+                    برای انتخاب آدرس و پرداخت، ورود یا ثبت‌نام الزامی است (سبد شما حفظ می‌شود).
+                </div>
+                <a id="bagCheckoutBtn" href="{% url 'accounts:login' %}?next={% url 'orders:checkout' %}" class="bag-checkout" dir="rtl">
+                    ورود / ثبت‌نام و تکمیل خرید &larr;
+                </a>
+                {% endif %}
             </div>
         </section>
 

@@ -16,6 +16,7 @@ function initProductDetail() {
         variants: [],
 
         init() {
+            this.$el.dataset.alpineBound = '1';
             this.selectedVariantId = String(this.$el.dataset.initialVariantId || '');
             this.selectedColor = String(this.$el.dataset.initialColor || '');
             this.selectedSize = String(this.$el.dataset.initialSize || '');
@@ -36,6 +37,10 @@ function initProductDetail() {
             }
         },
 
+        onSelectColor() {
+            this.selectColor(this.$el.dataset.color || '');
+        },
+
         selectColor(colorName) {
             this.selectedColor = String(colorName);
             var matching = this.variants.filter((v) => v.color_name === this.selectedColor);
@@ -45,6 +50,10 @@ function initProductDetail() {
                 matching.find((v) => v.stock > 0) ||
                 matching[0];
             this.applyVariant(preferred);
+        },
+
+        onSelectSize() {
+            this.selectSize(this.$el.dataset.size || '');
         },
 
         selectSize(sizeLabel) {
@@ -69,6 +78,15 @@ function initProductDetail() {
             if (this.quantity > this.selectedStock) {
                 this.quantity = Math.max(1, this.selectedStock);
             }
+        },
+
+        onSelectVariant() {
+            this.selectVariant(
+                this.$el.dataset.variantId || '',
+                this.$el.dataset.price || 0,
+                this.$el.dataset.retail || 0,
+                this.$el.dataset.stock || 0
+            );
         },
 
         selectVariant(id, price, retail, stock) {
@@ -116,8 +134,15 @@ function initProductDetail() {
                 : 'border-black/15 bg-white text-[#0d0d0d] hover:border-[#0d0d0d]';
         },
 
+        normalizeDigits(str) {
+            return String(str || '').replace(/[۰-۹]/g, (d) =>
+                String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+            );
+        },
+
         increaseQuantity() {
-            if (this.quantity < this.selectedStock) {
+            var max = Math.max(1, Number(this.selectedStock) || 0);
+            if (this.quantity < max) {
                 this.quantity++;
             }
         },
@@ -128,25 +153,29 @@ function initProductDetail() {
             }
         },
 
-        onQuantityInput(event) {
-            var val = parseInt(event.target.value, 10);
+        onQuantityInput() {
+            var el = this.$el;
+            var raw = this.normalizeDigits(el.value);
+            var val = parseInt(raw, 10);
             if (!isNaN(val)) {
-                if (val > this.selectedStock) val = this.selectedStock;
+                if (this.selectedStock > 0 && val > this.selectedStock) val = this.selectedStock;
                 if (val < 1) val = 1;
                 this.quantity = val;
             }
         },
 
-        onQuantityChange(event) {
-            var val = parseInt(event.target.value, 10);
+        onQuantityChange() {
+            var el = this.$el;
+            var raw = this.normalizeDigits(el.value);
+            var val = parseInt(raw, 10);
             if (isNaN(val) || val < 1) {
                 this.quantity = 1;
-            } else if (val > this.selectedStock) {
-                this.quantity = Math.max(1, this.selectedStock);
+            } else if (this.selectedStock > 0 && val > this.selectedStock) {
+                this.quantity = this.selectedStock;
             } else {
                 this.quantity = val;
             }
-            event.target.value = this.quantity;
+            el.value = this.quantity;
         },
 
         isVariantSelected(id) {
@@ -157,6 +186,10 @@ function initProductDetail() {
             return this.isVariantSelected(id)
                 ? 'border-[#0d0d0d] bg-white ring-1 ring-[#0d0d0d]'
                 : 'border-black/15 bg-white/70 hover:border-black/40';
+        },
+
+        onSelectImage() {
+            this.selectImage(this.$el.dataset.image || '');
         },
 
         selectImage(url) {
@@ -206,8 +239,9 @@ if (window.Alpine) {
     document.addEventListener('alpine:init', initProductDetail);
 }
 
-// Progressive fallback for quantity +/- when Alpine is not yet booted
+// Progressive fallback for quantity +/- when Alpine CSP did not bind
 document.addEventListener('DOMContentLoaded', function () {
+    var root = document.querySelector('[x-data="productDetail"]');
     var container = document.querySelector('[data-quantity-controller]');
     if (!container) return;
     var plusBtn = container.querySelector('[data-action="increase"]');
@@ -215,9 +249,13 @@ document.addEventListener('DOMContentLoaded', function () {
     var input = container.querySelector('input[name="quantity"]');
     if (!input) return;
 
+    function isAlpineActive() {
+        return Boolean(root && root.dataset.alpineBound === '1');
+    }
+
     if (plusBtn) {
         plusBtn.addEventListener('click', function () {
-            if (window.Alpine) return;
+            if (isAlpineActive()) return;
             var max = parseInt(input.getAttribute('max'), 10) || 999;
             var current = parseInt(input.value, 10) || 1;
             if (current < max) {
@@ -229,7 +267,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (minusBtn) {
         minusBtn.addEventListener('click', function () {
-            if (window.Alpine) return;
+            if (isAlpineActive()) return;
             var current = parseInt(input.value, 10) || 1;
             if (current > 1) {
                 input.value = current - 1;

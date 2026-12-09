@@ -20,6 +20,13 @@ function initCheckout() {
             this.shippingCost = Number(cost) || 0;
         },
 
+        onSelectMethod() {
+            this.selectMethod(
+                this.$el.dataset.methodId || '',
+                this.$el.dataset.cost || 0
+            );
+        },
+
         isSelected(id) {
             return this.selectedMethodId === String(id);
         },

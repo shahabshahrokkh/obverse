@@ -29,15 +29,32 @@ class RegisterView(View):
 
     template_name = "accounts/register.html"
 
+    @staticmethod
+    def _safe_next(request) -> str:
+        candidate = request.GET.get("next") or request.POST.get("next") or ""
+        if candidate and url_has_allowed_host_and_scheme(
+            candidate,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return candidate
+        return ""
+
     def get(self, request):
         if request.user.is_authenticated:
             return redirect("accounts:profile")
         form = UserRegistrationForm()
-        return render(request, self.template_name, {"form": form})
+        return render(
+            request,
+            self.template_name,
+            {"form": form, "next_url": self._safe_next(request)},
+        )
 
     def post(self, request):
         if request.user.is_authenticated:
             return redirect("accounts:profile")
+
+        next_url = self._safe_next(request)
 
         # Rate limiting on registration (per IP)
         rl_result = RateLimiter.check_register_rate_limit(request)
@@ -50,7 +67,7 @@ class RegisterView(View):
             return render(
                 request,
                 self.template_name,
-                {"form": UserRegistrationForm(request.POST)},
+                {"form": UserRegistrationForm(request.POST), "next_url": next_url},
                 status=429,
             )
 
@@ -59,9 +76,11 @@ class RegisterView(View):
             user = form.save()
             login(request, user)
             messages.success(request, f"خوش آمدید، {user.first_name}!")
+            if next_url:
+                return redirect(next_url)
             return redirect("accounts:profile")
 
-        return render(request, self.template_name, {"form": form})
+        return render(request, self.template_name, {"form": form, "next_url": next_url})
 
 
 class LoginView(View):
@@ -69,16 +88,32 @@ class LoginView(View):
 
     template_name = "accounts/login.html"
 
+    @staticmethod
+    def _safe_next(request) -> str:
+        candidate = request.GET.get("next") or request.POST.get("next") or ""
+        if candidate and url_has_allowed_host_and_scheme(
+            candidate,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            return candidate
+        return ""
+
     def get(self, request):
         if request.user.is_authenticated:
             return redirect("accounts:profile")
         form = UserLoginForm()
-        return render(request, self.template_name, {"form": form})
+        return render(
+            request,
+            self.template_name,
+            {"form": form, "next_url": self._safe_next(request)},
+        )
 
     def post(self, request):
         if request.user.is_authenticated:
             return redirect("accounts:profile")
 
+        next_url = self._safe_next(request)
         phone_number = request.POST.get("phone_number", "").strip()
 
         # Rate limiting on login (both IP and phone)
@@ -90,7 +125,10 @@ class LoginView(View):
                 f"دسترسی شما موقتاً به مدت {rl_result.retry_after // 60} دقیقه محدود شد.",
             )
             return render(
-                request, self.template_name, {"form": UserLoginForm(request.POST)}, status=429
+                request,
+                self.template_name,
+                {"form": UserLoginForm(request.POST), "next_url": next_url},
+                status=429,
             )
 
         form = UserLoginForm(request.POST)
@@ -99,16 +137,11 @@ class LoginView(View):
             login(request, user)
             # User requirement: Successful login does NOT reset the IP counter!
             messages.success(request, f"خوش آمدید، {user.first_name}!")
-            next_url = request.GET.get("next") or request.POST.get("next")
-            if next_url and url_has_allowed_host_and_scheme(
-                next_url,
-                allowed_hosts={request.get_host()},
-                require_https=request.is_secure(),
-            ):
+            if next_url:
                 return redirect(next_url)
             return redirect("accounts:profile")
 
-        return render(request, self.template_name, {"form": form})
+        return render(request, self.template_name, {"form": form, "next_url": next_url})
 
 
 class LogoutView(View):

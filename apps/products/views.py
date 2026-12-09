@@ -19,6 +19,23 @@ from apps.pricing.services import PricingService
 from apps.products.models import BrandCollab, Category, Product, ProductVariant, Season
 from apps.products.services import SIZE_ORDER, build_lookbook_payload
 
+_INTERNAL_SPEC_KEYS = frozenset({"swatches", "usd_reference"})
+
+
+def _sanitize_product_specs(raw_specs) -> dict[str, str]:
+    """Strip internal/seed keys and non-scalar values from Product.specs for public display."""
+    if not isinstance(raw_specs, dict):
+        return {}
+    cleaned: dict[str, str] = {}
+    for key, val in raw_specs.items():
+        key_str = str(key).strip()
+        if not key_str or key_str in _INTERNAL_SPEC_KEYS or key_str.startswith("_"):
+            continue
+        if isinstance(val, (dict, list, tuple, set)) or val is None:
+            continue
+        cleaned[key_str] = str(val)
+    return cleaned
+
 
 def _get_product_crop_preview(product) -> dict | None:
     """Return studio LookHotspot crop preview dict when product lacks dedicated ProductImages."""
@@ -169,7 +186,11 @@ class ProductListView(View):
                 qs = qs.filter(season=selected_season)
 
         if size_filter:
-            qs = qs.filter(variants__size__iexact=size_filter, variants__is_active=True)
+            qs = qs.filter(
+                variants__size__iexact=size_filter,
+                variants__is_active=True,
+                variants__stock__gt=0,
+            )
 
         if color_filter:
             qs = qs.filter(variants__color_name__iexact=color_filter, variants__is_active=True)
@@ -222,18 +243,35 @@ class ProductListView(View):
         brands = BrandCollab.objects.filter(is_active=True).order_by("display_order", "name")
         seasons = Season.objects.filter(is_active=True).order_by("display_order", "code")
         available_sizes = sorted(
-            ProductVariant.objects.filter(is_active=True, product__is_active=True)
-            .exclude(size="")
-            .values_list("size", flat=True)
-            .distinct(),
+            {
+                s.strip()
+                for s in ProductVariant.objects.filter(
+                    is_active=True,
+                    product__is_active=True,
+                    product__is_published=True,
+                )
+                .exclude(size="")
+                .order_by()
+                .values_list("size", flat=True)
+                .distinct()
+                if s and s.strip()
+            },
             key=lambda s: (SIZE_ORDER.get(s.upper(), 99), s),
         )
-        available_colors = list(
-            ProductVariant.objects.filter(is_active=True, product__is_active=True)
-            .exclude(color_name="")
-            .values_list("color_name", flat=True)
-            .distinct()
-            .order_by("color_name")
+        available_colors = sorted(
+            {
+                c.strip()
+                for c in ProductVariant.objects.filter(
+                    is_active=True,
+                    product__is_active=True,
+                    product__is_published=True,
+                )
+                .exclude(color_name="")
+                .order_by()
+                .values_list("color_name", flat=True)
+                .distinct()
+                if c and c.strip()
+            }
         )
 
         context = {
@@ -347,15 +385,21 @@ class ProductDetailView(View):
             for vi in variant_info
         ]
 
+        all_sizes = sorted(
+            {vi["size"] for vi in variant_info if vi["size"]},
+            key=lambda s: (SIZE_ORDER.get(s.upper(), 99), s),
+        )
+
         context = {
             "product": product,
             "variants": variants,
             "variant_info": variant_info,
             "colors_matrix": list(colors_map.values()),
+            "all_sizes": all_sizes,
             "variants_payload": variants_payload,
             "selected_variant_info": selected_variant_info,
             "images": images,
             "crop_preview": crop_preview,
-            "specs": product.specs if isinstance(product.specs, dict) else {},
+            "specs": _sanitize_product_specs(product.specs),
         }
         return render(request, self.template_name, context)

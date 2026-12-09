@@ -92,7 +92,9 @@
                                         <input type="radio"
                                                name="shipping_method_id"
                                                value="{{ item.method.id }}"
-                                               @change="selectMethod('{{ item.method.id }}', {{ item.cost|unlocalize }})"
+                                               data-method-id="{{ item.method.id }}"
+                                               data-cost="{{ item.cost|unlocalize }}"
+                                               @change="onSelectMethod"
                                                {% if forloop.first %}checked{% endif %}
                                                class="text-blue-600 focus:ring-blue-500">
                                         <div>

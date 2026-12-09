@@ -60,7 +60,8 @@
                 <div class="flex items-center gap-3 overflow-x-auto pb-2">
                     {% for img in images %}
                         <button type="button"
-                                @click="selectImage('{{ img.image.url }}')"
+                                data-image="{{ img.image.url }}"
+                                @click="onSelectImage"
                                 class="w-16 h-20 rounded-[2px] border overflow-hidden bg-[#fafafa] p-1 shrink-0 transition-all"
                                 :class="imageThumbnailClass('{{ img.image.url }}')">
                             <img src="{{ img.image.url }}" alt="{{ img.alt_text|default:product.title }}" class="w-full h-full object-contain">
@@ -105,7 +106,8 @@
                         <div class="flex flex-wrap gap-2">
                             {% for c in colors_matrix %}
                             <button type="button"
-                                    @click="selectColor('{{ c.name|escapejs }}')"
+                                    data-color="{{ c.name }}"
+                                    @click="onSelectColor"
                                     class="inline-flex items-center gap-2 px-3 py-2 rounded-[3px] border text-xs transition-colors"
                                     :class="colorButtonClass('{{ c.name|escapejs }}')">
                                 <span class="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0" style="background: {{ c.code }};"></span>
@@ -120,18 +122,18 @@
                     <div>
                         <div class="flex items-center justify-between text-xs mb-2">
                             <span class="font-medium text-[#0d0d0d]">انتخاب سایز:</span>
-                            <span class="text-[11px] text-[#8b8b8b] font-display" dir="ltr" x-text="selectedSku">{{ selected_variant_info.variant.sku }}</span>
+                            <span class="text-xs font-medium text-[#0d0d0d] font-display" dir="ltr" x-text="selectedSize">{{ selected_variant_info.size|default:"پیش‌فرض" }}</span>
                         </div>
                         <div class="grid grid-cols-4 gap-2">
-                            {% for sz in "S,M,L,XL"|cut:"," %}{% endfor %}
-                            {% for vi in colors_matrix.0.variants %}
+                            {% for sz in all_sizes %}
                                 <button type="button"
-                                        @click="selectSize('{{ vi.size|escapejs }}')"
-                                        :disabled="!isSizeAvailable('{{ vi.size|escapejs }}')"
+                                        data-size="{{ sz }}"
+                                        @click="onSelectSize"
+                                        :disabled="!isSizeAvailable('{{ sz|escapejs }}')"
                                         class="h-10 rounded-[3px] border text-xs font-display font-medium transition-colors"
-                                        :class="sizeButtonClass('{{ vi.size|escapejs }}')"
+                                        :class="sizeButtonClass('{{ sz|escapejs }}')"
                                         dir="ltr">
-                                    {{ vi.size|default:"پیش‌فرض" }}
+                                    {{ sz|default:"پیش‌فرض" }}
                                 </button>
                             {% endfor %}
                         </div>
@@ -142,7 +144,11 @@
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             {% for vi in variant_info %}
                             <button type="button"
-                                    @click="selectVariant('{{ vi.variant.id }}', {{ vi.user_price|unlocalize }}, {{ vi.retail_price|unlocalize }}, {{ vi.stock|unlocalize }})"
+                                    data-variant-id="{{ vi.variant.id }}"
+                                    data-price="{{ vi.user_price|unlocalize }}"
+                                    data-retail="{{ vi.retail_price|unlocalize }}"
+                                    data-stock="{{ vi.stock|unlocalize }}"
+                                    @click="onSelectVariant"
                                     class="p-3 rounded-[3px] border text-start transition-colors"
                                     :class="variantButtonClass('{{ vi.variant.id }}')">
                                 <span class="font-medium text-xs text-[#0d0d0d] block">{{ vi.variant.name }}</span>
@@ -194,24 +200,23 @@
                         <div class="flex items-center border border-black/20 rounded-[3px] bg-white overflow-hidden" data-quantity-controller>
                             <button type="button"
                                     data-action="increase"
-                                    @click="increaseQuantity()"
+                                    @click="increaseQuantity"
                                     class="w-10 h-11 text-[#0d0d0d] hover:bg-black/5 flex items-center justify-center font-medium text-base select-none transition-colors"
                                     title="افزایش تعداد">
                                 +
                             </button>
                             <input type="number"
                                    name="quantity"
-                                   x-model.number="quantity"
+                                   :value="quantity"
                                    min="1"
                                    :max="selectedStock"
-                                   @input="onQuantityInput($event)"
-                                   @change="onQuantityChange($event)"
+                                   @input="onQuantityInput"
+                                   @change="onQuantityChange"
                                    class="w-14 h-11 text-center font-medium text-sm text-[#0d0d0d] bg-white border-x border-y-0 border-black/15 p-0 rounded-none"
-                                   dir="ltr"
-                                   value="1">
+                                   dir="ltr">
                             <button type="button"
                                     data-action="decrease"
-                                    @click="decreaseQuantity()"
+                                    @click="decreaseQuantity"
                                     class="w-10 h-11 text-[#0d0d0d] hover:bg-black/5 flex items-center justify-center font-medium text-base select-none transition-colors"
                                     title="کاهش تعداد">
                                 -

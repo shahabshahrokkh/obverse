@@ -833,3 +833,102 @@ def test_bootstrap_store_command_is_idempotent(monkeypatch):
     assert Province.objects.count() == 31
     assert ShippingMethod.objects.count() == 1
     assert Look.objects.count() == 5
+
+
+@pytest.mark.django_db
+def test_group1_product_detail_sanitized_specs_size_label_and_alpine_csp(client):
+    from django.core.management import call_command
+
+    call_command("seed_obverse_looks")
+
+    res = client.get(reverse("products:detail", kwargs={"slug": "ak-07-tech-trench"}))
+    assert res.status_code == 200
+    html = res.content.decode("utf-8")
+
+    # 1.1: internal seed keys must never appear in Technical Specs
+    assert "usd_reference" not in html
+    assert "swatches" not in html
+
+    # 1.2: size selector displays selectedSize, not selectedSku
+    assert 'x-text="selectedSize"' in html
+
+    # 1.3: Alpine CSP compliance on quantity controls
+    assert "x-model.number" not in html
+    assert "$event" not in html
+    assert 'increaseQuantity()"' not in html
+    assert '@click="increaseQuantity"' in html
+    assert ':value="quantity"' in html
+
+
+@pytest.mark.django_db
+def test_group1_catalog_deduplicates_sizes_and_colors_and_normalize_command(client):
+    from io import StringIO
+
+    from django.core.management import call_command
+
+    call_command("seed_obverse_looks")
+
+    # Also inject a legacy parenthesized color to test normalize_variant_colors
+    v = ProductVariant.objects.filter(color_name="ذغالی").first()
+    assert v is not None
+    ProductVariant.objects.filter(pk=v.pk).update(color_name="ذغالی (Carbon)")
+
+    # Dry-run should report without mutating
+    out_dry = StringIO()
+    call_command("normalize_variant_colors", "--dry-run", stdout=out_dry)
+    assert "DRY-RUN" in out_dry.getvalue()
+    v.refresh_from_db()
+    assert v.color_name == "ذغالی (Carbon)"
+
+    # Live run fixes and is idempotent
+    out_apply = StringIO()
+    call_command("normalize_variant_colors", stdout=out_apply)
+    assert "APPLIED" in out_apply.getvalue()
+    v.refresh_from_db()
+    assert v.color_name == "ذغالی"
+
+    out_second = StringIO()
+    call_command("normalize_variant_colors", stdout=out_second)
+    assert "0 واریانت به‌روزرسانی" in out_second.getvalue()
+
+    res = client.get(reverse("products:list"))
+    assert res.status_code == 200
+    sizes = res.context["available_sizes"]
+    colors = res.context["available_colors"]
+    assert sizes == ["S", "M", "L", "XL"]
+    assert "ذغالی (Carbon)" not in colors
+    assert "مشکی (Black)" not in colors
+    assert colors.count("ذغالی") == 1
+    assert colors.count("مشکی") == 1
+
+
+@pytest.mark.django_db
+def test_group1_cart_displays_look_crop_thumbnail_and_checkout_next_flow(client):
+    from django.core.management import call_command
+
+    call_command("seed_obverse_looks")
+    variant = ProductVariant.objects.get(sku="AK-07-TECH-TRENCH-1-M")
+
+    # Guest adds item -> /cart/ shows Lookbook crop image and login/register notice with next
+    client.post(reverse("cart:add"), {"variant_id": variant.id, "quantity": 1})
+    cart_res = client.get(reverse("cart:detail"))
+    assert cart_res.status_code == 200
+    cart_html = cart_res.content.decode("utf-8")
+    assert "obv-crop-img" in cart_html
+    assert "next=/orders/checkout/" in cart_html
+
+    # Registering with ?next=/orders/checkout/ preserves guest cart & redirects to checkout
+    reg_res = client.post(
+        reverse("accounts:register") + "?next=/orders/checkout/",
+        {
+            "first_name": "نازنین",
+            "last_name": "راد",
+            "phone_number": "09123334455",
+            "email": "",
+            "password": "StrongPass123!",
+            "password_confirm": "StrongPass123!",
+            "next": "/orders/checkout/",
+        },
+    )
+    assert reg_res.status_code == 302
+    assert reg_res.url == "/orders/checkout/"

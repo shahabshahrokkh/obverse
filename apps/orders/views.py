@@ -30,6 +30,15 @@ class CheckoutView(LoginRequiredMixin, View):
 
     template_name = "orders/checkout.html"
 
+    def handle_no_permission(self):
+        if self.request.method == "GET":
+            messages.info(
+                self.request,
+                "برای نهایی‌سازی خرید و ثبت آدرس ارسال، وارد حساب خود شوید یا ثبت‌نام کنید. "
+                "سبد خرید شما حفظ می‌شود.",
+            )
+        return super().handle_no_permission()
+
     def get(self, request):
         cart = CartService.get_cart_for_request(request)
         summary = CartService.get_cart_summary(cart, user=request.user)

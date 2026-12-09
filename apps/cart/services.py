@@ -38,6 +38,13 @@ class CartItemSummary:
     line_discount: int
     in_stock: bool
     available_stock: int
+    product_slug: str = ""
+    product_code: str = ""
+    image_url: str = ""
+    crop_width_pct: float = 100.0
+    crop_tx_pct: float = -50.0
+    crop_ty_pct: float = -50.0
+    is_look_crop: bool = False
 
 
 @dataclass(frozen=True)
@@ -271,7 +278,12 @@ class CartService:
         Prices are calculated dynamically via PricingService using user or cart.user.
         """
         effective_user = user or cart.user
-        items = cart.items.select_related("variant__product").order_by("created_at").all()
+        items = (
+            cart.items.select_related("variant__product")
+            .prefetch_related("variant__product__images", "variant__product__look_hotspots__look")
+            .order_by("created_at")
+            .all()
+        )
 
         item_summaries = []
         subtotal = 0
@@ -304,11 +316,33 @@ class CartService:
             subtotal += line_total
             total_retail += retail_line_total
 
+            product = variant.product
+            image_url = ""
+            crop_width_pct = 100.0
+            crop_tx_pct = -50.0
+            crop_ty_pct = -50.0
+            is_look_crop = False
+
+            uploaded_imgs = list(product.images.all())
+            if uploaded_imgs and uploaded_imgs[0].image:
+                image_url = uploaded_imgs[0].image.url
+            else:
+                hs = next(
+                    (h for h in product.look_hotspots.all() if h.look and h.look.is_active),
+                    None,
+                )
+                if hs:
+                    image_url = hs.look.resolved_image_url
+                    crop_width_pct = round(hs.crop_zoom * 85, 1)
+                    crop_tx_pct = round(-hs.x * 100, 2)
+                    crop_ty_pct = round(-hs.y * 100, 2)
+                    is_look_crop = True
+
             item_summaries.append(
                 CartItemSummary(
                     item_id=item.id,
                     variant_id=variant.id,
-                    product_title=variant.product.title,
+                    product_title=product.title,
                     variant_name=variant.name,
                     sku=variant.sku,
                     quantity=qty,
@@ -320,6 +354,13 @@ class CartService:
                     line_discount=line_discount,
                     in_stock=in_stock,
                     available_stock=variant.stock,
+                    product_slug=product.slug,
+                    product_code=product.code,
+                    image_url=image_url,
+                    crop_width_pct=crop_width_pct,
+                    crop_tx_pct=crop_tx_pct,
+                    crop_ty_pct=crop_ty_pct,
+                    is_look_crop=is_look_crop,
                 )
             )
 

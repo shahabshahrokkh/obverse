@@ -12,6 +12,7 @@
 
     <form method="post" novalidate class="space-y-4">
         {% csrf_token %}
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 
         {% if form.non_field_errors %}
         <div class="alert-error flex items-start gap-2.5">
@@ -99,7 +100,7 @@
 
     <div class="mt-6 text-center text-sm text-gray-600 border-t border-gray-100 pt-5">
         قبلاً ثبت‌نام کرده‌اید؟
-        <a href="{% url 'accounts:login' %}" class="text-blue-600 hover:text-blue-700 font-bold transition-colors">وارد شوید</a>
+        <a href="{% url 'accounts:login' %}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}" class="text-[#1747e6] hover:underline font-bold transition-colors">وارد شوید</a>
     </div>
 </div>
 {% endblock %}

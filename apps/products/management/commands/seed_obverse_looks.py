@@ -46,7 +46,7 @@ LOOKS_DATA = [
                 "side": LookHotspot.TagSide.LEFT,
                 "z": 2.6,
                 "swatches": [
-                    {"name": "ذغالی (Carbon)", "code": "#1d1d1d"},
+                    {"name": "ذغالی", "code": "#1d1d1d"},
                     {"name": "خاکی تیره", "code": "#4a4c48"},
                     {"name": "برنز مات", "code": "#6b5d4a"},
                 ],
@@ -69,7 +69,7 @@ LOOKS_DATA = [
                 "side": LookHotspot.TagSide.RIGHT,
                 "z": 3.4,
                 "swatches": [
-                    {"name": "مشکی (Black)", "code": "#141414"},
+                    {"name": "مشکی", "code": "#141414"},
                     {"name": "خاکستری", "code": "#5a5a5a"},
                 ],
                 "description": (
@@ -106,7 +106,7 @@ LOOKS_DATA = [
                 "side": LookHotspot.TagSide.LEFT,
                 "z": 2.6,
                 "swatches": [
-                    {"name": "طوسی سنگی (Slate)", "code": "#596068"},
+                    {"name": "طوسی سنگی", "code": "#596068"},
                     {"name": "مشکی", "code": "#1a1a1a"},
                 ],
                 "description": (
@@ -127,7 +127,7 @@ LOOKS_DATA = [
                 "side": LookHotspot.TagSide.RIGHT,
                 "z": 2.8,
                 "swatches": [
-                    {"name": "مشکی (Black)", "code": "#151515"},
+                    {"name": "مشکی", "code": "#151515"},
                     {"name": "ذغالی", "code": "#383838"},
                 ],
                 "description": ("شلوار کارگو کشسان با جیب‌های سه‌بعدی بغل و تنظیم‌کننده مچ پا."),
@@ -146,7 +146,7 @@ LOOKS_DATA = [
                 "side": LookHotspot.TagSide.LEFT,
                 "z": 3.4,
                 "swatches": [
-                    {"name": "مشکی (Black)", "code": "#121212"},
+                    {"name": "مشکی", "code": "#121212"},
                 ],
                 "description": ("کتانی فنی روزمره با رویه مش تنفس‌پذیر و زیره فوم دوچگالی."),
                 "composition": "مش مهندسی‌شده و زیره EVA فشرده",
@@ -180,7 +180,7 @@ LOOKS_DATA = [
                 "side": LookHotspot.TagSide.LEFT,
                 "z": 2.5,
                 "swatches": [
-                    {"name": "زیتونی تیره (Olive Black)", "code": "#2b2f26"},
+                    {"name": "زیتونی تیره", "code": "#2b2f26"},
                     {"name": "مشکی", "code": "#161616"},
                 ],
                 "description": (
@@ -201,7 +201,7 @@ LOOKS_DATA = [
                 "side": LookHotspot.TagSide.RIGHT,
                 "z": 3.4,
                 "swatches": [
-                    {"name": "مشکی (Black)", "code": "#131313"},
+                    {"name": "مشکی", "code": "#131313"},
                 ],
                 "description": ("بوت صحرایی مقاوم با بندکشی سرعتی و محافظ پنجه لاستیکی."),
                 "composition": "چرم نوبوک ضدآب و زیره لاستیکی عاج‌دار",
@@ -235,8 +235,8 @@ LOOKS_DATA = [
                 "side": LookHotspot.TagSide.LEFT,
                 "z": 2.5,
                 "swatches": [
-                    {"name": "استخوانی (Bone)", "code": "#e3dfd7"},
-                    {"name": "سفید گچی", "code": "#efefef"},
+                    {"name": "استخوانی", "code": "#e3dfd7"},
+                    {"name": "گچی", "code": "#efefef"},
                 ],
                 "description": ("کت بلند لایه‌دار با برش معماری، یقه نامتقارن و درزهای حرارتی."),
                 "composition": "گاباردین فنی سه‌لایه با بافت نرم",
@@ -254,7 +254,7 @@ LOOKS_DATA = [
                 "side": LookHotspot.TagSide.RIGHT,
                 "z": 2.8,
                 "swatches": [
-                    {"name": "گچی (Chalk)", "code": "#e9e7e2"},
+                    {"name": "گچی", "code": "#e9e7e2"},
                 ],
                 "description": ("شلوار دمپاگشاد مینیمال با پیلی عمودی و کمرکش پنهان."),
                 "composition": "ویسکوز-نایلون سبک با ریزش طبیعی",
@@ -272,7 +272,7 @@ LOOKS_DATA = [
                 "side": LookHotspot.TagSide.LEFT,
                 "z": 3.4,
                 "swatches": [
-                    {"name": "کرمی (Cream)", "code": "#dfd9ce"},
+                    {"name": "کرمی", "code": "#dfd9ce"},
                 ],
                 "description": ("بوت حجم‌دار مینیمال با زیره یک‌تکه نرم و وزن بسیار سبک."),
                 "composition": "متریال وگان مات و زیره فوم سبک",
@@ -306,7 +306,7 @@ LOOKS_DATA = [
                 "side": LookHotspot.TagSide.LEFT,
                 "z": 2.5,
                 "swatches": [
-                    {"name": "سرمه‌ای عمیق (Deep Navy)", "code": "#1b2436"},
+                    {"name": "سرمه‌ای عمیق", "code": "#1b2436"},
                     {"name": "مشکی", "code": "#141414"},
                 ],
                 "description": (
@@ -327,7 +327,7 @@ LOOKS_DATA = [
                 "side": LookHotspot.TagSide.RIGHT,
                 "z": 2.8,
                 "swatches": [
-                    {"name": "مشکی (Black)", "code": "#141414"},
+                    {"name": "مشکی", "code": "#141414"},
                 ],
                 "description": ("شلوار واید دوپیلی با پارچه تکنیکال ضدچروک و کمربند قفل‌مغناطیسی."),
                 "composition": "پشم و پلی‌آمید فنی ضدچروک",
