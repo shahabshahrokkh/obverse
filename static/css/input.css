@@ -274,4 +274,11 @@
     max-width: none;
     pointer-events: none;
   }
+
+  .obv-sticky-header {
+    background-color: #f2f2f2;
+    background-color: rgba(242, 242, 242, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
 }

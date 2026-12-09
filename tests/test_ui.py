@@ -957,3 +957,15 @@ def test_group2_mobile_responsive_controls_and_css_assets(client):
     js = (settings.BASE_DIR / "static" / "js" / "obverse.js").read_text(encoding="utf-8")
     assert "infoEl.getBoundingClientRect()" in js
     assert "topSafeY" in js
+
+
+@pytest.mark.django_db
+def test_sticky_header_uses_opaque_backdrop_class(client):
+    from django.conf import settings
+
+    res = client.get(reverse("products:list"))
+    assert res.status_code == 200
+    assert "obv-sticky-header" in res.content.decode("utf-8")
+
+    output_css = (settings.BASE_DIR / "static" / "css" / "output.css").read_text(encoding="utf-8")
+    assert "obv-sticky-header" in output_css
