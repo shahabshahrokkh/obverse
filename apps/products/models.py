@@ -422,12 +422,21 @@ class ProductVariant(TimeStampedModel):
             return " / ".join(parts)
         return self.name or self.sku
 
+    def _normalize_fields(self):
+        """Normalize color_name/size spacing/casing and keep name synced."""
+        self.color_name = " ".join((self.color_name or "").split())
+        self.size = " ".join((self.size or "").split()).upper()
+        if self.color_name or self.size:
+            self.name = self.display_label
+
     def save(self, *args, **kwargs):
+        self._normalize_fields()
         if not self.name:
             self.name = self.display_label
         super().save(*args, **kwargs)
 
     def clean(self):
+        self._normalize_fields()
         super().clean()
         if not self.name and not self.color_name and not self.size:
             raise ValidationError(

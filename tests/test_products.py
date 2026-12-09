@@ -16,7 +16,7 @@ Covers:
 import pytest
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 
 from apps.products.models import (
@@ -237,6 +237,59 @@ class TestProductAndVariant:
                 size="M",
                 sku="SKU-UNIQUE-TEST",
             )
+
+    def test_variant_normalizes_color_and_size_and_rejects_case_space_duplicate(
+        self, sample_product
+    ):
+        """'m ' and 'M' normalize to 'M', color collapses spaces, and duplicates are rejected."""
+        v1 = ProductVariant.objects.create(
+            product=sample_product,
+            color_name="  طوسی   سنگی ",
+            size=" m ",
+            sku="SKU-NORM-1",
+            stock=5,
+        )
+        assert v1.color_name == "طوسی سنگی"
+        assert v1.size == "M"
+        assert v1.name == "طوسی سنگی / M"
+
+        dup = ProductVariant(
+            product=sample_product,
+            color_name="طوسی  سنگی",
+            size="m",
+            sku="SKU-NORM-CLEAN-DUP",
+            stock=2,
+        )
+        with pytest.raises(ValidationError):
+            dup.full_clean()
+
+        with transaction.atomic(), pytest.raises(IntegrityError):
+            ProductVariant.objects.create(
+                product=sample_product,
+                color_name="طوسی سنگی",
+                size="m ",
+                sku="SKU-NORM-DUP",
+                stock=3,
+            )
+
+    def test_variant_save_rebuilds_name_when_color_or_size_changes(self, sample_product):
+        """Updating color_name or size automatically updates ProductVariant.name."""
+        v = ProductVariant.objects.create(
+            product=sample_product,
+            color_name="مشکی",
+            size="S",
+            sku="SKU-REBUILD-NAME",
+            stock=4,
+        )
+        assert v.name == "مشکی / S"
+
+        v.color_name = "ذغالی"
+        v.size = "xl"
+        v.save()
+        v.refresh_from_db()
+        assert v.color_name == "ذغالی"
+        assert v.size == "XL"
+        assert v.name == "ذغالی / XL"
 
     def test_protect_category_with_products(self, outerwear_category, sample_product):
         """Cannot delete category that has products (on_delete=PROTECT)."""

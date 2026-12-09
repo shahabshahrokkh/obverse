@@ -11,6 +11,7 @@ Rules (Section 7-6 & Section 11):
 
 from django import forms
 from django.contrib import admin
+from django.db import transaction
 from django.utils.html import format_html
 
 from .models import TERMINAL_STATUSES, Order, OrderLine, OrderStatus, StockMovement
@@ -184,6 +185,21 @@ class OrderAdmin(admin.ModelAdmin):
             if "status" not in readonly:
                 readonly.append("status")
         return readonly
+
+    def save_model(self, request, obj, form, change):
+        """Release reserved stock atomically when a pending order is cancelled in admin."""
+        with transaction.atomic():
+            if change and obj.pk:
+                locked = Order.objects.select_for_update().get(pk=obj.pk)
+                if (
+                    locked.status == OrderStatus.PENDING_PAYMENT
+                    and obj.status == OrderStatus.CANCELLED
+                ):
+                    OrderService.release_order_stock(
+                        locked,
+                        note=f"آزادسازی لغو سفارش {locked.order_number}",
+                    )
+            super().save_model(request, obj, form, change)
 
     @admin.display(description="وضعیت", ordering="status")
     def status_badge(self, obj):

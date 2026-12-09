@@ -325,6 +325,49 @@ class OrderService:
             return order
 
     @classmethod
+    def release_order_stock(cls, locked_order: Order, *, note: str) -> int:
+        """
+        Idempotently release reserved stock for all lines of an order.
+
+        Caller MUST run inside an active ``transaction.atomic()`` block with
+        ``locked_order`` fetched via ``select_for_update()``.
+        Returns the number of lines whose stock was released.
+        """
+        from apps.products.models import ProductVariant
+
+        lines = list(locked_order.lines.select_related("variant").order_by("variant_id"))
+        if not lines:
+            return 0
+
+        # Lock variants in consistent ID order to prevent deadlocks
+        variant_ids = [line.variant_id for line in lines]
+        list(ProductVariant.objects.select_for_update().filter(id__in=variant_ids).order_by("id"))
+
+        released = 0
+        for line in lines:
+            try:
+                with transaction.atomic():
+                    StockMovement.objects.create(
+                        variant=line.variant,
+                        delta=line.quantity,
+                        reason=StockMovementReason.RELEASE,
+                        order=locked_order,
+                        note=note,
+                    )
+                    ProductVariant.objects.filter(
+                        pk=line.variant_id,
+                    ).update(stock=F("stock") + line.quantity)
+                released += 1
+            except IntegrityError:
+                # UniqueConstraint: already released — idempotent skip
+                logger.warning(
+                    "StockMovement release already exists for order=%s variant=%s — skipping.",
+                    locked_order.order_number,
+                    line.variant_id,
+                )
+        return released
+
+    @classmethod
     def expire_order(cls, order: Order) -> bool:
         """
         Expire a single unpaid order and release reserved stock.
@@ -347,29 +390,10 @@ class OrderService:
             if locked.status != OrderStatus.PENDING_PAYMENT:
                 return False
 
-            # Release stock for each order line
-            for line in locked.lines.select_related("variant").all():
-                try:
-                    StockMovement.objects.create(
-                        variant=line.variant,
-                        delta=line.quantity,
-                        reason=StockMovementReason.RELEASE,
-                        order=locked,
-                        note=f"آزادسازی انقضای سفارش {locked.order_number}",
-                    )
-                    # Restore stock with F()
-                    from apps.products.models import ProductVariant
-
-                    ProductVariant.objects.filter(
-                        pk=line.variant_id,
-                    ).update(stock=F("stock") + line.quantity)
-                except IntegrityError:
-                    # UniqueConstraint: already released — idempotent skip
-                    logger.warning(
-                        "StockMovement release already exists for order=%s variant=%s — skipping.",
-                        locked.order_number,
-                        line.variant_id,
-                    )
+            cls.release_order_stock(
+                locked,
+                note=f"آزادسازی انقضای سفارش {locked.order_number}",
+            )
 
             locked.status = OrderStatus.EXPIRED
             locked.save(update_fields=["status", "updated_at"])

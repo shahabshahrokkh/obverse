@@ -348,6 +348,109 @@ def test_order_admin_terminal_order_locked(sample_order):
     assert "وضعیت نهایی" in form.errors["status"][0]
 
 
+@pytest.mark.django_db
+def test_order_admin_cancel_pending_releases_stock_idempotently(
+    superuser, regular_user, province, city, product, variant
+):
+    from apps.accounts.models import Address
+    from apps.cart.services import CartService
+    from apps.orders.models import StockMovementReason
+    from apps.orders.services import OrderService
+    from apps.shipping.models import ShippingMethod
+
+    variant.stock = 10
+    variant.save(update_fields=["stock"])
+
+    address = Address.objects.create(
+        user=regular_user,
+        recipient_name="کاربر تست",
+        recipient_phone="09122222222",
+        province=province,
+        city=city,
+        postal_code="1234567890",
+        address_line="خیابان ولیعصر",
+        is_default=True,
+    )
+    method = ShippingMethod.objects.create(
+        code="post_admin_cancel",
+        name="پست",
+        cost=0,
+        delivery_min_days=1,
+        delivery_max_days=3,
+        is_active=True,
+    )
+    cart = CartService.get_or_create_cart(user=regular_user)
+    CartService.add_item(cart=cart, variant=variant, quantity=3)
+    order = OrderService.create_from_cart(
+        cart=cart,
+        user=regular_user,
+        address=address,
+        shipping_method=method,
+        checkout_token="admin-cancel-test-token",
+    )
+
+    variant.refresh_from_db()
+    assert variant.stock == 7
+
+    order_admin = OrderAdmin(Order, AdminSite())
+    rf = RequestFactory()
+    req = rf.post(f"/admin/orders/order/{order.pk}/change/")
+    req.user = superuser
+
+    # 1. Cancel pending_payment order via admin -> stock restored + RELEASE movement
+    form = OrderAdminForm(
+        instance=order,
+        data={"status": OrderStatus.CANCELLED, "admin_notes": "لغو ادمین"},
+    )
+    assert form.is_valid(), form.errors
+    obj = form.save(commit=False)
+    order_admin.save_model(req, obj, form, change=True)
+
+    variant.refresh_from_db()
+    order.refresh_from_db()
+    assert order.status == OrderStatus.CANCELLED
+    assert variant.stock == 10
+    releases = StockMovement.objects.filter(order=order, reason=StockMovementReason.RELEASE)
+    assert releases.count() == 1
+    assert releases.first().delta == 3
+
+    # 2. Calling save_model again on already-cancelled order does nothing
+    order_admin.save_model(req, order, form, change=True)
+    variant.refresh_from_db()
+    assert variant.stock == 10
+    assert (
+        StockMovement.objects.filter(order=order, reason=StockMovementReason.RELEASE).count() == 1
+    )
+
+    # 3. Paid order cancelled via admin does NOT release stock blindly
+    cart2 = CartService.get_or_create_cart(user=regular_user)
+    CartService.add_item(cart=cart2, variant=variant, quantity=2)
+    paid_order = OrderService.create_from_cart(
+        cart=cart2,
+        user=regular_user,
+        address=address,
+        shipping_method=method,
+        checkout_token="admin-paid-cancel-token",
+    )
+    paid_order.status = OrderStatus.PAID
+    paid_order.save(update_fields=["status"])
+    variant.refresh_from_db()
+    assert variant.stock == 8
+
+    paid_form = OrderAdminForm(
+        instance=paid_order,
+        data={"status": OrderStatus.CANCELLED, "admin_notes": "لغو سفارش پرداخت‌شده"},
+    )
+    assert paid_form.is_valid(), paid_form.errors
+    paid_obj = paid_form.save(commit=False)
+    order_admin.save_model(req, paid_obj, paid_form, change=True)
+    variant.refresh_from_db()
+    assert variant.stock == 8
+    assert not StockMovement.objects.filter(
+        order=paid_order, reason=StockMovementReason.RELEASE
+    ).exists()
+
+
 # ─── 4. Immutability of Payment & StockMovement Admin ───────────────────
 
 
