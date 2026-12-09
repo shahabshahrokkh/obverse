@@ -795,3 +795,41 @@ def test_store_branding_centralized_in_lookbook_and_preloader(client):
         assert "<title>CUSTOM — Lookbook &amp; Archive</title>" in custom_html
         assert '<span class="loader-char"><i>C</i></span>' in custom_html
         assert '<span class="loader-char"><i>M</i></span>' in custom_html
+
+
+@pytest.mark.django_db
+def test_healthz_endpoint_returns_ok_without_creating_cart():
+    from apps.cart.models import Cart
+
+    c = Client()
+    initial_carts = Cart.objects.count()
+    resp = c.get("/healthz/")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "ok"
+    assert data["store"] == "SHABSHAH"
+    assert Cart.objects.count() == initial_carts
+
+
+@pytest.mark.django_db
+def test_bootstrap_store_command_is_idempotent(monkeypatch):
+    from django.core.management import call_command
+
+    from apps.products.models import Look
+    from apps.shipping.models import Province, ShippingMethod
+
+    monkeypatch.setenv("AUTO_SEED_LOOKBOOK", "True")
+    monkeypatch.setenv("DJANGO_SUPERUSER_PHONE", "09120009999")
+    monkeypatch.setenv("DJANGO_SUPERUSER_PASSWORD", "BootstrapPass123!")
+
+    call_command("bootstrap_store")
+    assert Province.objects.count() == 31
+    assert ShippingMethod.objects.count() == 1
+    assert Look.objects.count() == 5
+    assert User.objects.filter(phone_number="09120009999", is_superuser=True).exists()
+
+    # Running a second time must not duplicate or crash
+    call_command("bootstrap_store")
+    assert Province.objects.count() == 31
+    assert ShippingMethod.objects.count() == 1
+    assert Look.objects.count() == 5

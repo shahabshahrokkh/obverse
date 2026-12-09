@@ -18,8 +18,11 @@ if CACHES.get("default", {}).get("BACKEND") != "django.core.cache.backends.redis
         "Production cache backend must be django.core.cache.backends.redis.RedisCache"
     )
 
-# Security
+# Security & Reverse Proxy (Render terminates TLS at proxy)
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
 SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
+SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]
 SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True

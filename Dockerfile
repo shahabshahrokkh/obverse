@@ -3,6 +3,7 @@ FROM node:20-slim AS frontend-builder
 WORKDIR /build
 COPY package.json package-lock.json tailwind.config.js ./
 COPY static/css/input.css static/css/input.css
+COPY static/js/ static/js/
 COPY templates/ templates/
 RUN npm ci && npm run build:css
 
@@ -18,7 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Create non-root user
-RUN groupadd -r mojanebi && useradd -r -g mojanebi -d /app -s /sbin/nologin mojanebi
+RUN groupadd -r shabshah && useradd -r -g shabshah -d /app -s /sbin/nologin shabshah
 
 WORKDIR /app
 
@@ -28,6 +29,9 @@ RUN pip install --no-cache-dir .
 
 # Copy project
 COPY . .
+
+# Normalize line endings on entrypoint script (safe across Windows/Linux checkouts)
+RUN sed -i 's/\r$//' scripts/entrypoint.sh && chmod +x scripts/entrypoint.sh
 
 # Copy built CSS from frontend stage
 COPY --from=frontend-builder /build/static/css/output.css static/css/output.css
@@ -39,9 +43,8 @@ RUN DATABASE_URL=postgres://dummy:dummy@localhost:5432/dummy \
     python manage.py collectstatic --noinput
 
 # Switch to non-root user
-USER mojanebi
+USER shabshah
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 3"]
-
+CMD ["sh", "scripts/entrypoint.sh"]

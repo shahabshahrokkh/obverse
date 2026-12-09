@@ -3,6 +3,7 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
 
+from apps.core.views import HealthCheckView
 from apps.products.views import HomeView
 
 admin.site.site_header = f"پنل مدیریت {settings.STORE_NAME}"
@@ -10,6 +11,7 @@ admin.site.site_title = f"مدیریت {settings.STORE_NAME}"
 admin.site.index_title = "مدیریت فروشگاه پوشاک و لوک‌بوک"
 
 urlpatterns = [
+    path("healthz/", HealthCheckView.as_view(), name="healthz"),
     path("favicon.ico", RedirectView.as_view(url="/static/favicon.svg", permanent=False)),
     path(settings.ADMIN_URL, admin.site.urls),
     path("accounts/", include("apps.accounts.urls")),
