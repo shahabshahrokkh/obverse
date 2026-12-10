@@ -4,6 +4,7 @@ Forms for authentication, address management, and wholesale applications.
 
 from django import forms
 from django.contrib.auth import authenticate
+from django.contrib.auth.forms import PasswordChangeForm
 from django.core.exceptions import ValidationError
 
 from apps.core.files import validate_wholesale_document
@@ -209,3 +210,22 @@ class WholesaleApplicationForm(forms.ModelForm):
         if doc:
             validate_wholesale_document(doc)
         return doc
+
+
+class UserPasswordChangeForm(PasswordChangeForm):
+    """Persian-labeled password change form for authenticated users."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["old_password"].label = "رمز عبور فعلی"
+        self.fields["old_password"].widget.attrs.update(
+            {"dir": "ltr", "autocomplete": "current-password"}
+        )
+        self.fields["new_password1"].label = "رمز عبور جدید"
+        self.fields["new_password1"].widget.attrs.update(
+            {"dir": "ltr", "autocomplete": "new-password"}
+        )
+        self.fields["new_password2"].label = "تکرار رمز عبور جدید"
+        self.fields["new_password2"].widget.attrs.update(
+            {"dir": "ltr", "autocomplete": "new-password"}
+        )

@@ -19,6 +19,7 @@
 
     <form method="post" novalidate class="space-y-4">
         {% csrf_token %}
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
 
         {% if form.non_field_errors %}
         <div class="alert-error flex items-start gap-2.5">
@@ -104,7 +105,7 @@
         </div>
 
         <div class="flex items-center justify-end gap-3 pt-5 border-t border-gray-100">
-            <a href="{% url 'accounts:address_list' %}" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-100 transition">انصراف</a>
+            <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'accounts:address_list' %}{% endif %}" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-100 transition">انصراف</a>
             <button type="submit" class="btn-primary py-2.5 px-6 text-sm flex items-center gap-2">
                 <span>ذخیره آدرس</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>

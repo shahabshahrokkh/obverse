@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load core_tags %}
 
 {% block title %}پروفایل کاربری{% endblock %}
 
@@ -18,6 +19,7 @@
             <span class="inline-flex items-center px-3 py-1 rounded-[2px] text-xs font-medium bg-[#0d0d0d] text-white">
                 گروه مشتری: {{ user.get_customer_group_display }}
             </span>
+            <a href="{% url 'accounts:password_change' %}" class="text-xs font-medium text-[#0d0d0d] underline underline-offset-4 hover:text-[#1747e6]">تغییر رمز عبور</a>
             <form method="post" action="{% url 'accounts:logout' %}">
                 {% csrf_token %}
                 <button type="submit" class="text-sm text-red-600 hover:text-red-800 font-medium">خروج</button>
@@ -114,7 +116,7 @@
                         <span>درخواست شما در صف بررسی است</span>
                     </div>
                     <p class="text-xs text-amber-800 leading-relaxed">
-                        درخواست ثبت‌شده برای «{{ latest_wholesale_app.company_name }}» در تاریخ {{ latest_wholesale_app.created_at|date:"Y/m/d" }} با موفقیت ثبت شده و در نوبت کارشناسی قرار دارد.
+                        درخواست ثبت‌شده برای «{{ latest_wholesale_app.company_name }}» در تاریخ {{ latest_wholesale_app.created_at|shamsi_date }} با موفقیت ثبت شده و در نوبت کارشناسی قرار دارد.
                     </p>
                 </div>
                 {% elif latest_wholesale_app.status == 'rejected' %}

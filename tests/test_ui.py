@@ -1579,15 +1579,17 @@ def test_phase3_product_list_avoids_n_plus_one_queries(client, category, brand, 
 
 @pytest.mark.django_db
 def test_phase3_color_gallery_all_sizes_single_default_and_specs_mapping(
-    client, category, brand, season
+    client, category, brand, season, settings, tmp_path
 ):
     import json
     import re
 
-    from django.conf import settings
+    from django.conf import settings as dj_settings
     from django.core.files.uploadedfile import SimpleUploadedFile
 
     from apps.products.models import ProductImage
+
+    settings.MEDIA_ROOT = tmp_path
 
     # 1. Single default variant with no color_name -> no fake color selector
     p_simple = Product.objects.create(
@@ -1642,6 +1644,6 @@ def test_phase3_color_gallery_all_sizes_single_default_and_specs_mapping(
     charcoal_v = next(v for v in variants_json if v["color_name"] == "ذغالی")
     assert "charcoal" in charcoal_v["image_url"]
 
-    js = (settings.BASE_DIR / "static" / "js" / "product_detail.js").read_text(encoding="utf-8")
+    js = (dj_settings.BASE_DIR / "static" / "js" / "product_detail.js").read_text(encoding="utf-8")
     assert "if (v.image_url)" in js
     assert "this.activeImage = String(v.image_url);" in js

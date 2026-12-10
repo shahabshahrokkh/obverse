@@ -7,7 +7,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login, logout
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseNotAllowed
@@ -19,26 +19,28 @@ from django.views.generic import CreateView, DeleteView, ListView, TemplateView,
 
 from apps.core.files import get_document_mime_type
 from apps.core.ratelimit import RateLimiter
+from apps.core.text import normalize_digits
 
-from .forms import AddressForm, UserLoginForm, UserRegistrationForm
+from .forms import AddressForm, UserLoginForm, UserPasswordChangeForm, UserRegistrationForm
 from .models import CustomerGroup, WholesaleApplication
+
+
+def _get_safe_next_url(request) -> str:
+    """Validate ?next= or POST next against allowed host/scheme to prevent open redirects."""
+    candidate = request.GET.get("next") or request.POST.get("next") or ""
+    if candidate and url_has_allowed_host_and_scheme(
+        candidate,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return candidate
+    return ""
 
 
 class RegisterView(View):
     """User registration view with IP-based rate limiting."""
 
     template_name = "accounts/register.html"
-
-    @staticmethod
-    def _safe_next(request) -> str:
-        candidate = request.GET.get("next") or request.POST.get("next") or ""
-        if candidate and url_has_allowed_host_and_scheme(
-            candidate,
-            allowed_hosts={request.get_host()},
-            require_https=request.is_secure(),
-        ):
-            return candidate
-        return ""
 
     def get(self, request):
         if request.user.is_authenticated:
@@ -47,14 +49,14 @@ class RegisterView(View):
         return render(
             request,
             self.template_name,
-            {"form": form, "next_url": self._safe_next(request)},
+            {"form": form, "next_url": _get_safe_next_url(request)},
         )
 
     def post(self, request):
         if request.user.is_authenticated:
             return redirect("accounts:profile")
 
-        next_url = self._safe_next(request)
+        next_url = _get_safe_next_url(request)
 
         # Rate limiting on registration (per IP)
         rl_result = RateLimiter.check_register_rate_limit(request)
@@ -88,17 +90,6 @@ class LoginView(View):
 
     template_name = "accounts/login.html"
 
-    @staticmethod
-    def _safe_next(request) -> str:
-        candidate = request.GET.get("next") or request.POST.get("next") or ""
-        if candidate and url_has_allowed_host_and_scheme(
-            candidate,
-            allowed_hosts={request.get_host()},
-            require_https=request.is_secure(),
-        ):
-            return candidate
-        return ""
-
     def get(self, request):
         if request.user.is_authenticated:
             return redirect("accounts:profile")
@@ -106,15 +97,15 @@ class LoginView(View):
         return render(
             request,
             self.template_name,
-            {"form": form, "next_url": self._safe_next(request)},
+            {"form": form, "next_url": _get_safe_next_url(request)},
         )
 
     def post(self, request):
         if request.user.is_authenticated:
             return redirect("accounts:profile")
 
-        next_url = self._safe_next(request)
-        phone_number = request.POST.get("phone_number", "").strip()
+        next_url = _get_safe_next_url(request)
+        phone_number = normalize_digits(request.POST.get("phone_number", "").strip())
 
         # Rate limiting on login (both IP and phone)
         rl_result = RateLimiter.check_login_rate_limits(request, phone_number)
@@ -159,6 +150,25 @@ class LogoutView(View):
         return HttpResponseNotAllowed(["POST"], "خروج از حساب فقط با متد POST مجاز است.")
 
 
+class PasswordChangeView(LoginRequiredMixin, View):
+    """Allow authenticated users to change their password without dropping their session."""
+
+    template_name = "accounts/password_change.html"
+
+    def get(self, request):
+        form = UserPasswordChangeForm(request.user)
+        return render(request, self.template_name, {"form": form})
+
+    def post(self, request):
+        form = UserPasswordChangeForm(request.user, request.POST)
+        if form.is_valid():
+            user = form.save()
+            update_session_auth_hash(request, user)
+            messages.success(request, "رمز عبور شما با موفقیت تغییر یافت.")
+            return redirect("accounts:profile")
+        return render(request, self.template_name, {"form": form})
+
+
 class ProfileView(LoginRequiredMixin, TemplateView):
     """User dashboard and profile overview."""
 
@@ -187,7 +197,7 @@ class AddressListView(LoginRequiredMixin, ListView):
 
 
 class _AddressProvinceCityMixin:
-    """Provide active cities grouped by province ID for dynamic client filtering."""
+    """Provide active cities grouped by province ID and safe ?next= redirect handling."""
 
     def get_context_data(self, **kwargs):
         from apps.shipping.models import City
@@ -199,7 +209,14 @@ class _AddressProvinceCityMixin:
                 {"id": city.id, "name": city.name}
             )
         context["cities_by_province"] = grouped
+        context["next_url"] = _get_safe_next_url(self.request)
         return context
+
+    def get_success_url(self):
+        next_url = _get_safe_next_url(self.request)
+        if next_url:
+            return next_url
+        return str(super().get_success_url())
 
 
 class AddressCreateView(_AddressProvinceCityMixin, LoginRequiredMixin, CreateView):

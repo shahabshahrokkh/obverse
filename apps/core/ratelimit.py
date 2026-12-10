@@ -15,6 +15,8 @@ from django.conf import settings
 from django.core.cache import cache
 from django.http import HttpRequest
 
+from apps.core.text import normalize_digits
+
 
 @dataclass
 class RateLimitResult:
@@ -114,6 +116,7 @@ class RateLimiter:
     ) -> RateLimitResult:
         """Check both IP-based and Phone-based rate limits for login."""
         client_ip = get_client_ip(request)
+        normalized_phone = normalize_digits((phone_number or "").strip())
 
         # 1. Check IP rate limit
         ip_limit = getattr(settings, "RATE_LIMIT_LOGIN_PER_IP", 20)
@@ -126,7 +129,7 @@ class RateLimiter:
         phone_limit = getattr(settings, "RATE_LIMIT_LOGIN_PER_PHONE", 5)
         phone_window = getattr(settings, "RATE_LIMIT_LOGIN_PER_PHONE_WINDOW", 900)
         phone_result = cls.check_and_increment(
-            f"login:phone:{phone_number}", phone_limit, phone_window
+            f"login:phone:{normalized_phone}", phone_limit, phone_window
         )
         return phone_result
 

@@ -788,3 +788,141 @@ class TestAdminPermissions:
         assert bad_update.context["form"].errors.get("city")
         valid_addr.refresh_from_db()
         assert valid_addr.city_id == shiraz_city.id
+
+
+@pytest.mark.django_db
+class TestPhase4AccountsFixes:
+    def test_login_rate_limiter_normalizes_persian_and_latin_digits(self):
+        User.objects.create_user(phone_number="09125551122", password="ValidPassword123!")
+        c = Client(REMOTE_ADDR="192.168.10.20")
+        # 3 failed attempts with Latin digits + 2 with Persian digits = 5 total (limit=5)
+        for _ in range(3):
+            res = c.post(
+                reverse("accounts:login"),
+                {"phone_number": "09125551122", "password": "wrong"},
+            )
+            assert res.status_code == 200
+        for _ in range(2):
+            res = c.post(
+                reverse("accounts:login"),
+                {"phone_number": "۰۹۱۲۵۵۵۱۱۲۲", "password": "wrong"},
+            )
+            assert res.status_code == 200
+
+        # 6th attempt (either digit style) must trigger 429 rate limit
+        blocked = c.post(
+            reverse("accounts:login"),
+            {"phone_number": "۰۹۱۲۵۵۵۱۱۲۲", "password": "ValidPassword123!"},
+        )
+        assert blocked.status_code == 429
+
+    def test_address_create_honors_safe_next_redirect_and_blocks_external(
+        self, client, provinces_and_cities
+    ):
+        user = User.objects.create_user(phone_number="09125553344", password="ValidPassword123!")
+        client.force_login(user)
+        prov = provinces_and_cities["tehran_prov"]
+        city = provinces_and_cities["tehran_city"]
+
+        get_res = client.get(reverse("accounts:address_create") + "?next=/orders/checkout/")
+        assert get_res.status_code == 200
+        html = get_res.content.decode("utf-8")
+        assert 'name="next" value="/orders/checkout/"' in html
+        assert 'href="/orders/checkout/"' in html
+
+        post_res = client.post(
+            reverse("accounts:address_create") + "?next=/orders/checkout/",
+            {
+                "recipient_name": "کاربر آزمایش",
+                "recipient_phone": "09125553344",
+                "province": prov.id,
+                "city": city.id,
+                "postal_code": "1234567890",
+                "address_line": "تهران، خیابان آزادی، پلاک ۱",
+                "next": "/orders/checkout/",
+            },
+        )
+        assert post_res.status_code == 302
+        assert post_res.url == "/orders/checkout/"
+
+        # External ?next= must be ignored (open redirect prevention)
+        ext_res = client.post(
+            reverse("accounts:address_create"),
+            {
+                "recipient_name": "کاربر آزمایش ۲",
+                "recipient_phone": "09125553344",
+                "province": prov.id,
+                "city": city.id,
+                "postal_code": "1234567890",
+                "address_line": "تهران، خیابان آزادی، پلاک ۲",
+                "next": "https://evil.example.com/",
+            },
+        )
+        assert ext_res.status_code == 302
+        assert ext_res.url == reverse("accounts:address_list")
+
+    def test_password_change_updates_password_and_keeps_session(self, client):
+        user = User.objects.create_user(
+            phone_number="09125556677",
+            password="OldPassword123!",
+            first_name="مریم",
+            last_name="نوری",
+        )
+        client.force_login(user)
+
+        url = reverse("accounts:password_change")
+        res_get = client.get(url)
+        assert res_get.status_code == 200
+        assert "تغییر رمز عبور" in res_get.content.decode("utf-8")
+
+        res_post = client.post(
+            url,
+            {
+                "old_password": "OldPassword123!",
+                "new_password1": "NewStrongPass456!",
+                "new_password2": "NewStrongPass456!",
+            },
+        )
+        assert res_post.status_code == 302
+        assert res_post.url == reverse("accounts:profile")
+
+        user.refresh_from_db()
+        assert user.check_password("NewStrongPass456!")
+        # Session remains authenticated after password change
+        profile_res = client.get(reverse("accounts:profile"))
+        assert profile_res.status_code == 200
+        assert profile_res.context["user"].is_authenticated
+
+    def test_wholesale_pending_date_renders_shamsi_in_profile_and_form(
+        self, client, settings, tmp_path
+    ):
+        from apps.core.templatetags.core_tags import shamsi_date
+
+        settings.PRIVATE_MEDIA_ROOT = tmp_path
+        user = User.objects.create_user(
+            phone_number="09125558899",
+            password="ValidPassword123!",
+            first_name="امیر",
+            last_name="راد",
+        )
+        app = WholesaleApplication.objects.create(
+            user=user,
+            company_name="بوتیک شب‌شه",
+            registration_number="123456",
+            economic_code="1010101010",
+            phone="02144445555",
+            address="تهران",
+            document=SimpleUploadedFile(
+                "doc.pdf", create_test_pdf(), content_type="application/pdf"
+            ),
+        )
+        client.force_login(user)
+
+        expected_shamsi = shamsi_date(app.created_at)
+        gregorian_date = app.created_at.strftime("%Y/%m/%d")
+        profile_html = client.get(reverse("accounts:profile")).content.decode("utf-8")
+        form_html = client.get(reverse("accounts:wholesale_create")).content.decode("utf-8")
+        assert expected_shamsi in profile_html
+        assert expected_shamsi in form_html
+        assert gregorian_date not in profile_html
+        assert gregorian_date not in form_html
