@@ -94,15 +94,13 @@
                                     {{ item.product_title }}
                                 {% endif %}
                             </h3>
-                            <div class="flex items-center gap-2 mt-1 text-xs text-gray-500">
-                                <span>تنوع: <strong class="text-gray-800">{{ item.variant_name }}</strong></span>
-                                <span>|</span>
-                                <span class="font-mono text-[11px]" dir="ltr">{{ item.sku }}</span>
+                            <div class="flex items-center gap-2 mt-1 text-xs text-[#8b8b8b]">
+                                <span>تنوع: <strong class="text-[#0d0d0d]">{{ item.variant_name }}</strong></span>
                             </div>
 
                             {% if not item.in_stock %}
                                 <span class="inline-block mt-1 text-xs text-red-600 font-bold">
-                                    موجودی انبار فقط {{ item.available_stock }} عدد است
+                                    موجودی انبار فقط {{ item.available_stock|persian_digits }} عدد است
                                 </span>
                             {% endif %}
                         </div>
@@ -169,6 +167,11 @@
                         <span class="font-medium text-[#0d0d0d]">{{ summary.total_quantity|persian_digits }} عدد</span>
                     </div>
 
+                    <div class="flex items-center justify-between text-[#666]">
+                        <span>جمع کالاها:</span>
+                        <span class="font-medium text-[#0d0d0d] tabular-nums">{{ summary.subtotal|format_price }}</span>
+                    </div>
+
                     {% if summary.total_discount > 0 %}
                     <div class="flex items-center justify-between text-[#666]">
                         <span>قیمت پایه (خرده‌فروشی):</span>
@@ -180,10 +183,24 @@
                     </div>
                     {% endif %}
 
+                    <div class="flex items-center justify-between text-[#666]">
+                        <span>هزینه ارسال (تخمینی):</span>
+                        {% if cart_data.shipping_cost == 0 %}
+                            <span class="font-medium text-emerald-700">رایگان</span>
+                        {% else %}
+                            <span class="font-medium text-[#0d0d0d] tabular-nums">{{ cart_data.shipping_cost|format_price }}</span>
+                        {% endif %}
+                    </div>
+                    {% if cart_data.free_over_amount and cart_data.shipping_cost > 0 %}
+                    <p class="text-[11px] text-[#8b8b8b] leading-relaxed">
+                        ارسال رایگان برای سفارش‌های بالای {{ cart_data.free_over_amount|format_price }}.
+                    </p>
+                    {% endif %}
+
                     <div class="pt-3 border-t border-black/10 flex items-center justify-between text-sm">
                         <span class="font-medium text-[#0d0d0d]">مبلغ قابل پرداخت:</span>
                         <span class="font-medium text-[#1747e6] text-base tabular-nums">
-                            {{ summary.subtotal|format_price }}
+                            {{ cart_data.total|format_price }}
                         </span>
                     </div>
                 </div>

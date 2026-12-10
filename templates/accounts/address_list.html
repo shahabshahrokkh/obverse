@@ -6,7 +6,7 @@
 <div class="max-w-4xl mx-auto space-y-6">
     <div class="flex justify-between items-center">
         <h1 class="text-2xl font-bold text-gray-900">دفترچه آدرس‌های من</h1>
-        <a href="{% url 'accounts:address_create' %}" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+        <a href="{% url 'accounts:address_create' %}" class="btn-primary text-xs px-4 py-2.5">
             + افزودن آدرس جدید
         </a>
     </div>
@@ -14,12 +14,12 @@
     {% if addresses %}
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         {% for address in addresses %}
-        <div class="bg-white p-5 rounded-xl border {% if address.is_default %}border-blue-300 ring-2 ring-blue-50{% else %}border-gray-200{% endif %} shadow-sm flex flex-col justify-between">
+        <div class="bg-[#f2f2f2] p-5 rounded-[3px] border {% if address.is_default %}border-[#0d0d0d]{% else %}border-black/15{% endif %} flex flex-col justify-between">
             <div class="space-y-2">
                 <div class="flex justify-between items-start">
-                    <span class="font-bold text-gray-900">{{ address.recipient_name }}</span>
+                    <span class="font-medium text-[#0d0d0d]">{{ address.recipient_name }}</span>
                     {% if address.is_default %}
-                    <span class="text-xs bg-blue-100 text-blue-800 font-medium px-2.5 py-0.5 rounded-full">پیش‌فرض</span>
+                    <span class="text-[11px] bg-[#0d0d0d] text-white font-medium px-2.5 py-0.5 rounded-[2px]">پیش‌فرض</span>
                     {% endif %}
                 </div>
                 <p class="text-sm text-gray-600">استان {{ address.province.name }}، شهر {{ address.city.name }}</p>
@@ -35,12 +35,12 @@
                     {% if not address.is_default %}
                     <form method="post" action="{% url 'accounts:address_set_default' address.pk %}" class="inline">
                         {% csrf_token %}
-                        <button type="submit" class="text-blue-600 hover:underline">انتخاب به عنوان پیش‌فرض</button>
+                        <button type="submit" class="text-[#0d0d0d] underline underline-offset-4 hover:text-[#1747e6]">انتخاب به عنوان پیش‌فرض</button>
                     </form>
                     {% endif %}
                 </div>
                 <div class="flex items-center gap-3">
-                    <a href="{% url 'accounts:address_update' address.pk %}" class="text-gray-600 hover:text-blue-600">ویرایش</a>
+                    <a href="{% url 'accounts:address_update' address.pk %}" class="text-[#555] hover:text-[#0d0d0d]">ویرایش</a>
                     <a href="{% url 'accounts:address_delete' address.pk %}" class="text-red-600 hover:text-red-800">حذف</a>
                 </div>
             </div>
@@ -50,7 +50,7 @@
     {% else %}
     <div class="bg-white p-12 rounded-xl border border-gray-200 text-center">
         <p class="text-gray-500 mb-4">شما هنوز هیچ آدرسی ثبت نکرده‌اید.</p>
-        <a href="{% url 'accounts:address_create' %}" class="text-blue-600 hover:underline font-medium text-sm">اولین آدرس خود را ثبت کنید</a>
+        <a href="{% url 'accounts:address_create' %}" class="btn-primary text-xs inline-block">اولین آدرس خود را ثبت کنید</a>
     </div>
     {% endif %}
 

@@ -32,7 +32,7 @@ function initCheckout() {
         },
 
         shippingCardClass(id) {
-            return this.isSelected(id) ? 'border-blue-600 bg-blue-50/20' : 'border-gray-200';
+            return this.isSelected(id) ? 'border-[#0d0d0d] bg-white' : 'border-black/15 bg-white/70';
         },
 
         get isFree() {

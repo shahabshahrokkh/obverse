@@ -5,7 +5,7 @@
 {% block content %}
 <div class="max-w-xl mx-auto bg-white p-8 rounded-2xl shadow-xs border border-gray-200">
     <div class="flex items-center gap-3.5 mb-6 pb-5 border-b border-gray-100">
-        <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center shrink-0 shadow-xs">
+        <div class="w-12 h-12 bg-[#0d0d0d] text-white rounded-[3px] flex items-center justify-center shrink-0">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
         </div>
         <div>
@@ -22,7 +22,7 @@
             درخواست ثبت‌شده برای «{{ pending_app.company_name }}» در تاریخ {{ pending_app.created_at|date:"Y/m/d" }} با موفقیت ثبت شده و در نوبت کارشناسی قرار دارد.
         </p>
         <div class="pt-2">
-            <a href="{% url 'accounts:profile' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800">
+            <a href="{% url 'accounts:profile' %}" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#0d0d0d] underline underline-offset-4 hover:text-[#1747e6]">
                 <span>بازگشت به پروفایل کاربری</span>
                 &larr;
             </a>
@@ -113,7 +113,7 @@
 
         <div class="p-4 bg-slate-50/80 rounded-2xl border border-dashed border-slate-300 space-y-2">
             <div class="flex items-center gap-2">
-                <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                <svg class="w-5 h-5 text-[#0d0d0d] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
                 <label class="block text-sm font-bold text-gray-900">تصویر پروانه کسب یا اساسنامه شرکت</label>
             </div>
             {{ form.document }}
@@ -130,7 +130,7 @@
         </div>
 
         <div class="pt-4">
-            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 px-4 rounded-xl text-sm shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/30 transition-all flex items-center justify-center gap-2">
+            <button type="submit" class="btn-primary w-full py-3.5 px-4 text-sm flex items-center justify-center gap-2">
                 <span>ارسال درخواست همکاری و بررسی مدارک</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
             </button>

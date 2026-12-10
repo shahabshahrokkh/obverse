@@ -149,7 +149,10 @@ class LogoutView(View):
 
     def post(self, request):
         logout(request)
-        messages.info(request, "شما با موفقیت خارج شدید.")
+        messages.info(
+            request,
+            "شما با موفقیت خارج شدید. اقلام سبد خرید حساب کاربری شما تا ورود بعدی ذخیره می‌ماند.",
+        )
         return redirect("home")
 
     def get(self, request):
@@ -183,7 +186,23 @@ class AddressListView(LoginRequiredMixin, ListView):
         return self.request.user.addresses.select_related("province", "city")
 
 
-class AddressCreateView(LoginRequiredMixin, CreateView):
+class _AddressProvinceCityMixin:
+    """Provide active cities grouped by province ID for dynamic client filtering."""
+
+    def get_context_data(self, **kwargs):
+        from apps.shipping.models import City
+
+        context = super().get_context_data(**kwargs)
+        grouped: dict[str, list[dict[str, object]]] = {}
+        for city in City.objects.filter(is_active=True, province__is_active=True).order_by("name"):
+            grouped.setdefault(str(city.province_id), []).append(
+                {"id": city.id, "name": city.name}
+            )
+        context["cities_by_province"] = grouped
+        return context
+
+
+class AddressCreateView(_AddressProvinceCityMixin, LoginRequiredMixin, CreateView):
     """Add a new address for request.user."""
 
     form_class = AddressForm
@@ -196,7 +215,7 @@ class AddressCreateView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
-class AddressUpdateView(LoginRequiredMixin, UpdateView):
+class AddressUpdateView(_AddressProvinceCityMixin, LoginRequiredMixin, UpdateView):
     """Edit an address strictly belonging to request.user (IDOR protected)."""
 
     form_class = AddressForm

@@ -48,3 +48,29 @@ class ShippingService:
         if not method.is_active:
             raise ValueError("روش ارسال غیرفعال است.")
         return method.get_cost_for_subtotal(subtotal)
+
+    @classmethod
+    def estimate_default_shipping(cls, subtotal: int, is_empty: bool = False) -> dict:
+        """
+        Single source of truth for default shipping estimation (shared by Cart & Checkout).
+
+        Uses the primary active ShippingMethod (lowest display_order, then name),
+        matching the initially selected method in CheckoutView.
+        """
+        methods = cls.get_available_methods()
+        if not methods:
+            return {
+                "method": None,
+                "shipping_cost": 0,
+                "base_shipping_cost": 0,
+                "free_over_amount": 0,
+            }
+
+        primary_method = methods[0]
+        shipping_cost = 0 if is_empty else cls.calculate_shipping_cost(primary_method, subtotal)
+        return {
+            "method": primary_method,
+            "shipping_cost": shipping_cost,
+            "base_shipping_cost": primary_method.cost,
+            "free_over_amount": primary_method.free_over_amount or 0,
+        }

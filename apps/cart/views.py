@@ -30,9 +30,10 @@ def _parse_payload(request) -> dict:
     return request.POST
 
 
-def serialize_cart_summary(cart, user=None) -> dict:
+def serialize_cart_summary(cart, user=None, summary=None) -> dict:
     """Serialize CartSummary plus Look/Product crop metadata and shipping preview."""
-    summary = CartService.get_cart_summary(cart, user=user)
+    if summary is None:
+        summary = CartService.get_cart_summary(cart, user=user)
 
     variant_ids = [item.variant_id for item in summary.items]
     variants_map = {
@@ -96,23 +97,14 @@ def serialize_cart_summary(cart, user=None) -> dict:
             }
         )
 
-    # Calculate shipping preview from first active shipping method (fallback 5,000,000 free)
-    methods = ShippingService.get_available_methods()
-    free_over_amount = 5_000_000
-    base_shipping_cost = 0
-    if methods:
-        primary_method = methods[0]
-        base_shipping_cost = primary_method.cost
-        free_over_amount = primary_method.free_over_amount or 0
-        shipping_cost = (
-            0
-            if summary.is_empty
-            else ShippingService.calculate_shipping_cost(primary_method, summary.subtotal)
-        )
-    else:
-        shipping_cost = (
-            0 if (summary.is_empty or summary.subtotal >= free_over_amount) else 250_000
-        )
+    # Calculate shipping preview using the same ShippingService rule as CheckoutView
+    shipping_est = ShippingService.estimate_default_shipping(
+        subtotal=summary.subtotal,
+        is_empty=summary.is_empty,
+    )
+    shipping_cost = shipping_est["shipping_cost"]
+    base_shipping_cost = shipping_est["base_shipping_cost"]
+    free_over_amount = shipping_est["free_over_amount"]
 
     return {
         "cart_id": summary.cart_id,
@@ -125,6 +117,7 @@ def serialize_cart_summary(cart, user=None) -> dict:
         "shipping_cost": shipping_cost,
         "base_shipping_cost": base_shipping_cost,
         "free_over_amount": free_over_amount,
+        "has_shipping_method": shipping_est["method"] is not None,
         "total": summary.subtotal + shipping_cost,
         "has_stock_issues": summary.has_stock_issues,
         "is_empty": summary.is_empty,
@@ -139,10 +132,12 @@ class CartDetailView(View):
     def get(self, request):
         cart = CartService.get_cart_for_request(request)
         summary = CartService.get_cart_summary(cart, user=request.user)
+        cart_data = serialize_cart_summary(cart, user=request.user, summary=summary)
 
         context = {
             "cart": cart,
             "summary": summary,
+            "cart_data": cart_data,
         }
         return render(request, self.template_name, context)
 

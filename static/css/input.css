@@ -277,8 +277,19 @@
 
   .obv-sticky-header {
     background-color: #f2f2f2;
-    background-color: rgba(242, 242, 242, 0.96);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .obv-filters-aside {
+    display: none;
+  }
+
+  .obv-filters-aside.is-open {
+    display: block;
+  }
+
+  @media (min-width: 1024px) {
+    .obv-filters-aside {
+      display: block;
+    }
   }
 }

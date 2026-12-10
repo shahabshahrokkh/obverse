@@ -41,13 +41,13 @@
                     {% if addresses %}
                         <div class="space-y-3">
                             {% for addr in addresses %}
-                            <label class="block p-4 rounded-xl border cursor-pointer transition-all relative select-none hover:border-gray-300 {% if forloop.first %}border-blue-600 bg-blue-50/20{% else %}border-gray-200{% endif %}">
+                            <label class="block p-4 rounded-[3px] border cursor-pointer transition-all relative select-none hover:border-[#0d0d0d] {% if forloop.first %}border-[#0d0d0d] bg-white{% else %}border-black/15 bg-white/70{% endif %}">
                                 <div class="flex items-start gap-3">
                                     <input type="radio"
                                            name="address_id"
                                            value="{{ addr.id }}"
                                            {% if forloop.first %}checked{% endif %}
-                                           class="mt-1 text-blue-600 focus:ring-blue-500">
+                                           class="mt-1 accent-[#0d0d0d]">
                                     <div class="flex-1 space-y-1 text-xs">
                                         <div class="flex items-center justify-between">
                                             <span class="font-bold text-sm text-gray-900">{{ addr.recipient_name }}</span>
@@ -68,7 +68,7 @@
                         <div class="p-6 text-center rounded-xl bg-gray-50 border border-dashed border-gray-300 space-y-3">
                             <p class="text-xs text-gray-500">شما هنوز هیچ آدرسی ثبت نکرده‌اید.</p>
                             <a href="{% url 'accounts:address_create' %}?next={% url 'orders:checkout' %}"
-                               class="inline-block px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-xs hover:bg-blue-700">
+                               class="btn-primary text-xs inline-block">
                                 ثبت اولین آدرس تحویل &larr;
                             </a>
                         </div>
@@ -76,16 +76,16 @@
                 </div>
 
                 <!-- 2. Shipping Method Section -->
-                <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-4">
-                    <div class="flex items-center gap-2 pb-3 border-b border-gray-100">
-                        <span class="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center">۲</span>
-                        <h2 class="text-base font-bold text-gray-900">روش ارسال مرسوله</h2>
+                <div class="bg-[#f2f2f2] rounded-[3px] border border-black/10 p-6 space-y-4">
+                    <div class="flex items-center gap-2 pb-3 border-b border-black/10">
+                        <span class="w-6 h-6 rounded-[2px] bg-[#0d0d0d] text-white font-medium text-xs flex items-center justify-center">۲</span>
+                        <h2 class="text-sm font-medium text-[#0d0d0d]">روش ارسال مرسوله</h2>
                     </div>
 
                     {% if methods_with_cost %}
                         <div class="space-y-3">
                             {% for item in methods_with_cost %}
-                            <label class="block p-4 rounded-xl border cursor-pointer transition-all relative select-none hover:border-gray-300"
+                            <label class="block p-4 rounded-[3px] border cursor-pointer transition-all relative select-none hover:border-[#0d0d0d]"
                                    :class="shippingCardClass('{{ item.method.id }}')">
                                 <div class="flex items-center justify-between gap-3">
                                     <div class="flex items-center gap-3">
@@ -96,11 +96,11 @@
                                                data-cost="{{ item.cost|unlocalize }}"
                                                @change="onSelectMethod"
                                                {% if forloop.first %}checked{% endif %}
-                                               class="text-blue-600 focus:ring-blue-500">
+                                               class="accent-[#0d0d0d]">
                                         <div>
-                                            <span class="font-bold text-sm text-gray-900 block">{{ item.method.name }}</span>
-                                            <span class="text-xs text-gray-500">
-                                                تحویل بین {{ item.method.delivery_min_days }} تا {{ item.method.delivery_max_days }} روز کاری
+                                            <span class="font-medium text-sm text-[#0d0d0d] block">{{ item.method.name }}</span>
+                                            <span class="text-xs text-[#8b8b8b]">
+                                                تحویل بین {{ item.method.delivery_min_days|persian_digits }} تا {{ item.method.delivery_max_days|persian_digits }} روز کاری
                                             </span>
                                         </div>
                                     </div>
@@ -124,6 +124,23 @@
                     {% endif %}
                 </div>
 
+                <!-- 3. Payment Method Preview -->
+                <div class="bg-[#f2f2f2] rounded-[3px] border border-black/10 p-6 space-y-4">
+                    <div class="flex items-center gap-2 pb-3 border-b border-black/10">
+                        <span class="w-6 h-6 rounded-[2px] bg-[#0d0d0d] text-white font-medium text-xs flex items-center justify-center">۳</span>
+                        <h2 class="text-sm font-medium text-[#0d0d0d]">روش پرداخت</h2>
+                    </div>
+                    <div class="p-4 rounded-[3px] border border-[#0d0d0d] bg-white flex items-center justify-between gap-3">
+                        <div class="space-y-1">
+                            <span class="font-medium text-sm text-[#0d0d0d] block">پرداخت آنلاین اینترنتی (درگاه زرین‌پال)</span>
+                            <span class="text-xs text-[#8b8b8b] block leading-relaxed">
+                                پرداخت امن با کلیه کارت‌های عضو شبکه شتاب. بلافاصله پس از ثبت سفارش به صفحه تایید و انتقال به درگاه بانکی هدایت می‌شوید.
+                            </span>
+                        </div>
+                        <span class="shrink-0 px-2.5 py-1 rounded-[2px] bg-[#0d0d0d] text-white text-[11px] font-medium">انتخاب‌شده</span>
+                    </div>
+                </div>
+
             </div>
 
             <!-- Order Review & Summary (Col 3) -->
@@ -138,7 +155,7 @@
                     <div class="pt-2 flex items-center justify-between text-xs">
                         <div class="truncate max-w-44">
                             <span class="font-bold text-gray-900 block truncate">{{ item.product_title }}</span>
-                            <span class="text-gray-500 text-[11px]">{{ item.variant_name }} &times; {{ item.quantity }}</span>
+                            <span class="text-gray-500 text-[11px]">{{ item.variant_name }} &times; {{ item.quantity|persian_digits }}</span>
                         </div>
                         <span class="font-semibold text-gray-800">{{ item.line_total|format_price }}</span>
                     </div>
@@ -171,9 +188,9 @@
                         </span>
                     </div>
 
-                    <div class="pt-2 border-t border-gray-100 flex items-center justify-between text-sm">
-                        <span class="font-bold text-gray-900">مجموع با ارسال:</span>
-                        <span class="font-extrabold text-blue-600 text-base"
+                    <div class="pt-2 border-t border-black/10 flex items-center justify-between text-sm">
+                        <span class="font-medium text-[#0d0d0d]">مجموع با ارسال:</span>
+                        <span class="font-medium text-[#1747e6] text-base tabular-nums"
                               x-text="totalText">
                             {{ summary.subtotal|add:methods_with_cost.0.cost|default:summary.subtotal|format_price }}
                         </span>
@@ -184,7 +201,7 @@
                 {% if addresses and methods_with_cost %}
                     <button type="submit"
                             class="btn-primary w-full py-3.5 text-sm text-center">
-                        تأیید و ثبت سفارش &larr;
+                        ثبت سفارش و ادامه به پرداخت &larr;
                     </button>
                 {% else %}
                     <button type="button"
@@ -206,6 +223,6 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/checkout.js' %}" defer></script>
+<script src="{% static 'js/checkout.js' %}?v=20261210-02" defer></script>
 {% endblock %}
 

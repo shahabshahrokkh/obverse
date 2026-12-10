@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}{{ STORE_NAME }}{% endblock %} | {{ STORE_TAGLINE }}</title>
+    <title>{% block title %}{{ STORE_TAGLINE }}{% endblock %} | {{ STORE_NAME }}</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,7 +29,7 @@
     </style>
 
     <!-- Built Tailwind CSS -->
-    <link rel="stylesheet" href="{% static 'css/output.css' %}?v=20261209-01">
+    <link rel="stylesheet" href="{% static 'css/output.css' %}?v=20261210-02">
 
     {% block extra_head %}{% endblock %}
 </head>
@@ -107,7 +107,7 @@
                         </svg>
                         <span class="hidden sm:inline">سبد خرید</span>
                         {% if cart_items_count and cart_items_count > 0 %}
-                            <span class="bg-[#1747e6] text-white text-[11px] font-medium rounded-[2px] h-4 min-w-4 px-1 flex items-center justify-center tabular-nums">
+                            <span class="bg-[#0d0d0d] text-white text-[11px] font-medium rounded-full h-4 min-w-4 px-1.5 flex items-center justify-center tabular-nums">
                                 {{ cart_items_count|persian_digits }}
                             </span>
                         {% endif %}
@@ -260,8 +260,8 @@
         </div>
     </footer>
 
-    <script src="{% static 'js/base_shell.js' %}" defer></script>
+    <script src="{% static 'js/base_shell.js' %}?v=20261210-02" defer></script>
     {% block extra_scripts %}{% endblock %}
-    <script src="{% static 'js/alpine.csp.min.js' %}" defer></script>
+    <script src="{% static 'js/alpine.csp.min.js' %}?v=20261210-02" defer></script>
 </body>
 </html>

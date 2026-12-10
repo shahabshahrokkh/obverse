@@ -11,13 +11,13 @@
         <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-gray-100">
             <div>
                 <nav class="flex items-center gap-2 text-xs text-gray-500 mb-1">
-                    <a href="{% url 'orders:list' %}" class="hover:text-blue-600">سفارش‌های من</a>
+                    <a href="{% url 'orders:list' %}" class="hover:text-[#0d0d0d]">سفارش‌های من</a>
                     <span>/</span>
-                    <span class="text-gray-900 font-mono" dir="ltr">{{ order.order_number }}</span>
+                    <span class="text-[#0d0d0d] font-mono" dir="ltr">{{ order.order_number }}</span>
                 </nav>
-                <h1 class="text-xl font-bold text-gray-900 flex items-center gap-3">
+                <h1 class="text-xl font-bold text-[#0d0d0d] flex items-center gap-3">
                     <span>سفارش</span>
-                    <span class="font-mono text-blue-600" dir="ltr">{{ order.order_number }}</span>
+                    <span class="font-mono text-[#0d0d0d]" dir="ltr">{{ order.order_number }}</span>
                 </h1>
             </div>
 
@@ -198,9 +198,9 @@
                     {% endif %}
                 </div>
 
-                <div class="pt-3 border-t border-gray-100 flex items-center justify-between text-sm">
-                    <span class="font-bold text-gray-900">مبلغ نهایی:</span>
-                    <span class="font-extrabold text-blue-600 text-base">
+                <div class="pt-3 border-t border-black/10 flex items-center justify-between text-sm">
+                    <span class="font-bold text-[#0d0d0d]">مبلغ نهایی:</span>
+                    <span class="font-medium text-[#1747e6] text-base tabular-nums">
                         {{ order.total|format_price }}
                     </span>
                 </div>
