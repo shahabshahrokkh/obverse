@@ -23,13 +23,13 @@ def _generate_order_number() -> str:
     """
     Generate a non-guessable order number with prefix + random part.
 
-    Format: MJ-YYMMDD-XXXXXX (e.g. MJ-260802-A7K3P9)
+    Format: SH-YYMMDD-XXXXXX (e.g. SH-260802-A7K3P9)
     """
     now = timezone.now()
     date_part = now.strftime("%y%m%d")
     chars = string.ascii_uppercase + string.digits
     random_part = "".join(secrets.choice(chars) for _ in range(6))
-    return f"MJ-{date_part}-{random_part}"
+    return f"SH-{date_part}-{random_part}"
 
 
 class OrderStatus(models.TextChoices):

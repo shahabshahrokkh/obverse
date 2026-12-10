@@ -422,7 +422,7 @@ def test_order_admin_cancel_pending_releases_stock_idempotently(
         StockMovement.objects.filter(order=order, reason=StockMovementReason.RELEASE).count() == 1
     )
 
-    # 3. Paid order cancelled via admin does NOT release stock blindly
+    # 3. Unshipped PAID order cancelled via admin DOES release stock idempotently
     cart2 = CartService.get_or_create_cart(user=regular_user)
     CartService.add_item(cart=cart2, variant=variant, quantity=2)
     paid_order = OrderService.create_from_cart(
@@ -445,9 +445,38 @@ def test_order_admin_cancel_pending_releases_stock_idempotently(
     paid_obj = paid_form.save(commit=False)
     order_admin.save_model(req, paid_obj, paid_form, change=True)
     variant.refresh_from_db()
+    assert variant.stock == 10
+    assert (
+        StockMovement.objects.filter(order=paid_order, reason=StockMovementReason.RELEASE).count()
+        == 1
+    )
+
+    # 4. PROCESSING order cancelled via admin does NOT auto-release stock
+    cart3 = CartService.get_or_create_cart(user=regular_user)
+    CartService.add_item(cart=cart3, variant=variant, quantity=2)
+    proc_order = OrderService.create_from_cart(
+        cart=cart3,
+        user=regular_user,
+        address=address,
+        shipping_method=method,
+        checkout_token="admin-proc-cancel-token",
+    )
+    proc_order.status = OrderStatus.PROCESSING
+    proc_order.save(update_fields=["status"])
+    variant.refresh_from_db()
+    assert variant.stock == 8
+
+    proc_form = OrderAdminForm(
+        instance=proc_order,
+        data={"status": OrderStatus.CANCELLED, "admin_notes": "لغو در حال پردازش"},
+    )
+    assert proc_form.is_valid(), proc_form.errors
+    proc_obj = proc_form.save(commit=False)
+    order_admin.save_model(req, proc_obj, proc_form, change=True)
+    variant.refresh_from_db()
     assert variant.stock == 8
     assert not StockMovement.objects.filter(
-        order=paid_order, reason=StockMovementReason.RELEASE
+        order=proc_order, reason=StockMovementReason.RELEASE
     ).exists()
 
 

@@ -12,13 +12,16 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
+from django.db import transaction
+from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from apps.accounts.models import Address
 from apps.cart.services import CartService
-from apps.orders.models import Order
+from apps.orders.models import Order, OrderStatus
 from apps.orders.services import OrderService
+from apps.payments.models import PaymentStatus
 from apps.shipping.models import ShippingMethod
 from apps.shipping.services import ShippingService
 
@@ -177,5 +180,52 @@ class OrderDetailView(LoginRequiredMixin, View):
             "lines": lines,
             "payments": payments,
             "can_pay": order.can_be_paid,
+            "can_cancel": order.status == OrderStatus.PENDING_PAYMENT,
         }
         return render(request, self.template_name, context)
+
+
+class OrderCancelView(LoginRequiredMixin, View):
+    """
+    Allow order owner to cancel their own PENDING_PAYMENT order via POST.
+
+    Uses ``select_for_update`` inside an atomic transaction so concurrent
+    payment verification cannot be overridden by a stale cancel click.
+    """
+
+    def get(self, request, order_number):
+        return HttpResponseNotAllowed(["POST"], "لغو سفارش فقط با متد POST مجاز است.")
+
+    def post(self, request, order_number):
+        with transaction.atomic():
+            order = get_object_or_404(
+                Order.objects.select_for_update(),
+                order_number=order_number,
+                user=request.user,
+            )
+
+            if order.status != OrderStatus.PENDING_PAYMENT:
+                messages.error(
+                    request,
+                    f"سفارش در وضعیت «{order.get_status_display()}» قابل لغو نیست.",
+                )
+                return redirect("orders:detail", order_number=order.order_number)
+
+            if order.payments.filter(status=PaymentStatus.VERIFIED).exists():
+                messages.error(
+                    request,
+                    "پرداخت این سفارش قبلاً تأیید شده است و امکان لغو آن وجود ندارد.",
+                )
+                return redirect("orders:detail", order_number=order.order_number)
+
+            OrderService.transition(
+                order,
+                OrderStatus.CANCELLED,
+                admin_notes="لغو سفارش توسط مشتری پیش از پرداخت.",
+            )
+
+        messages.info(
+            request,
+            f"سفارش {order.order_number} لغو شد و موجودی کالاها آزاد گردید.",
+        )
+        return redirect("orders:detail", order_number=order.order_number)

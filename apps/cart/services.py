@@ -11,6 +11,8 @@ Cart domain services (Section 7-4).
 import logging
 from dataclasses import dataclass
 
+from django.contrib import messages
+from django.contrib.messages.api import MessageFailure
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
@@ -40,7 +42,13 @@ class CartItemSummary:
     available_stock: int
     product_slug: str = ""
     product_code: str = ""
+    color_name: str = ""
+    size: str = ""
+    collab: str = ""
     image_url: str = ""
+    crop_x: float = 0.5
+    crop_y: float = 0.5
+    crop_zoom: float = 1.0
     crop_width_pct: float = 100.0
     crop_tx_pct: float = -50.0
     crop_ty_pct: float = -50.0
@@ -117,6 +125,11 @@ class CartService:
                     cls.merge_carts(guest_cart, user_cart)
                     request.session.pop("cart_id", None)
                     request.session.pop("guest_session_key", None)
+                    for msg in getattr(user_cart, "_merge_warnings", []):
+                        try:
+                            messages.warning(request, msg)
+                        except MessageFailure:
+                            break
             return user_cart
 
         if not request.session.session_key:
@@ -149,7 +162,11 @@ class CartService:
                 code="invalid_quantity",
             )
 
-        if not variant.is_active or not variant.product.is_active:
+        if (
+            not variant.is_active
+            or not variant.product.is_active
+            or not variant.product.is_published
+        ):
             raise ValidationError(
                 "این کالا در حال حاضر غیرفعال است.",
                 code="inactive_product",
@@ -243,31 +260,61 @@ class CartService:
         """
         Merge all items from a guest cart into a user's authenticated cart.
 
-        If a variant exists in both, quantities are summed.
+        If a variant exists in both, quantities are summed and capped at available
+        stock (recording clear Persian warnings on ``user_cart._merge_warnings``).
         The guest cart is then marked as ABANDONED.
         """
         if guest_cart.id == user_cart.id:
+            user_cart._merge_warnings = []
             return user_cart
 
+        warnings: list[str] = []
         with transaction.atomic():
-            guest_items = guest_cart.items.select_related("variant").all()
+            guest_items = guest_cart.items.select_related("variant__product").all()
             for guest_item in guest_items:
+                variant = guest_item.variant
+                available_stock = max(0, int(variant.stock or 0))
                 user_item = CartItem.objects.filter(
                     cart=user_cart,
-                    variant=guest_item.variant,
+                    variant=variant,
                 ).first()
 
+                existing_qty = user_item.quantity if user_item else 0
+                desired_qty = existing_qty + guest_item.quantity
+
+                if available_stock <= 0:
+                    if user_item:
+                        user_item.delete()
+                    guest_item.delete()
+                    warnings.append(
+                        f"کالای «{variant.product.title} ({variant.display_label})» "
+                        "به دلیل اتمام موجودی از سبد خرید حذف شد."
+                    )
+                    continue
+
+                if desired_qty > available_stock:
+                    final_qty = available_stock
+                    warnings.append(
+                        f"تعداد «{variant.product.title} ({variant.display_label})» "
+                        "هنگام ادغام سبد به دلیل محدودیت موجودی انبار "
+                        f"از {desired_qty} به {final_qty} عدد کاهش یافت."
+                    )
+                else:
+                    final_qty = desired_qty
+
                 if user_item:
-                    user_item.quantity += guest_item.quantity
+                    user_item.quantity = final_qty
                     user_item.save(update_fields=["quantity", "updated_at"])
                     guest_item.delete()
                 else:
                     guest_item.cart = user_cart
-                    guest_item.save(update_fields=["cart", "updated_at"])
+                    guest_item.quantity = final_qty
+                    guest_item.save(update_fields=["cart", "quantity", "updated_at"])
 
             guest_cart.status = CartStatus.ABANDONED
             guest_cart.save(update_fields=["status", "updated_at"])
 
+        user_cart._merge_warnings = warnings
         return user_cart
 
     @classmethod
@@ -279,7 +326,7 @@ class CartService:
         """
         effective_user = user or cart.user
         items = (
-            cart.items.select_related("variant__product")
+            cart.items.select_related("variant__product__brand_collab")
             .prefetch_related("variant__product__images", "variant__product__look_hotspots__look")
             .order_by("created_at")
             .all()
@@ -318,6 +365,9 @@ class CartService:
 
             product = variant.product
             image_url = ""
+            crop_x = 0.5
+            crop_y = 0.5
+            crop_zoom = 1.0
             crop_width_pct = 100.0
             crop_tx_pct = -50.0
             crop_ty_pct = -50.0
@@ -333,10 +383,17 @@ class CartService:
                 )
                 if hs:
                     image_url = hs.look.resolved_image_url
+                    crop_x = hs.x
+                    crop_y = hs.y
+                    crop_zoom = hs.crop_zoom
                     crop_width_pct = round(hs.crop_zoom * 85, 1)
                     crop_tx_pct = round(-hs.x * 100, 2)
                     crop_ty_pct = round(-hs.y * 100, 2)
                     is_look_crop = True
+
+            collab_name = ""
+            if product.brand_collab:
+                collab_name = product.brand_collab.name_en or product.brand_collab.name
 
             item_summaries.append(
                 CartItemSummary(
@@ -356,7 +413,13 @@ class CartService:
                     available_stock=variant.stock,
                     product_slug=product.slug,
                     product_code=product.code,
+                    color_name=variant.color_name,
+                    size=variant.size,
+                    collab=collab_name,
                     image_url=image_url,
+                    crop_x=crop_x,
+                    crop_y=crop_y,
+                    crop_zoom=crop_zoom,
                     crop_width_pct=crop_width_pct,
                     crop_tx_pct=crop_tx_pct,
                     crop_ty_pct=crop_ty_pct,

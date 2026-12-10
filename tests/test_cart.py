@@ -509,3 +509,44 @@ class TestCartAdmin:
         assert admin.items_count(cart_obj) == 2
         assert admin.total_quantity(cart_obj) == 5
         assert "09121111111" in admin.owner_display(cart_obj)
+
+
+@pytest.mark.django_db
+class TestPhase2CartFixes:
+    def test_add_item_unpublished_product_rejected(self, retail_user, product, variant_1):
+        product.is_published = False
+        product.save(update_fields=["is_published"])
+        cart = CartService.get_or_create_cart(user=retail_user)
+        with pytest.raises(ValidationError, match="غیرفعال است"):
+            CartService.add_item(cart, variant_1, quantity=1)
+
+    def test_merge_carts_caps_to_stock_and_emits_clear_warning(
+        self, retail_user, variant_2, client
+    ):
+        """variant_2 has stock=5. Guest has 3, user has 4 -> capped to 5 with warning."""
+        guest_cart = CartService.get_or_create_cart(session_key="guest_cap_sess")
+        user_cart = CartService.get_or_create_cart(user=retail_user)
+
+        CartService.add_item(guest_cart, variant_2, quantity=3)
+        CartService.add_item(user_cart, variant_2, quantity=4)
+
+        merged = CartService.merge_carts(guest_cart, user_cart)
+        item = merged.items.get(variant=variant_2)
+        assert item.quantity == 5
+        assert len(merged._merge_warnings) == 1
+        assert "کاهش یافت" in merged._merge_warnings[0]
+        assert "7" in merged._merge_warnings[0]
+        assert "5" in merged._merge_warnings[0]
+
+    def test_merge_carts_removes_out_of_stock_with_warning(self, retail_user, variant_2):
+        guest_cart = CartService.get_or_create_cart(session_key="guest_oos_sess")
+        user_cart = CartService.get_or_create_cart(user=retail_user)
+
+        CartService.add_item(guest_cart, variant_2, quantity=2)
+        variant_2.stock = 0
+        variant_2.save(update_fields=["stock"])
+
+        merged = CartService.merge_carts(guest_cart, user_cart)
+        assert merged.items.count() == 0
+        assert len(merged._merge_warnings) == 1
+        assert "اتمام موجودی" in merged._merge_warnings[0]

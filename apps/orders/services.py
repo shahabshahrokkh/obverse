@@ -94,12 +94,15 @@ class OrderService:
         new_status: str,
         *,
         admin_notes: str = "",
+        release_paid_stock: bool = False,
     ) -> Order:
         """
         Transition an order to a new status atomically.
 
-        If transitioning from ``PENDING_PAYMENT`` to ``CANCELLED`` or ``EXPIRED``,
-        reserved stock is released idempotently via ``release_order_stock``.
+        Reserved stock is released idempotently via ``release_order_stock`` when
+        transitioning from ``PENDING_PAYMENT`` to ``CANCELLED``/``EXPIRED``,
+        or from ``PAID`` to ``CANCELLED`` when ``release_paid_stock=True`` (admin).
+        Orders in ``PROCESSING`` or later never auto-release stock.
 
         Raises:
             ValidationError: If the transition is not allowed.
@@ -121,10 +124,15 @@ class OrderService:
                     code="invalid_transition",
                 )
 
-            if locked.status == OrderStatus.PENDING_PAYMENT and new_status in (
-                OrderStatus.CANCELLED,
-                OrderStatus.EXPIRED,
-            ):
+            should_release = (
+                locked.status == OrderStatus.PENDING_PAYMENT
+                and new_status in (OrderStatus.CANCELLED, OrderStatus.EXPIRED)
+            ) or (
+                release_paid_stock
+                and locked.status == OrderStatus.PAID
+                and new_status == OrderStatus.CANCELLED
+            )
+            if should_release:
                 reason_word = "لغو" if new_status == OrderStatus.CANCELLED else "انقضای"
                 cls.release_order_stock(
                     locked,
@@ -192,7 +200,16 @@ class OrderService:
             ValidationError: On empty cart, insufficient stock, or min amount.
         """
         with transaction.atomic():
-            # ── Step 1: Lock cart ─────────────────────────────────
+            # ── Step 1: Idempotency check (must run BEFORE cart_not_open) ──
+            if checkout_token:
+                existing_order = Order.objects.filter(
+                    checkout_token=checkout_token,
+                    user=user,
+                ).first()
+                if existing_order:
+                    return existing_order
+
+            # ── Step 2: Lock cart ─────────────────────────────────
             locked_cart = type(cart).objects.select_for_update().get(pk=cart.pk)
 
             if locked_cart.status != CartStatus.OPEN:
@@ -200,11 +217,6 @@ class OrderService:
                     "این سبد خرید قبلاً ثبت سفارش شده یا رها شده است.",
                     code="cart_not_open",
                 )
-
-            # ── Step 2: Idempotency check ────────────────────────
-            existing_order = Order.objects.filter(checkout_token=checkout_token).first()
-            if existing_order:
-                return existing_order
 
             # ── Step 3: Load cart items and lock variants ─────────
             cart_items = list(
@@ -236,6 +248,18 @@ class OrderService:
 
             for item in cart_items:
                 variant = locked_variants[item.variant_id]
+
+                # Active / published check
+                if (
+                    not variant.is_active
+                    or not variant.product.is_active
+                    or not variant.product.is_published
+                ):
+                    raise ValidationError(
+                        f"کالای «{variant.product.title} — {variant.name}» "
+                        "در حال حاضر قابل سفارش نیست.",
+                        code="inactive_product",
+                    )
 
                 # Stock check
                 if variant.stock < item.quantity:

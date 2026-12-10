@@ -6,7 +6,9 @@ Handles automatic merging of guest cart into user cart on login.
 
 import logging
 
+from django.contrib import messages
 from django.contrib.auth.signals import user_logged_in
+from django.contrib.messages.api import MessageFailure
 from django.dispatch import receiver
 
 from apps.cart.models import Cart, CartStatus
@@ -76,3 +78,8 @@ def merge_guest_cart_on_login(sender, request, user, **kwargs):
         CartService.merge_carts(guest_cart, user_cart)
         request.session.pop("cart_id", None)
         request.session.pop("guest_session_key", None)
+        for msg in getattr(user_cart, "_merge_warnings", []):
+            try:
+                messages.warning(request, msg)
+            except MessageFailure:
+                break

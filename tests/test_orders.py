@@ -174,7 +174,7 @@ def checkout_token():
 class TestOrderNumberGeneration:
     def test_format(self):
         number = _generate_order_number()
-        assert number.startswith("MJ-")
+        assert number.startswith("SH-")
         parts = number.split("-")
         assert len(parts) == 3
         assert len(parts[1]) == 6  # YYMMDD
@@ -205,7 +205,7 @@ class TestOrderModel:
             total=325_000,
         )
         assert order.pk is not None
-        assert order.order_number.startswith("MJ-")
+        assert order.order_number.startswith("SH-")
         assert str(order) == f"سفارش {order.order_number}"
 
     def test_checkout_token_unique(self, user, db):
@@ -1205,3 +1205,176 @@ class TestOrderAdmin:
         badge = order_admin.status_badge(order)
         assert "⚠" in str(badge)
         assert "dc3545" in str(badge)  # red color
+
+
+class TestPhase2OrderIntegrityAndCancellation:
+    def test_create_from_cart_idempotent_on_double_submit_after_cart_ordered(
+        self, cart_with_items, user, address, shipping_method, checkout_token
+    ):
+        first_order = OrderService.create_from_cart(
+            cart=cart_with_items,
+            user=user,
+            address=address,
+            shipping_method=shipping_method,
+            checkout_token=checkout_token,
+        )
+        cart_with_items.refresh_from_db()
+        assert cart_with_items.status == CartStatus.ORDERED
+
+        second_order = OrderService.create_from_cart(
+            cart=cart_with_items,
+            user=user,
+            address=address,
+            shipping_method=shipping_method,
+            checkout_token=checkout_token,
+        )
+        assert second_order.pk == first_order.pk
+        assert Order.objects.filter(checkout_token=checkout_token).count() == 1
+
+    def test_create_from_cart_rejects_unpublished_product(
+        self, cart_with_items, user, address, shipping_method, checkout_token, variant_a
+    ):
+        variant_a.product.is_published = False
+        variant_a.product.save(update_fields=["is_published"])
+
+        with pytest.raises(ValidationError, match="قابل سفارش نیست"):
+            OrderService.create_from_cart(
+                cart=cart_with_items,
+                user=user,
+                address=address,
+                shipping_method=shipping_method,
+                checkout_token=checkout_token,
+            )
+
+    def test_admin_paid_cancel_releases_stock_idempotently_but_processing_does_not(
+        self,
+        cart_with_items,
+        user,
+        address,
+        shipping_method,
+        variant_a,
+        variant_b,
+    ):
+        from django.contrib.admin.sites import site
+        from django.test import RequestFactory
+
+        order_paid = OrderService.create_from_cart(
+            cart=cart_with_items,
+            user=user,
+            address=address,
+            shipping_method=shipping_method,
+            checkout_token=f"tok_{uuid.uuid4().hex}",
+        )
+        OrderService.transition(order_paid, OrderStatus.PAID)
+
+        # Admin save_model releases stock for unshipped PAID -> CANCELLED
+        order_admin = site._registry[Order]
+        rf = RequestFactory()
+        req = rf.post("/")
+        order_paid.status = OrderStatus.CANCELLED
+        order_admin.save_model(req, order_paid, form=None, change=True)
+
+        variant_a.refresh_from_db()
+        variant_b.refresh_from_db()
+        assert variant_a.stock == 10
+        assert variant_b.stock == 5
+        assert (
+            StockMovement.objects.filter(
+                order=order_paid, reason=StockMovementReason.RELEASE
+            ).count()
+            == 2
+        )
+
+        # Calling release_order_stock again is idempotent (no double release)
+        from django.db import transaction
+
+        with transaction.atomic():
+            locked = Order.objects.select_for_update().get(pk=order_paid.pk)
+            assert OrderService.release_order_stock(locked, note="dup") == 0
+        variant_a.refresh_from_db()
+        assert variant_a.stock == 10
+
+        # PROCESSING -> CANCELLED must NOT auto-release stock
+        cart2 = CartService.get_or_create_cart(user=user)
+        CartService.add_item(cart2, variant_a, quantity=2)
+        order_proc = OrderService.create_from_cart(
+            cart=cart2,
+            user=user,
+            address=address,
+            shipping_method=shipping_method,
+            checkout_token=f"tok_{uuid.uuid4().hex}",
+        )
+        OrderService.transition(order_proc, OrderStatus.PAID)
+        OrderService.transition(order_proc, OrderStatus.PROCESSING)
+        variant_a.refresh_from_db()
+        assert variant_a.stock == 8
+
+        order_proc.status = OrderStatus.CANCELLED
+        order_admin.save_model(req, order_proc, form=None, change=True)
+        variant_a.refresh_from_db()
+        assert variant_a.stock == 8
+        assert (
+            StockMovement.objects.filter(
+                order=order_proc, reason=StockMovementReason.RELEASE
+            ).count()
+            == 0
+        )
+
+    def test_customer_cancel_pending_order_and_paid_guard(
+        self,
+        cart_with_items,
+        user,
+        user_factory,
+        address,
+        shipping_method,
+        variant_a,
+        client,
+    ):
+        from django.urls import reverse
+
+        other_user = user_factory(phone_number="09128889900")
+
+        order = OrderService.create_from_cart(
+            cart=cart_with_items,
+            user=user,
+            address=address,
+            shipping_method=shipping_method,
+            checkout_token=f"tok_{uuid.uuid4().hex}",
+        )
+        cancel_url = reverse("orders:cancel", kwargs={"order_number": order.order_number})
+
+        # GET rejected (405)
+        client.force_login(user)
+        assert client.get(cancel_url).status_code == 405
+
+        # Other user blocked (404 IDOR)
+        client.force_login(other_user)
+        assert client.post(cancel_url).status_code == 404
+
+        # Owner cancels PENDING_PAYMENT order
+        client.force_login(user)
+        res = client.post(cancel_url)
+        assert res.status_code == 302
+        order.refresh_from_db()
+        variant_a.refresh_from_db()
+        assert order.status == OrderStatus.CANCELLED
+        assert variant_a.stock == 10
+
+        # Paid order cannot be cancelled by customer (simulates concurrent payment confirmation)
+        cart2 = CartService.get_or_create_cart(user=user)
+        CartService.add_item(cart2, variant_a, quantity=1)
+        order2 = OrderService.create_from_cart(
+            cart=cart2,
+            user=user,
+            address=address,
+            shipping_method=shipping_method,
+            checkout_token=f"tok_{uuid.uuid4().hex}",
+        )
+        OrderService.transition(order2, OrderStatus.PAID)
+        cancel_url2 = reverse("orders:cancel", kwargs={"order_number": order2.order_number})
+        res2 = client.post(cancel_url2)
+        assert res2.status_code == 302
+        order2.refresh_from_db()
+        variant_a.refresh_from_db()
+        assert order2.status == OrderStatus.PAID
+        assert variant_a.stock == 9

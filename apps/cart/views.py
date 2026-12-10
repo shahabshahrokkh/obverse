@@ -13,7 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 
 from apps.cart.services import CartService
-from apps.products.models import LookHotspot, ProductVariant
+from apps.products.models import ProductVariant
 from apps.shipping.services import ShippingService
 
 
@@ -31,71 +31,38 @@ def _parse_payload(request) -> dict:
 
 
 def serialize_cart_summary(cart, user=None, summary=None) -> dict:
-    """Serialize CartSummary plus Look/Product crop metadata and shipping preview."""
+    """Serialize CartSummary using single-source image/crop metadata and shipping preview."""
     if summary is None:
         summary = CartService.get_cart_summary(cart, user=user)
 
-    variant_ids = [item.variant_id for item in summary.items]
-    variants_map = {
-        v.id: v
-        for v in ProductVariant.objects.filter(id__in=variant_ids)
-        .select_related("product__brand_collab", "product__season")
-        .prefetch_related("product__images")
-    }
-    product_ids = [v.product_id for v in variants_map.values()]
-    hotspots_map = {}
-    for hs in (
-        LookHotspot.objects.filter(product_id__in=product_ids, look__is_active=True)
-        .select_related("look")
-        .order_by("look__display_order", "id")
-    ):
-        hotspots_map.setdefault(hs.product_id, hs)
-
-    items_data = []
-    for item in summary.items:
-        variant = variants_map.get(item.variant_id)
-        product = variant.product if variant else None
-        hotspot = hotspots_map.get(product.id) if product else None
-
-        image_url = ""
-        if hotspot:
-            image_url = hotspot.look.resolved_image_url
-        elif product:
-            main_img = product.images.first()
-            if main_img and main_img.image:
-                image_url = main_img.image.url
-
-        collab_name = ""
-        if product and product.brand_collab:
-            collab_name = product.brand_collab.name_en or product.brand_collab.name
-
-        items_data.append(
-            {
-                "item_id": item.item_id,
-                "variant_id": item.variant_id,
-                "product_id": product.id if product else None,
-                "product_slug": product.slug if product else "",
-                "product_title": item.product_title,
-                "variant_name": item.variant_name,
-                "color_name": variant.color_name if variant else "",
-                "size": variant.size if variant else "",
-                "collab": collab_name,
-                "sku": item.sku,
-                "quantity": item.quantity,
-                "unit_price": item.unit_price,
-                "line_total": item.line_total,
-                "retail_unit_price": item.retail_unit_price,
-                "in_stock": item.in_stock,
-                "available_stock": item.available_stock,
-                "image_url": image_url,
-                "crop": {
-                    "x": hotspot.x if hotspot else 0.5,
-                    "y": hotspot.y if hotspot else 0.5,
-                    "z": hotspot.crop_zoom if hotspot else 1.0,
-                    "is_look": hotspot is not None,
-                },
-            }
-        )
+    items_data = [
+        {
+            "item_id": item.item_id,
+            "variant_id": item.variant_id,
+            "product_id": None,
+            "product_slug": item.product_slug,
+            "product_title": item.product_title,
+            "variant_name": item.variant_name,
+            "color_name": item.color_name,
+            "size": item.size,
+            "collab": item.collab,
+            "sku": item.sku,
+            "quantity": item.quantity,
+            "unit_price": item.unit_price,
+            "line_total": item.line_total,
+            "retail_unit_price": item.retail_unit_price,
+            "in_stock": item.in_stock,
+            "available_stock": item.available_stock,
+            "image_url": item.image_url,
+            "crop": {
+                "x": item.crop_x,
+                "y": item.crop_y,
+                "z": item.crop_zoom,
+                "is_look": item.is_look_crop,
+            },
+        }
+        for item in summary.items
+    ]
 
     # Calculate shipping preview using the same ShippingService rule as CheckoutView
     shipping_est = ShippingService.estimate_default_shipping(

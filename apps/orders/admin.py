@@ -187,14 +187,15 @@ class OrderAdmin(admin.ModelAdmin):
         return readonly
 
     def save_model(self, request, obj, form, change):
-        """Release reserved stock atomically on admin cancel/expire."""
+        """Release stock atomically on admin cancel/expire for PENDING or unshipped PAID."""
         with transaction.atomic():
             if change and obj.pk:
                 locked = Order.objects.select_for_update().get(pk=obj.pk)
-                if locked.status == OrderStatus.PENDING_PAYMENT and obj.status in (
-                    OrderStatus.CANCELLED,
-                    OrderStatus.EXPIRED,
-                ):
+                should_release = (
+                    locked.status == OrderStatus.PENDING_PAYMENT
+                    and obj.status in (OrderStatus.CANCELLED, OrderStatus.EXPIRED)
+                ) or (locked.status == OrderStatus.PAID and obj.status == OrderStatus.CANCELLED)
+                if should_release:
                     reason_word = "لغو" if obj.status == OrderStatus.CANCELLED else "انقضای"
                     OrderService.release_order_stock(
                         locked,
