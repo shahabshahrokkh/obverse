@@ -54,6 +54,31 @@
 
 ---
 
-## یادآوری مهم درباره تصاویر
+## گام ۵: زمان‌بندی نگهداری خودکار (Cron رایگان)
 
-در پلن رایگان Render دیسک محلی دائمی نیست؛ بنابراین برای محصولات جدید داخل پنل ادمین، از فیلد **`لینک تصویر خارجی` (`image_url`)** روی `Look` استفاده کنید (یا بعداً Object Storage مثل Cloudflare R2 / S3 / Arvan اضافه کنید).
+برای اجرای خودکار `expire_unpaid_orders` (آزادسازی رزرو سفارش‌های منقضی) و `reverify_unknown_payments` بدون نیاز به پلن پولی Render Cron:
+
+1. مقدار `CRON_SECRET` در `render.yaml` به‌صورت خودکار ساخته می‌شود (`generateValue: true`) یا می‌توانید در بخش Environment Variables سرویس Render مقدار دلخواه تنظیم کنید.
+2. در **cron-job.org** (یا GitHub Actions) یک job هر **۵ تا ۱۰ دقیقه** تنظیم کنید:
+   ```bash
+   curl -fsS -X POST "https://<your-render-subdomain>.onrender.com/internal/cron/maintenance/" \
+     -H "X-Cron-Secret: $CRON_SECRET"
+   ```
+   *(این endpoint فقط `POST` می‌پذیرد، مقدار secret را با `hmac.compare_digest` مقایسه می‌کند و هرگز secret را لاگ نمی‌کند. فراخوانی آن هم‌زمان به بیدار نگه داشتن سرویس Render هم کمک می‌کند.)*
+
+---
+
+## یادآوری مهم درباره تصاویر و فایل‌های آپلودی
+
+- در نبود تنظیمات S3، فایل‌های آپلودی روی دیسک محلی کانتینر (`media/` و `media_private/`) ذخیره می‌شوند که در پلن رایگان Render پس از دیپلوی یا ری‌استارت جدید پاک می‌شوند.
+- بنابراین یا از فیلد **`لینک تصویر خارجی` (`image_url`)** روی `Look` استفاده کنید، **یا** یک Object Storage سازگار با S3 (مثل **Cloudflare R2** یا **ArvanCloud S3**) را با تنظیم `AWS_STORAGE_BUCKET_NAME`، `AWS_ACCESS_KEY_ID`، `AWS_SECRET_ACCESS_KEY` (و `AWS_S3_ENDPOINT_URL` / `AWS_S3_REGION_NAME` / `AWS_S3_CUSTOM_DOMAIN`) فعال کنید. مدارک همکاری عمده (`media_private`) در حالت S3 همیشه به‌صورت خصوصی ذخیره و فقط با لینک موقت امضاشده (`Presigned URL`) ارائه می‌شوند.
+
+---
+
+## نکته دیپلوی دستی از طریق Render CLI
+
+اگر پس از پوش روی `main` دیپلوی خودکار با webhook شروع نشد، می‌توانید مستقیماً با Render CLI دیپلوی را استارت بزنید:
+
+```bash
+render deploys create <SERVICE_ID> --commit <COMMIT_SHA> --wait --confirm
+```

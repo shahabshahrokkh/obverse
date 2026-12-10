@@ -26,11 +26,24 @@ npm install
 npm run build:css
 cp .env.example .env
 python manage.py migrate
-python manage.py load_iran_cities
+python manage.py bootstrap_store
 python manage.py runserver
 ```
 
-برای مشاهده نقشه راه کامل توسعه، فایل [PLAN.md](./PLAN.md) را ببینید.
+> برای مقداردهی خودکار ۵ لوک اولیه در اولین اجرا می‌توانید پیش از `bootstrap_store` مقدار `AUTO_SEED_LOOKBOOK=True` را تنظیم کنید (یا `python manage.py seed_obverse_looks` را بزنید).
+
+### چک‌لیست تست و کیفیت
+
+```bash
+ruff check .
+ruff format --check .
+python manage.py check
+python manage.py makemigrations --check --dry-run
+npm run build:css
+pytest
+```
+
+برای مشاهده نقشه راه کامل توسعه، فایل [PLAN.md](./PLAN.md) و برای راهنمای دیپلوی رایگان فایل [docs/DEPLOY_FREE.md](./docs/DEPLOY_FREE.md) را ببینید.
 
 ---
 

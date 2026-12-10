@@ -1,5 +1,8 @@
 # Mojanebi Storefront UI/UX Comprehensive Audit & Review
 
+> [!NOTE]
+> **آرشیو تاریخی (پیش از بازطراحی OBVERSE):** این گزارش مربوط به ممیزی رابط کاربری نسخه قبلی فروشگاه (`Mojanebi` — لوازم جانبی موبایل) است. در نسخه فعلی (`SHABSHAH / OBVERSE`) صفحه اصلی و زیرصفحه‌ها مطابق [`PLAN.md`](../PLAN.md) کاملاً به رابط کاربری Lookbook تمام‌صفحه و طراحی مینیمال استودیویی بازطراحی شده‌اند.
+
 **Audit Date:** November 2026  
 **Platform:** Mojanebi (موجانبی) — B2B & B2C Mobile Accessories E-Commerce  
 **Tech Stack:** Django 5.x, PostgreSQL, Tailwind CSS, Alpine.js (CSP Build), Self-hosted Vazirmatn Font  

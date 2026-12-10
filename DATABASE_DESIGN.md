@@ -1,8 +1,8 @@
-# طراحی جامع پایگاه داده موجانبی (DATABASE_DESIGN.md)
+# طراحی جامع پایگاه داده SHABSHAH / OBVERSE (DATABASE_DESIGN.md)
 
-نسخه: ۱.۲ (به‌روزرسانی با جزئیات تنوع کالا، اسنپ‌شات‌ها و ماتریس جامع کلیدهای خارجی)  
-تاریخ: ۱۴۰۵/۰۸/۱۶  
-موتور دیتابیس: PostgreSQL 18+ (Encoding: UTF-8, Collation: en_US.utf8)
+نسخه: ۲.۰ (به‌روزرسانی برای دامنه پوشاک، Lookbook و تغییرات استقرار `71d8341`)  
+تاریخ: ۱۴۰۵/۰۹/۲۰  
+موتور دیتابیس: PostgreSQL 15–18 (Encoding: UTF-8, Collation: en_US.utf8)
 
 ---
 
@@ -47,13 +47,17 @@ erDiagram
     Province ||--o{ Address : "references"
     City ||--o{ Address : "references"
 
-    PhoneBrand ||--o{ PhoneModel : "produces"
+    BrandCollab ||--o{ Product : "collaborates"
+    Season ||--o{ Product : "collections"
+    BrandCollab ||--o{ Look : "features"
+    Season ||--o{ Look : "tags"
+    Look ||--o{ LookHotspot : "has_hotspots"
+    Product ||--o{ LookHotspot : "tagged_in"
     Category ||--o{ Category : "parent/child"
 
     Product ||--o{ ProductVariant : "has_variants"
     Product ||--o{ ProductImage : "has_images"
-    Product ||--o{ ProductCompatibility : "compatible_with"
-    PhoneModel ||--o{ ProductCompatibility : "fits"
+    ProductVariant ||--o{ ProductImage : "variant_images"
     Category ||--o{ Product : "classifies"
 
     ProductVariant ||--o{ GroupPrice : "priced_for_group"
@@ -63,7 +67,6 @@ erDiagram
     Cart ||--o{ CartItem : "contains"
     ProductVariant ||--o{ CartItem : "selected_variant"
 
-    ShippingMethod ||--o{ Order : "ships_via"
     Order ||--o{ OrderLine : "contains"
     ProductVariant ||--o{ OrderLine : "ordered_variant"
     Order ||--o{ StockMovement : "causes"
@@ -142,7 +145,7 @@ erDiagram
 
 ---
 
-### ۳-۳. کاتالوگ محصولات و سازگاری (`apps.products`)
+### ۳-۳. کاتالوگ پوشاک و Lookbook (`apps.products`)
 
 #### ۱. مدل `Category` (دسته‌بندی درختی)
 | فیلد | نوع | توضیحات |
@@ -153,78 +156,102 @@ erDiagram
 | `is_active` | `BooleanField(default=True)` | نمایش در سایت |
 | `display_order` | `PositiveIntegerField(default=0)` | ترتیب نمایش |
 
-#### ۲. مدل `PhoneBrand` (برند گوشی)
+#### ۲. مدل `BrandCollab` (برند / همکاری طراحی)
 | فیلد | نوع | توضیحات |
 |---|---|---|
-| `name` | `CharField(max_length=100)` | نام فارسی (سامسونگ، اپل، شیائومی) |
-| `name_en` | `CharField(max_length=100)` | نام انگلیسی |
+| `name` | `CharField(max_length=120)` | نام فارسی همکاری / برند |
+| `name_en` | `CharField(max_length=120)` | نام انگلیسی (مثل `Asker × KODA`) |
+| `wordmark` | `CharField(max_length=150, blank=True, default='')` | متن پس‌زمینه Lookbook (در صورت خالی بودن `name_en.upper()`) |
+| `slug` | `SlugField(max_length=140, unique=True, allow_unicode=True)` | اسلاگ |
+| `is_active` | `BooleanField(default=True)` | وضعیت فعال |
+| `display_order` | `PositiveIntegerField(default=0)` | اولویت نمایش |
+
+#### ۳. مدل `Season` (فصل / کالکشن)
+| فیلد | نوع | توضیحات |
+|---|---|---|
+| `name` | `CharField(max_length=100)` | نام فصل / کالکشن |
+| `code` | `CharField(max_length=30, unique=True)` | کد فصل (`AW26`, `SS27`) |
 | `slug` | `SlugField(max_length=120, unique=True, allow_unicode=True)` | اسلاگ |
 | `is_active` | `BooleanField(default=True)` | وضعیت فعال |
 | `display_order` | `PositiveIntegerField(default=0)` | اولویت نمایش |
 
-#### ۳. مدل `PhoneModel` (مدل گوشی)
-| فیلد | نوع | توضیحات |
-|---|---|---|
-| `brand` | `ForeignKey(PhoneBrand, on_delete=PROTECT, related_name='models')` | برند سازنده |
-| `name` | `CharField(max_length=150)` | نام فارسی مدل |
-| `name_en` | `CharField(max_length=150)` | نام انگلیسی |
-| `slug` | `SlugField(max_length=170, unique=True, allow_unicode=True)` | اسلاگ |
-| `is_active` | `BooleanField(default=True)` | وضعیت فعال |
-- **قیود DB:** `UniqueConstraint(fields=['brand', 'name_en'], name='unique_brand_phone_model')`
-
-#### ۴. مدل `Product` (کالای پایه / کاتالوگ)
+#### ۴. مدل `Product` (کالای پایه پوشاک / کاتالوگ)
 | فیلد | نوع | توضیحات و قیود |
 |---|---|---|
 | `category` | `ForeignKey(Category, on_delete=PROTECT, related_name='products')` | دسته‌بندی اصلی |
-| `title` | `CharField(max_length=255)` | عنوان کالا (مثلاً: قاب سیلیکونی محافظ لنزدار) |
-| `slug` | `SlugField(max_length=280, unique=True, allow_unicode=True)` | اسلاگ یکتا |
+| `brand_collab` | `ForeignKey(BrandCollab, on_delete=PROTECT, null=True, blank=True, related_name='products')` | برند یا همکاری مرتبط |
+| `season` | `ForeignKey(Season, on_delete=PROTECT, null=True, blank=True, related_name='products')` | فصل / کالکشن |
+| `code` | `CharField(max_length=40, blank=True, default='', db_index=True)` | کد مدل (مثلاً `AK 07`) |
+| `title` | `CharField(max_length=255)` | عنوان کالا |
+| `slug` | `SlugField(max_length=280, unique=True, allow_unicode=True)` | اسلاگ یکتا (با پشتیبانی مسیر یونیکد فارسی در URL) |
 | `base_retail_price` | `PositiveBigIntegerField()` | قیمت پایه خرده‌فروشی (تومان) |
-| `description` | `TextField(blank=True)` | معرفی و نقد و بررسی محصول |
-| `specs` | `JSONField(default=dict, blank=True)` | مشخصات فنی عمومی |
+| `description` | `TextField(blank=True)` | توضیحات محصول |
+| `composition` | `TextField(blank=True, default='')` | جنس و ترکیب پارچه |
+| `fit_care` | `TextField(blank=True, default='')` | قواره و راهنمای شست‌وشو |
+| `size_guide` | `TextField(blank=True, default='')` | راهنمای سایز |
+| `specs` | `JSONField(default=dict, blank=True)` | مشخصات تکمیلی |
 | `is_active` | `BooleanField(default=True)` | فعال بودن در کاتالوگ |
-| `is_published` | `BooleanField(default=True)` | نمایش عمومی در فروشگاه |
-| `search_text` | `TextField(blank=True, default='')` | متن نرمال‌شده جستجوی فارسی (عنوان + برندها + مدل‌ها + کدهای SKU) |
+| `is_published` | `BooleanField(default=True)` | انتشار عمومی در فروشگاه و سبد خرید |
+| `search_text` | `TextField(blank=True, default='', editable=False)` | متن نرمال‌شده جستجوی فارسی (`Product.build_search_text`) |
 - **قیود DB:**
   - `CheckConstraint(condition=Q(base_retail_price__gte=0), name='product_positive_base_price')`
 - **ایندکس‌ها:**
   - `GinIndex(fields=['search_text'], opclasses=['gin_trgm_ops'], name='product_search_trgm_idx')`
-  - `['category', 'is_active', 'is_published']`
+  - `['category', 'is_active', 'is_published']`، `['brand_collab', 'season', 'is_active']`
 
-#### ۵. مدل `ProductVariant` (تنوع کالا - رنگ/نوع - D10)
+#### ۵. مدل `ProductVariant` (ماتریس رنگ × سایز - D10)
 > **نکته محوری:** برای محصولات بدون تنوع، دقیقاً یک تنوع با `is_default=True` و `name='پیش‌فرض'` ساخته می‌شود.
 | فیلد | نوع | توضیحات و قیود |
 |---|---|---|
 | `product` | `ForeignKey(Product, on_delete=CASCADE, related_name='variants')` | محصول والد |
-| `name` | `CharField(max_length=100)` | عنوان تنوع (مثلاً: مشکی، بنفش، شفاف، پیش‌فرض) |
+| `name` | `CharField(max_length=100, blank=True)` | نام ترکیبی تنوع (`رنگ / سایز` یا پیش‌فرض) |
+| `color_name` | `CharField(max_length=60, blank=True, default='', db_index=True)` | نام رنگ (مثلاً: مشکی، ذغالی، استخوانی) |
+| `color_code` | `CharField(max_length=20, blank=True, default='')` | کد هگز رنگ (`#1d1d1d`) |
+| `size` | `CharField(max_length=20, blank=True, default='', db_index=True)` | سایز (`S`, `M`, `L`, `XL`, `۴۲`, ...) |
 | `sku` | `CharField(max_length=64, unique=True, db_index=True)` | شناسه انبارداری یکتا (SKU) |
-| `price_override` | `PositiveBigIntegerField(null=True, blank=True)` | قیمت ویژه این تنوع (اگر خالی باشد از `base_retail_price` استفاده می‌شود) |
-| `stock` | `PositiveIntegerField(default=0)` | موجودی انبار مستقل این تنوع |
-| `color_code` | `CharField(max_length=20, blank=True)` | کد هگز رنگ یا نام رنگ |
+| `price_override` | `PositiveBigIntegerField(null=True, blank=True)` | قیمت ویژه این تنوع (در صورت خالی بودن از `base_retail_price` استفاده می‌شود) |
+| `stock` | `PositiveIntegerField(default=0)` | موجودی انبار مستقل این ترکیب رنگ و سایز |
 | `is_default` | `BooleanField(default=False)` | تنوع پیش‌فرض برای نمایش اولیه |
 | `is_active` | `BooleanField(default=True)` | فعال بودن تنوع |
 - **قیود DB:**
   - `CheckConstraint(condition=Q(stock__gte=0), name='variant_non_negative_stock')`
   - `CheckConstraint(condition=Q(price_override__isnull=True) | Q(price_override__gte=0), name='variant_positive_override_price')`
-- **ایندکس‌ها:** `['product', 'is_active', 'is_default']`
+  - `UniqueConstraint(fields=['product', 'color_name', 'size'], condition=~Q(color_name='', size=''), name='unique_product_color_size')`
+- **ایندکس‌ها:** `['product', 'is_active', 'is_default']`، `['product', 'color_name', 'size']`
 
-#### ۶. مدل `ProductImage` (تصاویر کالا)
+#### ۶. مدل `ProductImage` (تصاویر کالا و گالری رنگ)
 | فیلد | نوع | توضیحات |
 |---|---|---|
 | `product` | `ForeignKey(Product, on_delete=CASCADE, related_name='images')` | کالای مربوطه |
-| `variant` | `ForeignKey(ProductVariant, on_delete=SET_NULL, null=True, blank=True, related_name='images')` | اتصال اختیاری تصویر به رنگ/تنوع خاص |
-| `image` | `ImageField(upload_to='products/%Y/%m/')` | تصویر (بررسی نوع با Pillow) |
+| `variant` | `ForeignKey(ProductVariant, on_delete=SET_NULL, null=True, blank=True, related_name='images')` | اتصال اختیاری تصویر به تنوع خاص |
+| `color_name` | `CharField(max_length=60, blank=True, default='')` | نام رنگ مرتبط برای تغییر تصویر هنگام انتخاب رنگ |
+| `image` | `ImageField(upload_to='products/%Y/%m/')` | تصویر |
 | `alt_text` | `CharField(max_length=200, blank=True)` | متن جایگزین تصویر |
 | `is_main` | `BooleanField(default=False)` | تصویر اصلی |
 | `display_order` | `PositiveIntegerField(default=0)` | ترتیب چینش |
 
-#### ۷. مدل `ProductCompatibility` (سازگاری با مدل‌های گوشی)
-| فیلد | نوع | توضیحات |
+#### ۷. مدل `Look` (اسلاید تمام‌صفحه Lookbook)
+| فیلد | نوع | توضیحات و قیود |
 |---|---|---|
-| `product` | `ForeignKey(Product, on_delete=CASCADE, related_name='compatibilities')` | محصول |
-| `phone_model` | `ForeignKey(PhoneModel, on_delete=PROTECT, related_name='compatible_products')` | مدل گوشی سازگار |
-| `notes` | `CharField(max_length=200, blank=True)` | توضیحات سازگاری |
-- **قیود DB:**
-  - `UniqueConstraint(fields=['product', 'phone_model'], name='unique_product_phone_compatibility')`
+| `collab` | `ForeignKey(BrandCollab, on_delete=PROTECT, related_name='looks')` | همکاری / برند لوک |
+| `season` | `ForeignKey(Season, on_delete=PROTECT, null=True, blank=True, related_name='looks')` | فصل / کالکشن |
+| `title` | `CharField(max_length=150)` | عنوان اسلاید لوک |
+| `slug` | `SlugField(max_length=160, unique=True, allow_unicode=True)` | اسلاگ یکتا |
+| `image` | `ImageField(upload_to='looks/%Y/%m/', blank=True, null=True)` | تصویر شفاف آپلودی |
+| `image_url` | `URLField(max_length=600, blank=True, default='')` | لینک تصویر شفاف خارجی |
+| `box_x0`, `box_y0`, `box_x1`, `box_y1` | `FloatField()` | مختصات نرمال‌شده کادر سوژه (`0..1`) با قیود `look_valid_box_x` و `look_valid_box_y` |
+| `display_order` | `PositiveIntegerField(default=1, db_index=True)` | ترتیب نمایش در اسلایدر |
+| `is_active` | `BooleanField(default=True)` | فعال بودن اسلاید |
+
+#### ۸. مدل `LookHotspot` (نقاط خریدنی روی تصویر Lookbook)
+| فیلد | نوع | توضیحات و قیود |
+|---|---|---|
+| `look` | `ForeignKey(Look, on_delete=CASCADE, related_name='hotspots')` | لوک والد |
+| `product` | `ForeignKey(Product, on_delete=PROTECT, related_name='look_hotspots')` | محصول متصل به هات‌اسپات |
+| `x`, `y` | `FloatField()` | مختصات نسبی روی تصویر (`0..1`) با قید `hotspot_valid_coordinates` |
+| `preferred_side` | `CharField(max_length=10, choices=['left', 'right'], default='left')` | جهت پیش‌فرض باز شدن تگ |
+| `crop_zoom` | `FloatField(default=2.6)` | ضریب زوم کراپ در Quick-View و سبد خرید (`crop_zoom >= 1.0`) |
+| `display_order` | `PositiveIntegerField(default=0)` | ترتیب نمایش |
 
 ---
 
@@ -282,6 +309,8 @@ erDiagram
 | `status` | `CharField(max_length=20, choices=['open', 'ordered', 'abandoned'], default='open')` | وضعیت چرخه سبد |
 - **قیود DB:**
   - `CheckConstraint(condition=Q(user__isnull=False) | Q(session_key__isnull=False), name='cart_owner_present')`
+  - `UniqueConstraint(fields=['user'], condition=Q(status='open'), name='unique_open_cart_per_user')`
+  - `UniqueConstraint(fields=['session_key'], condition=Q(status='open'), name='unique_open_cart_per_session')`
 
 #### ۲. مدل `CartItem` (سطرهای سبد)
 > **نکته محوری:** اتصال مستقیم به `ProductVariant`؛ قیمت در سبد ذخیره نمی‌شود و داینامیک محاسبه می‌گردد.
@@ -320,7 +349,7 @@ erDiagram
 | `name` | `CharField(max_length=100)` | عنوان نمایشی |
 | `cost` | `PositiveBigIntegerField(default=0)` | هزینه ارسال به تومان |
 | `delivery_min_days` | `PositiveSmallIntegerField(default=1)` | حداقل روز تحویل |
-| `delivery_max_days` | `PositiveSmallIntegerField(default=3)` | حداکثر روز تحویل |
+| `delivery_max_days` | `PositiveSmallIntegerField(default=5)` | حداکثر روز تحویل |
 | `free_over_amount` | `PositiveBigIntegerField(null=True, blank=True)` | حداقل مبلغ خرید سبد برای ارسال رایگان (D7) |
 | `is_active` | `BooleanField(default=True)` | فعال بودن |
 | `display_order` | `PositiveIntegerField(default=0)` | ترتیب نمایش |
@@ -332,8 +361,8 @@ erDiagram
 #### ۱. مدل `Order` (سفارش قطعی)
 | فیلد | نوع | توضیحات و منطق |
 |---|---|---|
-| `order_number` | `CharField(max_length=32, unique=True, editable=False)` | شماره یکتا، رندوم و غیرقابل حدس (مانند: `MOJ-8A4F92C1`) |
-| `checkout_token` | `CharField(max_length=64, unique=True)` | توکن یکبارمصرف تسویه (Idempotency) |
+| `order_number` | `CharField(max_length=25, unique=True, editable=False)` | شماره یکتا، رندوم و غیرقابل حدس (الگوی جدید: `SH-YYMMDD-XXXXXX`؛ سفارش‌های قبلی `MJ-` معتبر باقی می‌مانند) |
+| `checkout_token` | `CharField(max_length=64, unique=True, editable=False)` | توکن یکبارمصرف تسویه (Idempotency پیش از بررسی وضعیت سبد) |
 | `user` | `ForeignKey('accounts.User', on_delete=PROTECT, related_name='orders')` | خریدار |
 | `status` | `CharField(max_length=30, choices=OrderStatus.choices, default='pending_payment')` | وضعیت چرخه سفارش (State Machine) |
 | `recipient_name` | `CharField(max_length=150)` | اسنپ‌شات نام تحویل‌گیرنده |
@@ -342,46 +371,47 @@ erDiagram
 | `city_name` | `CharField(max_length=100)` | اسنپ‌شات شهر |
 | `address_line` | `TextField()` | اسنپ‌شات نشانی پستی |
 | `postal_code` | `CharField(max_length=10)` | اسنپ‌شات کد پستی |
-| `shipping_method` | `ForeignKey('shipping.ShippingMethod', on_delete=PROTECT)` | روش ارسال |
-| `shipping_method_name` | `CharField(max_length=100)` | اسنپ‌شات روش ارسال |
+| `shipping_method_code` | `CharField(max_length=50, blank=True)` | اسنپ‌شات کد روش ارسال |
+| `shipping_method_name` | `CharField(max_length=150, blank=True)` | اسنپ‌شات نام روش ارسال |
 | `shipping_cost` | `PositiveBigIntegerField(default=0)` | هزینه ارسال ثبت‌شده به تومان |
 | `subtotal` | `PositiveBigIntegerField()` | جمع کل مبالغ اقلام (تومان) |
 | `total` | `PositiveBigIntegerField()` | مبلغ نهایی پرداختی (`subtotal + shipping_cost`) |
-| `reserved_until` | `DateTimeField()` | مهلت ۳۰ دقیقه‌ای رزرو موجودی |
-| `customer_note` | `TextField(blank=True)` | یادداشت کاربر |
-| `admin_note` | `TextField(blank=True)` | یادداشت ادمین |
+| `reserved_until` | `DateTimeField(null=True, blank=True)` | مهلت ۳۰ دقیقه‌ای رزرو موجودی |
+| `admin_notes` | `TextField(blank=True)` | یادداشت مدیریت |
 - **وضعیت‌های مجاز (`OrderStatus`):**
   - `pending_payment`, `paid`, `processing`, `shipped`, `delivered`, `cancelled`, `expired`, `payment_review_required`
-- **قیود DB:**
-  - `CheckConstraint(condition=Q(total__gte=0), name='order_positive_total')`
 - **ایندکس‌ها:**
   - `['user', 'status']`
-  - `['status', 'reserved_until']`
+  - `['status', 'reserved_until']` (`order_status_reserved_idx`)
 
 #### ۲. مدل `OrderLine` (اقلام قطعی سفارش)
-> **نکته محوری:** اتصال به `ProductVariant` به همراه Snapshot کامل از عنوان محصول والد، نام تنوع (رنگ/نوع)، و SKU.
+> **نکته محوری:** اتصال به `ProductVariant` به همراه Snapshot کامل از عنوان محصول والد، نام تنوع، رنگ، سایز و SKU.
 | فیلد | نوع | توضیحات |
 |---|---|---|
 | `order` | `ForeignKey(Order, on_delete=CASCADE, related_name='lines')` | سفارش والد |
 | `variant` | `ForeignKey('products.ProductVariant', on_delete=PROTECT, related_name='order_lines')` | تنوع کالای خریداری‌شده |
 | `product_title_snapshot` | `CharField(max_length=255)` | **اسنپ‌شات عنوان محصول والد** در لحظه خرید |
-| `variant_name_snapshot` | `CharField(max_length=100)` | **اسنپ‌شات نام تنوع (رنگ/نوع)** در لحظه خرید |
+| `variant_name_snapshot` | `CharField(max_length=100)` | **اسنپ‌شات نام تنوع** در لحظه خرید |
 | `sku_snapshot` | `CharField(max_length=64)` | **اسنپ‌شات کد SKU** در لحظه خرید |
+| `color_snapshot` | `CharField(max_length=20, blank=True)` | اسنپ‌شات کد رنگ |
+| `color_name_snapshot` | `CharField(max_length=60, blank=True, default='')` | اسنپ‌شات نام رنگ |
+| `size_snapshot` | `CharField(max_length=20, blank=True, default='')` | اسنپ‌شات سایز |
 | `unit_price` | `PositiveBigIntegerField()` | قیمت واحد قطعی در لحظه ثبت سفارش |
 | `price_source` | `CharField(max_length=20, choices=['retail', 'group_tier', 'sale', 'customer'])` | منبع قیمت‌گذاری تعیین‌شده |
 | `quantity` | `PositiveIntegerField()` | تعداد |
 | `line_total` | `PositiveBigIntegerField()` | مبلغ کل سطر (`unit_price * quantity`) |
 - **قیود DB:**
   - `CheckConstraint(condition=Q(quantity__gte=1), name='orderline_qty_gte_1')`
+  - `CheckConstraint(condition=Q(unit_price__gte=0), name='orderline_price_non_negative')`
 
 #### ۳. مدل `StockMovement` (تاریخچه گردش انبار / Idempotent Stock Ledger)
 > **نکته محوری:** اتصال به `ProductVariant` و قید یکتایی سخت روی `(order, variant, reason)` جهت تضمین کامل Idempotency.
 | فیلد | نوع | توضیحات |
 |---|---|---|
 | `variant` | `ForeignKey('products.ProductVariant', on_delete=PROTECT, related_name='stock_movements')` | تنوع کالای مربوطه |
-| `order` | `ForeignKey(Order, on_delete=PROTECT, null=True, blank=True, related_name='stock_movements')` | سفارش مربوطه |
+| `order` | `ForeignKey(Order, on_delete=SET_NULL, null=True, blank=True, related_name='stock_movements')` | سفارش مرتبط |
 | `delta` | `IntegerField()` | تغییر موجودی (منفی = رزرو، مثبت = آزادسازی/برگشت) |
-| `reason` | `CharField(max_length=40, choices=StockReason.choices)` | دلیل حرکت (`order_reserved`, `order_cancelled`, `order_expired`, `manual_adjustment`) |
+| `reason` | `CharField(max_length=30, choices=StockMovementReason.choices)` | دلیل حرکت (`reserve`, `release`, `admin_adjust`) |
 | `note` | `CharField(max_length=255, blank=True)` | یادداشت دستی انبارگردانی |
 - **قید حیاتی DB جهت تضمین Idempotency:**
   - `UniqueConstraint(fields=['order', 'variant', 'reason'], name='unique_stock_movement_per_order_variant_reason')`
@@ -394,14 +424,15 @@ erDiagram
 | فیلد | نوع | توضیحات و قیود |
 |---|---|---|
 | `order` | `ForeignKey('orders.Order', on_delete=PROTECT, related_name='payments')` | ارتباط ForeignKey (نه OneToOne) برای پشتیبانی از Retry پرداخت |
-| `authority` | `CharField(max_length=64, unique=True, null=True, blank=True, db_index=True)` | شناسه پیگیری یکتای درگاه |
-| `ref_id` | `CharField(max_length=64, blank=True, default='')` | شماره مرجع بانکی موفق |
+| `authority` | `CharField(max_length=100, unique=True, null=True, blank=True, db_index=True)` | شناسه پیگیری یکتای درگاه |
+| `ref_id` | `CharField(max_length=100, blank=True, db_index=True)` | شماره مرجع بانکی موفق |
 | `amount_toman` | `PositiveBigIntegerField()` | مبلغ تراکنش به تومان |
 | `status` | `CharField(max_length=20, choices=PaymentStatus.choices, default='initiated')` | وضعیت تراکنش (`initiated`, `redirected`, `verifying`, `verified`, `failed`, `cancelled`, `unknown`) |
 | `verify_started_at` | `DateTimeField(null=True, blank=True)` | زمان آغاز استعلام تایید |
-| `card_pan` | `CharField(max_length=30, blank=True, default='')` | شماره کارت ماسک‌شده ارسالی شاپرک |
-| `error_code` | `CharField(max_length=20, blank=True, default='')` | کد خطای درگاه |
-| `error_message` | `TextField(blank=True, default='')` | پیام خطای درگاه |
+| `card_pan` | `CharField(max_length=25, blank=True)` | شماره کارت ماسک‌شده ارسالی شاپرک |
+| `card_hash` | `CharField(max_length=100, blank=True)` | هش کارت بانکی |
+| `error_code` | `IntegerField(null=True, blank=True)` | کد خطای درگاه |
+| `error_message` | `TextField(blank=True)` | پیام خطای درگاه |
 | `verified_at` | `DateTimeField(null=True, blank=True)` | زمان تایید موفق |
 | `raw_request` | `JSONField(default=dict, blank=True)` | لاگ درخواست بدون مقادیر محرمانه |
 | `raw_response` | `JSONField(default=dict, blank=True)` | لاگ پاسخ درگاه |
@@ -422,13 +453,16 @@ erDiagram
 | `accounts.WholesaleApplication` | `user` | `accounts.User` | `CASCADE` | درخواست همکاری متعلق به کاربر است و با حذف او حذف می‌شود | بله (`db_index=True` خودکار + قید یکتایی شرطی) |
 | `accounts.WholesaleApplication` | `reviewed_by` | `accounts.User` | `SET_NULL` | با حذف ادمین بررسی‌کننده، سوابق تأیید درخواست دست‌نخورده می‌ماند | بله (`db_index=True` خودکار) |
 | `products.Category` | `parent` | `products.Category` | `CASCADE` | دسته‌های فرعی با حذف دسته والد حذف می‌شوند | بله (`db_index=True` خودکار) |
-| `products.PhoneModel` | `brand` | `products.PhoneBrand` | `PROTECT` | برندی که مدل فعال دارد نباید حذف فیزیکی شود | بله (`db_index=True` خودکار + ایندکس ترکیبی با `name_en`) |
 | `products.Product` | `category` | `products.Category` | `PROTECT` | دسته‌ای که محصول به آن متصل است نباید تصادفاً حذف شود | بله (`db_index=True` خودکار + ایندکس ترکیبی با `is_active`) |
-| `products.ProductVariant` | `product` | `products.Product` | `CASCADE` | تنوع‌ها اجزای ذاتی محصول والدند و با حذف محصول حذف می‌شوند | بله (`db_index=True` خودکار + ایندکس ترکیبی با `is_default`) |
+| `products.Product` | `brand_collab` | `products.BrandCollab` | `PROTECT` | برند/همکاری دارای محصول نباید تصادفاً حذف شود | بله (`db_index=True` خودکار + ایندکس با `season`) |
+| `products.Product` | `season` | `products.Season` | `PROTECT` | فصل/کالکشن دارای محصول نباید حذف شود | بله (`db_index=True` خودکار) |
+| `products.ProductVariant` | `product` | `products.Product` | `CASCADE` | تنوع‌ها اجزای ذاتی محصول والدند و با حذف محصول حذف می‌شوند | بله (`db_index=True` خودکار + ایندکس ترکیبی با `color_name`, `size`) |
 | `products.ProductImage` | `product` | `products.Product` | `CASCADE` | تصاویر متعلق به محصولند و با حذف محصول پاک می‌شوند | بله (`db_index=True` خودکار) |
 | `products.ProductImage` | `variant` | `products.ProductVariant` | `SET_NULL` | با حذف یک تنوع، تصویر مربوطه به عنوان تصویر عمومی محصول باقی می‌ماند | بله (`db_index=True` خودکار) |
-| `products.ProductCompatibility` | `product` | `products.Product` | `CASCADE` | رکوردهای سازگاری متعلق به محصولند و با حذف آن پاک می‌شوند | بله (`db_index=True` خودکار + قید یکتایی ترکیبی) |
-| `products.ProductCompatibility` | `phone_model` | `products.PhoneModel` | `PROTECT` | مدلی که محصول به آن متصل است نباید بدون ابطال سازگاری حذف شود | بله (`db_index=True` خودکار) |
+| `products.Look` | `collab` | `products.BrandCollab` | `PROTECT` | همکاری متصل به اسلاید لوک‌بوک نباید تصادفاً حذف شود | بله (`db_index=True` خودکار) |
+| `products.Look` | `season` | `products.Season` | `PROTECT` | فصل متصل به لوک نباید حذف شود | بله (`db_index=True` خودکار) |
+| `products.LookHotspot` | `look` | `products.Look` | `CASCADE` | نقاط خرید متعلق به اسلاید لوک‌اند و با حذف لوک پاک می‌شوند | بله (`db_index=True` خودکار) |
+| `products.LookHotspot` | `product` | `products.Product` | `PROTECT` | محصول متصل به هات‌اسپات تا زمان حذف هات‌اسپات محافظت می‌شود | بله (`db_index=True` خودکار) |
 | `pricing.GroupPrice` | `variant` | `products.ProductVariant` | `CASCADE` | قیمت‌های پلکانی متعلق به تنوع کالا هستند و با حذف آن حذف می‌شوند | بله (`db_index=True` خودکار + قید یکتایی ترکیبی) |
 | `pricing.CustomerPrice` | `variant` | `products.ProductVariant` | `CASCADE` | قیمت اختصاصی متعلق به تنوع است | بله (`db_index=True` خودکار + ایندکس ترکیبی با `user`) |
 | `pricing.CustomerPrice` | `user` | `accounts.User` | `CASCADE` | قیمت اختصاصی با حذف کاربر متناظر پاک می‌شود | بله (`db_index=True` خودکار) |
@@ -438,9 +472,8 @@ erDiagram
 | `cart.CartItem` | `variant` | `products.ProductVariant` | `PROTECT` | تنوعی که در سبد خرید فعالی قرار دارد نباید بدون خالی شدن سبد حذف شود | بله (`db_index=True` خودکار) |
 | `shipping.City` | `province` | `shipping.Province` | `PROTECT` | استان دارای شهر نباید حذف شود | بله (`db_index=True` خودکار + قید یکتایی ترکیبی) |
 | `orders.Order` | `user` | `accounts.User` | `PROTECT` | **حفظ سوابق مالی و مالیاتی:** کاربری که سفارش دارد هرگز حذف فیزیکی نمی‌شود | بله (`db_index=True` خودکار + ایندکس ترکیبی با `status`) |
-| `orders.Order` | `shipping_method` | `shipping.ShippingMethod` | `PROTECT` | روش ارسالی که سفارش با آن ثبت شده نباید حذف فیزیکی شود | بله (`db_index=True` خودکار) |
 | `orders.OrderLine` | `order` | `orders.Order` | `CASCADE` | اقلام سفارش بخشی از والدند و حذف مدیریت‌شده سفارش کل سطرها را پاک می‌کند | بله (`db_index=True` خودکار) |
 | `orders.OrderLine` | `variant` | `products.ProductVariant` | `PROTECT` | تنوعی که سفارش روی آن ثبت شده به عنوان مدرک انبارداری و فروش قفل می‌شود | بله (`db_index=True` خودکار) |
-| `orders.StockMovement` | `variant` | `products.ProductVariant` | `PROTECT` | سوابق ردگیری انبار هرگز نباید با حذف کالا از بین بروند | بله (`db_index=True` خودکار + قید یکتایی ترکیبی) |
-| `orders.StockMovement` | `order` | `orders.Order` | `PROTECT` | ردیف سند انبار سفارش نباید حذف شود | بله (`db_index=True` خودکار + قید یکتایی با `variant` و `reason`) |
+| `orders.StockMovement` | `variant` | `products.ProductVariant` | `PROTECT` | سوابق ردگیری انبار هرگز نباید با حذف کالا از بین بروند | بله (`db_index=True` خودکار + ایندکس با `reason`) |
+| `orders.StockMovement` | `order` | `orders.Order` | `SET_NULL` | با حفظ ردیف گردش انبار، ارجاع به سفارش نگه‌داری می‌شود | بله (`db_index=True` خودکار + قید یکتایی با `variant` و `reason`) |
 | `payments.Payment` | `order` | `orders.Order` | `PROTECT` | سابقه تراکنش بانکی هرگز با حذف اتفاقی سفارش نباید از بین برود | بله (`db_index=True` خودکار + قید شرطی تراکنش فعال) |

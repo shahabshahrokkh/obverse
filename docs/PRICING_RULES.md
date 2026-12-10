@@ -1,8 +1,8 @@
-# قوانین قیمت‌گذاری موجانبی (Pricing Rules)
+# قوانین قیمت‌گذاری SHABSHAH / OBVERSE (Pricing Rules)
 
-**نسخه:** ۱.۰  
-**تاریخ:** ۱۴۰۵/۰۸/۱۶  
-**مرجع معماری:** `DATABASE_DESIGN.md` بخش ۳-۴ و `MOJANEBI_MASTER_PROMPT.md` بخش ۷-۲
+**نسخه:** ۱.۱  
+**تاریخ به‌روزرسانی:** ۱۴۰۵/۰۹/۲۰  
+**مرجع معماری:** [`DATABASE_DESIGN.md`](../DATABASE_DESIGN.md) و [`PLAN.md`](../PLAN.md)
 
 ---
 
@@ -52,7 +52,7 @@ PricingService.get_unit_price(variant, user, quantity) → PriceResult(unit_pric
 
 ## ۴. مثال عددی
 
-فرض: محصول «قاب سیلیکونی» با تنوع پیش‌فرض، قیمت Retail = **۲۵۰,۰۰۰ تومان**
+فرض: محصول «تی‌شرت کتان سنگین» با تنوع «مشکی / M»، قیمت Retail = **۲۵۰,۰۰۰ تومان**
 
 ### قیمت‌های تعریف‌شده:
 

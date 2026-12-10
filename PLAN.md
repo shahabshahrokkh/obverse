@@ -111,7 +111,17 @@
 
 ---
 
-### فاز ۵: تست جامع، کیفیت و آماده‌سازی استقرار
-- به‌روزرسانی کامل تمام فایل‌های `tests/` متناسب با مدل پوشاک، Lookbook و Cart API.
-- عبور از چک‌لیست: `pytest`, `ruff check .`, `ruff format --check .`, `python manage.py check`, `python manage.py makemigrations --check --dry-run`, `npm run build:css`.
-- تایید ریسپانسیو دسکتاپ/تبلت/موبایل و حالت `?rec`.
+### فاز ۵: تست جامع، کیفیت و آماده‌سازی استقرار (تکمیل‌شده)
+- [x] به‌روزرسانی کامل تمام فایل‌های `tests/` متناسب با مدل پوشاک، Lookbook و Cart API.
+- [x] عبور از چک‌لیست: `pytest`, `ruff check .`, `ruff format --check .`, `python manage.py check`, `python manage.py makemigrations --check --dry-run`, `npm run build:css`.
+- [x] تایید استقرار اولیه و رفع باگ‌های موبایل و CSP (`a1ba86e`).
+
+---
+
+### فاز ۶: برنامه اصلاح نواقص جامع، یکپارچگی تجاری و زیرساخت پروداکشن (تکمیل و مستقرشده روی `main` — `71d8341`)
+- [x] **Lookbook و سایزها (`a44702b`):** سایزهای پویا از سرور، حذف fallback خطرناک در `findVariant`، انتخاب هوشمند واریانت در `addLookBtn` و نسبت تصویر داینامیک در `computeGeometry`.
+- [x] **سبد و سفارش (`f3b082e`):** ترتیب صحیح `checkout_token` idempotency، بررسی `is_published`، هشدار شفاف کاهش تعداد در `merge_carts`، دکمه لغو سفارش `PENDING_PAYMENT` توسط مشتری، آزادسازی امن موجودی در `PENDING_PAYMENT`/`PAID` ارسال‌نشده ادمین، و تغییر پیشوند سفارش به `SH-`.
+- [x] **کاتالوگ (`27e2f55`):** اسلاگ یونیکد فارسی در URL، رفع کوئری N+1 و باگ برچسب «ناموجود»، گالری تصاویر مرتبط با رنگ و شرط نمایش `all_sizes`.
+- [x] **حساب کاربری (`72a25fb`):** نرمال‌سازی ارقام فارسی/لاتین در Rate Limiter، پشتیبانی `?next=` در ثبت آدرس، تغییر رمز کاربر واردشده (`PasswordChangeView`) و نمایش تاریخ شمسی درخواست عمده.
+- [x] **پویایی و یکدست‌سازی ظاهر (`5d32a99`):** سقف ارسال رایگان و فصل پویا در context processor، فونت خودمیزبان `InterTight-Variable.woff2` (`font-display: swap`) و یکدست‌سازی قالب‌های ثانویه.
+- [x] **زیرساخت (`71d8341`):** پشتیبان S3 سازگار با `django-storages` + fallback محلی و لینک موقت امضاشده برای `media_private`، endpoint محافظت‌شده `POST /internal/cron/maintenance/`، تغییر نام دیتابیس در Docker/CI به `shabshah_*` و پاک‌سازی نام `Mojanebi`.
