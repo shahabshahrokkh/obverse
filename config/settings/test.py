@@ -19,5 +19,16 @@ CACHES = {
 # Session backed by DB for test isolation
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 
+# Always use local FileSystemStorage in tests unless explicitly overridden
+USE_S3_STORAGE = False
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
+}
+
 # Disable CSP in tests
 CONTENT_SECURITY_POLICY = None

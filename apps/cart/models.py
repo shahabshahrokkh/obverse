@@ -1,5 +1,5 @@
 """
-Cart models for Mojanebi.
+Cart models for SHABSHAH.
 
 Includes:
 - Cart (open/ordered/abandoned cart owned by user or guest session)

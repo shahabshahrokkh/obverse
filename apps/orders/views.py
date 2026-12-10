@@ -1,5 +1,5 @@
 """
-Order and checkout views for Mojanebi (Section 7-6, Section 12).
+Order and checkout views for SHABSHAH (Section 7-6, Section 12).
 
 - CheckoutView: Multi-step unified checkout (address selection, shipping, review, order creation).
 - OrderListView: List of user's past and active orders.

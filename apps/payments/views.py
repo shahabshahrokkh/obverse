@@ -1,5 +1,5 @@
 """
-Payment views for Mojanebi (Section 8).
+Payment views for SHABSHAH (Section 8).
 
 Handles:
 - PaymentStartView: Initiate ZarinPal payment (LoginRequired).

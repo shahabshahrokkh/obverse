@@ -1,5 +1,5 @@
 """
-Payment domain services for Mojanebi (Section 8).
+Payment domain services for SHABSHAH (Section 8).
 
 Features:
 - PaymentService.start: Initiates payment for a valid pending order.

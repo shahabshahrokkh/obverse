@@ -1,5 +1,5 @@
 """
-Pricing models for Mojanebi.
+Pricing models for SHABSHAH.
 
 All pricing is defined at the ProductVariant level (D3, D10):
 - GroupPrice: Tiered pricing per customer group with min_quantity thresholds

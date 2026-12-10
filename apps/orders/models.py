@@ -1,5 +1,5 @@
 """
-Orders domain models for Mojanebi (Section 7-6).
+Orders domain models for SHABSHAH (Section 7-6).
 
 Includes:
 - OrderStatus: State machine with allowed transitions

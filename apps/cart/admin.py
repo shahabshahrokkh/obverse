@@ -1,5 +1,5 @@
 """
-Cart admin configuration for Mojanebi.
+Cart admin configuration for SHABSHAH.
 
 Provides full admin interface with CartItem inline.
 Uses list_select_related and annotations to prevent N+1 queries.

@@ -1,5 +1,5 @@
 """
-Payment domain models for Mojanebi (Section 8).
+Payment domain models for SHABSHAH (Section 8).
 
 Includes:
 - PaymentStatus: State machine choices for payment lifecycle

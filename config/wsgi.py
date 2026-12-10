@@ -1,5 +1,5 @@
 """
-WSGI config for Mojanebi project.
+WSGI config for SHABSHAH project.
 """
 
 import os

@@ -1,5 +1,5 @@
 """
-Core template tags and filters for Mojanebi.
+Core template tags and filters for SHABSHAH.
 
 - format_price: Thousands separator + 'تومان'
 - shamsi_date / shamsi_datetime: Persian calendar formatting with Asia/Tehran timezone

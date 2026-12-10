@@ -367,6 +367,29 @@ class PrivateDocumentDownloadView(LoginRequiredMixin, View):
         if not app.document:
             raise Http404("مدرکی برای این درخواست یافت نشد.")
 
+        if getattr(settings, "USE_S3_STORAGE", False):
+            storage = app.document.storage
+            if not storage.exists(app.document.name):
+                raise Http404("فایل مدرک در سرور یافت نشد.")
+
+            suffix = Path(app.document.name).suffix.lower()
+            mime_type = get_document_mime_type(app.document.name)
+            filename = f"wholesale_doc_{app.id}{suffix}"
+            if hasattr(storage, "generate_signed_url"):
+                signed_url = storage.generate_signed_url(
+                    app.document.name,
+                    filename=filename,
+                    mime_type=mime_type,
+                )
+            else:
+                signed_url = storage.url(app.document.name)
+
+            response = redirect(signed_url)
+            response["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+            response["Pragma"] = "no-cache"
+            response["X-Content-Type-Options"] = "nosniff"
+            return response
+
         file_path = Path(settings.PRIVATE_MEDIA_ROOT) / app.document.name
         if not file_path.exists():
             raise Http404("فایل مدرک در سرور یافت نشد.")

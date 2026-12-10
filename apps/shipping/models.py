@@ -1,7 +1,7 @@
 """
 Shipping models: Province, City, and ShippingMethod.
 
-Section 7-5 of MOJANEBI_MASTER_PROMPT.md / Decision D7.
+Section 7-5 architecture specification / Decision D7.
 """
 
 from django.core.validators import MinValueValidator

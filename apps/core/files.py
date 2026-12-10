@@ -11,7 +11,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.files.storage import FileSystemStorage
+from django.core.files.storage import FileSystemStorage, Storage
 from django.utils import timezone
 from PIL import Image
 
@@ -28,13 +28,92 @@ JPEG_MAGIC = b"\xff\xd8\xff"
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
-class PrivateFileSystemStorage(FileSystemStorage):
-    """Storage for sensitive files outside public MEDIA_ROOT (D11)."""
+class PrivateFileSystemStorage(Storage):
+    """
+    Storage for sensitive files outside public MEDIA_ROOT (D11).
 
-    def __init__(self, *args, **kwargs):
-        kwargs.setdefault("location", str(settings.PRIVATE_MEDIA_ROOT))
-        kwargs.setdefault("base_url", None)  # No direct public URL
-        super().__init__(*args, **kwargs)
+    Dynamically delegates to S3Storage (private ACL + presigned temporary URLs,
+    no custom_domain) when USE_S3_STORAGE=True, or local FileSystemStorage under
+    PRIVATE_MEDIA_ROOT otherwise. Preserves migration deconstruct() signature.
+    """
+
+    def deconstruct(self):
+        return ("apps.core.files.PrivateFileSystemStorage", [], {})
+
+    def _get_backend(self):
+        if getattr(settings, "USE_S3_STORAGE", False):
+            from storages.backends.s3 import S3Storage
+
+            return S3Storage(
+                bucket_name=settings.AWS_STORAGE_BUCKET_NAME,
+                access_key=settings.AWS_ACCESS_KEY_ID,
+                secret_key=settings.AWS_SECRET_ACCESS_KEY,
+                endpoint_url=getattr(settings, "AWS_S3_ENDPOINT_URL", None),
+                region_name=getattr(settings, "AWS_S3_REGION_NAME", None),
+                custom_domain=None,
+                location=getattr(settings, "AWS_S3_PRIVATE_LOCATION", "media_private"),
+                default_acl=getattr(settings, "AWS_S3_PRIVATE_ACL", None),
+                querystring_auth=True,
+                querystring_expire=getattr(settings, "AWS_PRIVATE_URL_EXPIRY", 300),
+                signature_version=getattr(settings, "AWS_S3_SIGNATURE_VERSION", "s3v4"),
+                addressing_style=getattr(settings, "AWS_S3_ADDRESSING_STYLE", "auto"),
+                file_overwrite=False,
+            )
+        return FileSystemStorage(location=str(settings.PRIVATE_MEDIA_ROOT), base_url=None)
+
+    def _open(self, name, mode="rb"):
+        return self._get_backend().open(name, mode)
+
+    def _save(self, name, content):
+        return self._get_backend().save(name, content)
+
+    def delete(self, name):
+        return self._get_backend().delete(name)
+
+    def exists(self, name):
+        return self._get_backend().exists(name)
+
+    def listdir(self, path):
+        return self._get_backend().listdir(path)
+
+    def size(self, name):
+        return self._get_backend().size(name)
+
+    def path(self, name):
+        return self._get_backend().path(name)
+
+    def url(self, name):
+        return self._get_backend().url(name)
+
+    def get_available_name(self, name, max_length=None):
+        return self._get_backend().get_available_name(name, max_length=max_length)
+
+    def get_accessed_time(self, name):
+        return self._get_backend().get_accessed_time(name)
+
+    def get_created_time(self, name):
+        return self._get_backend().get_created_time(name)
+
+    def get_modified_time(self, name):
+        return self._get_backend().get_modified_time(name)
+
+    def generate_signed_url(
+        self,
+        name: str,
+        *,
+        filename: str = "",
+        mime_type: str = "",
+        expire: int | None = None,
+    ) -> str:
+        """Return a temporary presigned download URL for private S3 objects."""
+        backend = self._get_backend()
+        parameters = {}
+        if filename:
+            parameters["ResponseContentDisposition"] = f'attachment; filename="{filename}"'
+        if mime_type:
+            parameters["ResponseContentType"] = mime_type
+        ttl = expire or getattr(settings, "AWS_PRIVATE_URL_EXPIRY", 300)
+        return backend.url(name, parameters=parameters or None, expire=ttl)
 
 
 private_storage = PrivateFileSystemStorage()

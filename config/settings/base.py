@@ -1,4 +1,5 @@
 from pathlib import Path
+from urllib.parse import urlparse
 
 import environ
 
@@ -116,17 +117,64 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-STORAGES = {
-    "default": {
+# Object Storage (S3-compatible via django-storages) with local FileSystem fallback
+AWS_STORAGE_BUCKET_NAME = env("AWS_STORAGE_BUCKET_NAME", default="").strip()
+AWS_ACCESS_KEY_ID = env("AWS_ACCESS_KEY_ID", default="").strip()
+AWS_SECRET_ACCESS_KEY = env("AWS_SECRET_ACCESS_KEY", default="").strip()
+AWS_S3_ENDPOINT_URL = env("AWS_S3_ENDPOINT_URL", default="").strip() or None
+AWS_S3_REGION_NAME = env("AWS_S3_REGION_NAME", default="").strip() or None
+AWS_S3_CUSTOM_DOMAIN = env("AWS_S3_CUSTOM_DOMAIN", default="").strip() or None
+AWS_S3_SIGNATURE_VERSION = env("AWS_S3_SIGNATURE_VERSION", default="s3v4").strip() or "s3v4"
+AWS_S3_ADDRESSING_STYLE = env("AWS_S3_ADDRESSING_STYLE", default="auto").strip() or "auto"
+AWS_S3_MEDIA_LOCATION = env("AWS_S3_MEDIA_LOCATION", default="media").strip() or "media"
+AWS_S3_PRIVATE_LOCATION = (
+    env("AWS_S3_PRIVATE_LOCATION", default="media_private").strip() or "media_private"
+)
+AWS_S3_PUBLIC_ACL = env("AWS_S3_PUBLIC_ACL", default="").strip() or None
+AWS_S3_PRIVATE_ACL = env("AWS_S3_PRIVATE_ACL", default="").strip() or None
+AWS_S3_QUERYSTRING_AUTH = env.bool("AWS_S3_QUERYSTRING_AUTH", default=False)
+AWS_PRIVATE_URL_EXPIRY = env.int("AWS_PRIVATE_URL_EXPIRY", default=300)
+
+USE_S3_STORAGE = env.bool(
+    "USE_S3_STORAGE",
+    default=bool(AWS_STORAGE_BUCKET_NAME and AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY),
+)
+
+if USE_S3_STORAGE:
+    _DEFAULT_STORAGE = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": AWS_STORAGE_BUCKET_NAME,
+            "access_key": AWS_ACCESS_KEY_ID,
+            "secret_key": AWS_SECRET_ACCESS_KEY,
+            "endpoint_url": AWS_S3_ENDPOINT_URL,
+            "region_name": AWS_S3_REGION_NAME,
+            "custom_domain": AWS_S3_CUSTOM_DOMAIN,
+            "location": AWS_S3_MEDIA_LOCATION,
+            "default_acl": AWS_S3_PUBLIC_ACL,
+            "querystring_auth": AWS_S3_QUERYSTRING_AUTH,
+            "signature_version": AWS_S3_SIGNATURE_VERSION,
+            "addressing_style": AWS_S3_ADDRESSING_STYLE,
+            "file_overwrite": False,
+        },
+    }
+else:
+    _DEFAULT_STORAGE = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
-    },
+    }
+
+STORAGES = {
+    "default": _DEFAULT_STORAGE,
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
     },
 }
 
 # Media files
-MEDIA_URL = "media/"
+if USE_S3_STORAGE and AWS_S3_CUSTOM_DOMAIN:
+    MEDIA_URL = f"https://{AWS_S3_CUSTOM_DOMAIN}/{AWS_S3_MEDIA_LOCATION}/"
+else:
+    MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 SERVE_MEDIA = env.bool("SERVE_MEDIA", default=False)
 
@@ -166,16 +214,28 @@ RATE_LIMIT_REGISTER_PER_IP_WINDOW = env.int(
 RATE_LIMIT_PAYMENT_PER_USER = env.int("RATE_LIMIT_PAYMENT_PER_USER", default=10)
 RATE_LIMIT_PAYMENT_PER_USER_WINDOW = env.int("RATE_LIMIT_PAYMENT_PER_USER_WINDOW", default=3600)
 
+# Internal Cron Maintenance Secret (X-Cron-Secret / Authorization: Bearer)
+CRON_SECRET = env("CRON_SECRET", default="").strip()
+
 # Trusted proxy for X-Forwarded-For (Section 9-1)
 TRUSTED_PROXY_IPS = env.list("TRUSTED_PROXY_IPS", default=["127.0.0.1"])
 
 # Content Security Policy (django-csp)
+_CSP_IMG_SRC = ["'self'", "data:", "https://images.higgs.ai", "https://*.cloudfront.net"]
+if AWS_S3_CUSTOM_DOMAIN:
+    _CSP_IMG_SRC.append(f"https://{AWS_S3_CUSTOM_DOMAIN}")
+if AWS_S3_ENDPOINT_URL:
+    _parsed_endpoint = urlparse(AWS_S3_ENDPOINT_URL)
+    if _parsed_endpoint.scheme and _parsed_endpoint.netloc:
+        _CSP_IMG_SRC.append(f"{_parsed_endpoint.scheme}://{_parsed_endpoint.netloc}")
+        _CSP_IMG_SRC.append(f"{_parsed_endpoint.scheme}://*.{_parsed_endpoint.netloc}")
+
 CONTENT_SECURITY_POLICY = {
     "DIRECTIVES": {
         "default-src": ["'self'"],
         "script-src": ["'self'"],
         "style-src": ["'self'", "'unsafe-inline'"],
-        "img-src": ["'self'", "data:", "https://images.higgs.ai", "https://*.cloudfront.net"],
+        "img-src": list(dict.fromkeys(_CSP_IMG_SRC)),
         "font-src": ["'self'"],
         "connect-src": ["'self'"],
         "frame-ancestors": ["'none'"],

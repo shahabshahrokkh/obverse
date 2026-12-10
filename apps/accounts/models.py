@@ -1,5 +1,5 @@
 """
-Accounts models for Mojanebi.
+Accounts models for SHABSHAH.
 
 Includes:
 - User (Custom User with phone_number as USERNAME_FIELD)

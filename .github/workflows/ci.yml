@@ -14,7 +14,7 @@ jobs:
       postgres:
         image: postgres:15
         env:
-          POSTGRES_DB: mojanebi_test_db
+          POSTGRES_DB: shabshah_test_db
           POSTGRES_USER: test_user
           POSTGRES_PASSWORD: test_password
         ports:
@@ -69,6 +69,6 @@ jobs:
       - name: Run test suite
         env:
           DJANGO_SETTINGS_MODULE: config.settings.test
-          DATABASE_URL: postgres://test_user:test_password@localhost:5432/mojanebi_test_db
+          DATABASE_URL: postgres://test_user:test_password@localhost:5432/shabshah_test_db
         run: |
           pytest

@@ -1,5 +1,5 @@
 """
-Centralized pricing service for Mojanebi (Section 7-2).
+Centralized pricing service for SHABSHAH (Section 7-2).
 
 PricingService.get_unit_price() is the SINGLE source of truth for pricing.
 Prices are NEVER accepted from the browser — only variant_id and quantity.
