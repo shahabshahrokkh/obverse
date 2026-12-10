@@ -28,7 +28,7 @@ function initBaseShell() {
         },
 
         get filtersPanelClass() {
-            return this.filtersOpen ? 'block' : 'hidden lg:block';
+            return this.filtersOpen ? 'is-open' : '';
         },
 
         get filtersChevronClass() {

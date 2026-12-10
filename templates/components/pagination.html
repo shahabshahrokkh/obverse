@@ -1,13 +1,14 @@
+{% load core_tags %}
 {% if page_obj.has_other_pages %}
-<div class="flex items-center justify-center gap-1 sm:gap-2 my-8">
+<div class="flex items-center justify-center gap-1.5 sm:gap-2 my-8">
     <!-- Previous Page -->
     {% if page_obj.has_previous %}
-        <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}{% if model_slug %}&model={{ model_slug }}{% endif %}{% if ordering %}&ordering={{ ordering }}{% endif %}{% if in_stock_only %}&in_stock=1{% endif %}"
-           class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+        <a href="{% query_url page=page_obj.previous_page_number %}"
+           class="px-3 py-2 text-xs font-medium text-[#0d0d0d] bg-white border border-black/15 rounded-[3px] hover:border-[#0d0d0d] transition-colors">
             قبلی
         </a>
     {% else %}
-        <span class="px-3 py-2 text-sm font-medium text-gray-400 bg-gray-100 border border-gray-200 rounded-lg cursor-not-allowed">
+        <span class="px-3 py-2 text-xs font-medium text-[#8b8b8b] bg-[#f2f2f2] border border-black/10 rounded-[3px] cursor-not-allowed">
             قبلی
         </span>
     {% endif %}
@@ -15,25 +16,25 @@
     <!-- Page numbers -->
     {% for num in page_obj.paginator.page_range %}
         {% if page_obj.number == num %}
-            <span class="px-3 py-2 text-sm font-bold text-white bg-blue-600 rounded-lg shadow-sm">
-                {{ num }}
+            <span class="px-3 py-2 text-xs font-medium text-white bg-[#0d0d0d] rounded-[3px] tabular-nums">
+                {{ num|persian_digits }}
             </span>
         {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-            <a href="?page={{ num }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}{% if model_slug %}&model={{ model_slug }}{% endif %}{% if ordering %}&ordering={{ ordering }}{% endif %}{% if in_stock_only %}&in_stock=1{% endif %}"
-               class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
-                {{ num }}
+            <a href="{% query_url page=num %}"
+               class="px-3 py-2 text-xs font-medium text-[#0d0d0d] bg-white border border-black/15 rounded-[3px] hover:border-[#0d0d0d] transition-colors tabular-nums">
+                {{ num|persian_digits }}
             </a>
         {% endif %}
     {% endfor %}
 
     <!-- Next Page -->
     {% if page_obj.has_next %}
-        <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}{% if model_slug %}&model={{ model_slug }}{% endif %}{% if ordering %}&ordering={{ ordering }}{% endif %}{% if in_stock_only %}&in_stock=1{% endif %}"
-           class="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+        <a href="{% query_url page=page_obj.next_page_number %}"
+           class="px-3 py-2 text-xs font-medium text-[#0d0d0d] bg-white border border-black/15 rounded-[3px] hover:border-[#0d0d0d] transition-colors">
             بعدی
         </a>
     {% else %}
-        <span class="px-3 py-2 text-sm font-medium text-gray-400 bg-gray-100 border border-gray-200 rounded-lg cursor-not-allowed">
+        <span class="px-3 py-2 text-xs font-medium text-[#8b8b8b] bg-[#f2f2f2] border border-black/10 rounded-[3px] cursor-not-allowed">
             بعدی
         </span>
     {% endif %}

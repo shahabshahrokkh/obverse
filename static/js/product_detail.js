@@ -42,11 +42,11 @@ function initProductDetail() {
         },
 
         selectColor(colorName) {
-            this.selectedColor = String(colorName);
-            var matching = this.variants.filter((v) => v.color_name === this.selectedColor);
+            this.selectedColor = String(colorName).trim();
+            var matching = this.variants.filter((v) => String(v.color_name || '').trim() === this.selectedColor);
             if (!matching.length) return;
             var preferred =
-                matching.find((v) => v.size === this.selectedSize && v.stock > 0) ||
+                matching.find((v) => String(v.size || '').trim() === this.selectedSize && v.stock > 0) ||
                 matching.find((v) => v.stock > 0) ||
                 matching[0];
             this.applyVariant(preferred);
@@ -57,10 +57,13 @@ function initProductDetail() {
         },
 
         selectSize(sizeLabel) {
+            var cleanSize = String(sizeLabel).trim();
             var target =
                 this.variants.find(
-                    (v) => v.color_name === this.selectedColor && v.size === sizeLabel
-                ) || this.variants.find((v) => v.size === sizeLabel);
+                    (v) =>
+                        String(v.color_name || '').trim() === this.selectedColor &&
+                        String(v.size || '').trim() === cleanSize
+                ) || this.variants.find((v) => String(v.size || '').trim() === cleanSize);
             if (target) {
                 this.applyVariant(target);
             }
@@ -116,7 +119,7 @@ function initProductDetail() {
 
         swatchClass(colorName) {
             return this.isColorSelected(colorName)
-                ? 'border-white ring-1 ring-white/85'
+                ? 'border-white ring-2 ring-white/85'
                 : 'border-black/25';
         },
 

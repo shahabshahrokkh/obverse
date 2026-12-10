@@ -8,6 +8,7 @@ Core template tags and filters for Mojanebi.
 
 import zoneinfo
 from datetime import date, datetime
+from urllib.parse import urlencode
 
 import jdatetime
 from django import template
@@ -24,6 +25,29 @@ def persian_digits(value):
     if value is None:
         return ""
     return str(value).translate(_LATIN_TO_PERSIAN)
+
+
+@register.simple_tag(takes_context=True)
+def query_url(context, **kwargs):
+    """Build a clean URL query string preserving active filters while updating/removing keys."""
+    request = context.get("request")
+    params = {}
+    if request is not None:
+        for key, value in request.GET.items():
+            if value != "":
+                params[key] = value
+
+    if "page" not in kwargs:
+        params.pop("page", None)
+
+    for key, value in kwargs.items():
+        if value is None or value == "":
+            params.pop(key, None)
+        else:
+            params[key] = str(value)
+
+    encoded = urlencode(params)
+    return f"?{encoded}" if encoded else "?"
 
 
 @register.filter(name="format_price")

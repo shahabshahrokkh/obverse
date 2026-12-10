@@ -43,8 +43,8 @@
                              alt="{{ product.title }}"
                              class="obv-crop-img"
                              style="width: {{ crop_preview.width_pct|unlocalize }}%; transform: translate({{ crop_preview.tx_pct|unlocalize }}%, {{ crop_preview.ty_pct|unlocalize }}%);">
-                        <span class="absolute bottom-3 start-3 bg-white/85 px-2.5 py-1 text-[10px] font-display tracking-[0.14em] uppercase rounded-[2px]" dir="ltr">
-                            LOOKBOOK DETAIL
+                        <span class="absolute bottom-3 start-3 bg-white/85 px-2.5 py-1 text-[10px] font-medium rounded-[2px]" dir="rtl">
+                            نمای جزئیات
                         </span>
                     {% else %}
                         <template x-if="!activeImage">
@@ -294,5 +294,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/product_detail.js' %}" defer></script>
+<script src="{% static 'js/product_detail.js' %}?v=20261210-02" defer></script>
 {% endblock %}

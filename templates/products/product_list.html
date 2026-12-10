@@ -70,49 +70,49 @@
         {% if query %}
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#0d0d0d] text-white">
                 عبارت: {{ query }}
-                <a href="?{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if season_param %}season={{ season_param }}&{% endif %}{% if size_filter %}size={{ size_filter }}&{% endif %}{% if color_filter %}color={{ color_filter }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-300 font-bold">&times;</a>
+                <a href="{% query_url q='' %}" class="hover:text-red-300 font-bold" aria-label="حذف فیلتر عبارت">&times;</a>
             </span>
         {% endif %}
 
         {% if selected_category %}
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#0d0d0d] text-white">
                 دسته: {{ selected_category.name }}
-                <a href="?{% if query %}q={{ query }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if season_param %}season={{ season_param }}&{% endif %}{% if size_filter %}size={{ size_filter }}&{% endif %}{% if color_filter %}color={{ color_filter }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-300 font-bold">&times;</a>
+                <a href="{% query_url category='' %}" class="hover:text-red-300 font-bold" aria-label="حذف فیلتر دسته">&times;</a>
             </span>
         {% endif %}
 
         {% if selected_brand %}
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#0d0d0d] text-white">
                 برند: {{ selected_brand.name }}
-                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if season_param %}season={{ season_param }}&{% endif %}{% if size_filter %}size={{ size_filter }}&{% endif %}{% if color_filter %}color={{ color_filter }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-300 font-bold">&times;</a>
+                <a href="{% query_url brand='' %}" class="hover:text-red-300 font-bold" aria-label="حذف فیلتر برند">&times;</a>
             </span>
         {% endif %}
 
         {% if selected_season %}
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#0d0d0d] text-white">
-                فصل: {{ selected_season.code }}
-                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if size_filter %}size={{ size_filter }}&{% endif %}{% if color_filter %}color={{ color_filter }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-300 font-bold">&times;</a>
+                فصل: <span class="font-display" dir="ltr">{{ selected_season.code }}</span>
+                <a href="{% query_url season='' %}" class="hover:text-red-300 font-bold" aria-label="حذف فیلتر فصل">&times;</a>
             </span>
         {% endif %}
 
         {% if size_filter %}
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#0d0d0d] text-white">
-                سایز: {{ size_filter }}
-                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if season_param %}season={{ season_param }}&{% endif %}{% if color_filter %}color={{ color_filter }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-300 font-bold">&times;</a>
+                سایز: <span class="font-display" dir="ltr">{{ size_filter }}</span>
+                <a href="{% query_url size='' %}" class="hover:text-red-300 font-bold" aria-label="حذف فیلتر سایز">&times;</a>
             </span>
         {% endif %}
 
         {% if color_filter %}
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#0d0d0d] text-white">
                 رنگ: {{ color_filter }}
-                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if season_param %}season={{ season_param }}&{% endif %}{% if size_filter %}size={{ size_filter }}&{% endif %}{% if ordering %}ordering={{ ordering }}&{% endif %}{% if in_stock_only %}in_stock=1{% endif %}" class="hover:text-red-300 font-bold">&times;</a>
+                <a href="{% query_url color='' %}" class="hover:text-red-300 font-bold" aria-label="حذف فیلتر رنگ">&times;</a>
             </span>
         {% endif %}
 
         {% if in_stock_only %}
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#0d0d0d] text-white">
                 فقط کالاهای موجود
-                <a href="?{% if query %}q={{ query }}&{% endif %}{% if category_slug %}category={{ category_slug }}&{% endif %}{% if brand_slug %}brand={{ brand_slug }}&{% endif %}{% if season_param %}season={{ season_param }}&{% endif %}{% if size_filter %}size={{ size_filter }}&{% endif %}{% if color_filter %}color={{ color_filter }}&{% endif %}{% if ordering %}ordering={{ ordering }}{% endif %}" class="hover:text-red-300 font-bold">&times;</a>
+                <a href="{% query_url in_stock='' %}" class="hover:text-red-300 font-bold" aria-label="حذف فیلتر موجودی">&times;</a>
             </span>
         {% endif %}
 
@@ -126,6 +126,7 @@
     <div class="lg:hidden">
         <button type="button"
                 @click="toggleFilters"
+                :aria-expanded="filtersOpen"
                 class="w-full flex items-center justify-between px-4 py-3 bg-[#f2f2f2] border border-black/15 rounded-[3px] text-xs font-medium text-[#0d0d0d]">
             <span class="flex items-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -146,7 +147,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
 
         <!-- Sidebar Filters -->
-        <aside :class="filtersPanelClass" class="hidden lg:block bg-[#f2f2f2] rounded-[3px] border border-black/10 p-5 space-y-6">
+        <aside :class="filtersPanelClass" class="obv-filters-aside bg-[#f2f2f2] rounded-[3px] border border-black/10 p-5 space-y-6">
 
             <!-- Categories -->
             <div>
@@ -155,13 +156,13 @@
                 </h3>
                 <ul class="space-y-1.5 text-xs">
                     <li>
-                        <a href="{% url 'products:list' %}" class="block py-1 hover:text-[#1747e6] {% if not category_slug %}font-bold text-[#0d0d0d]{% else %}text-[#666]{% endif %}">
+                        <a href="{% query_url category='' %}" class="block py-1 hover:text-[#1747e6] {% if not category_slug %}font-bold text-[#0d0d0d]{% else %}text-[#666]{% endif %}">
                             همه دسته‌ها
                         </a>
                     </li>
                     {% for cat in categories %}
                     <li>
-                        <a href="?category={{ cat.slug }}{% if query %}&q={{ query }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}{% if season_param %}&season={{ season_param }}{% endif %}{% if size_filter %}&size={{ size_filter }}{% endif %}"
+                        <a href="{% if category_slug == cat.slug %}{% query_url category='' %}{% else %}{% query_url category=cat.slug %}{% endif %}"
                            class="block py-1 hover:text-[#1747e6] {% if category_slug == cat.slug %}font-bold text-[#1747e6]{% else %}text-[#555]{% endif %}">
                             {{ cat.name }}
                         </a>
@@ -169,7 +170,7 @@
                             <ul class="ps-3 mt-1 space-y-1 border-s border-black/10">
                                 {% for sub in cat.children.all %}
                                 <li>
-                                    <a href="?category={{ sub.slug }}{% if query %}&q={{ query }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}"
+                                    <a href="{% if category_slug == sub.slug %}{% query_url category='' %}{% else %}{% query_url category=sub.slug %}{% endif %}"
                                        class="block py-0.5 hover:text-[#1747e6] {% if category_slug == sub.slug %}font-bold text-[#1747e6]{% else %}text-[#777]{% endif %}">
                                         {{ sub.name }}
                                     </a>
@@ -190,7 +191,7 @@
                 <ul class="space-y-1.5 text-xs max-h-48 overflow-y-auto">
                     {% for b in brands %}
                     <li>
-                        <a href="?brand={{ b.slug }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if season_param %}&season={{ season_param }}{% endif %}{% if size_filter %}&size={{ size_filter }}{% endif %}"
+                        <a href="{% if brand_slug == b.slug %}{% query_url brand='' %}{% else %}{% query_url brand=b.slug %}{% endif %}"
                            class="block py-1 hover:text-[#1747e6] {% if brand_slug == b.slug %}font-bold text-[#1747e6]{% else %}text-[#555]{% endif %}">
                             {{ b.name }}
                         </a>
@@ -207,7 +208,7 @@
                 </h3>
                 <div class="flex flex-wrap gap-1.5">
                     {% for s in seasons %}
-                    <a href="?season={{ s.code }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}{% if size_filter %}&size={{ size_filter }}{% endif %}"
+                    <a href="{% if selected_season and selected_season.id == s.id %}{% query_url season='' %}{% else %}{% query_url season=s.code %}{% endif %}"
                        class="px-2.5 py-1 rounded-[2px] border text-xs font-display {% if selected_season and selected_season.id == s.id %}bg-[#0d0d0d] text-white border-[#0d0d0d]{% else %}bg-white border-black/15 text-[#0d0d0d] hover:border-[#0d0d0d]{% endif %}" dir="ltr">
                         {{ s.code }}
                     </a>
@@ -224,7 +225,7 @@
                 </h3>
                 <div class="grid grid-cols-4 gap-1.5">
                     {% for sz in available_sizes %}
-                    <a href="?size={{ sz }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}{% if season_param %}&season={{ season_param }}{% endif %}"
+                    <a href="{% if size_filter == sz %}{% query_url size='' %}{% else %}{% query_url size=sz %}{% endif %}"
                        class="h-8 flex items-center justify-center rounded-[2px] border text-xs font-display {% if size_filter == sz %}bg-[#0d0d0d] text-white border-[#0d0d0d]{% else %}bg-white border-black/15 text-[#0d0d0d] hover:border-[#0d0d0d]{% endif %}" dir="ltr">
                         {{ sz }}
                     </a>
@@ -241,7 +242,7 @@
                 </h3>
                 <div class="flex flex-wrap gap-1.5">
                     {% for clr in available_colors %}
-                    <a href="?color={{ clr }}{% if query %}&q={{ query }}{% endif %}{% if category_slug %}&category={{ category_slug }}{% endif %}{% if brand_slug %}&brand={{ brand_slug }}{% endif %}{% if size_filter %}&size={{ size_filter }}{% endif %}"
+                    <a href="{% if color_filter == clr %}{% query_url color='' %}{% else %}{% query_url color=clr %}{% endif %}"
                        class="px-2.5 py-1 rounded-[2px] border text-[11px] {% if color_filter == clr %}bg-[#0d0d0d] text-white border-[#0d0d0d]{% else %}bg-white border-black/15 text-[#0d0d0d] hover:border-[#0d0d0d]{% endif %}">
                         {{ clr }}
                     </a>
