@@ -270,7 +270,7 @@
   }
 
   // ── Figure & Layer Geometry ──
-  function computeGeometry(look) {
+  function computeGeometry(look, imgEl = null) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const isPhone = vw <= 640;
@@ -281,7 +281,11 @@
     const feetY = vh * (isPhone ? 0.69 : 0.905);
     const maxSubjW = vw * (isPhone ? 0.6 : 0.5);
 
-    const imgRatio = 1744 / 2336;
+    const naturalRatio =
+      imgEl && imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0
+        ? imgEl.naturalWidth / imgEl.naturalHeight
+        : null;
+    const imgRatio = naturalRatio || look.aspect_ratio || 1744 / 2336;
     let imgH = targetSubjH / (y1 - y0);
     let imgW = imgH * imgRatio;
 
@@ -352,6 +356,11 @@
     layer.appendChild(fig);
 
     const ctx = { lookIdx, layer, fig, figIn, shadow, img, hit, hotspots };
+    img.addEventListener('load', () => {
+      if (ctx.layer.isConnected) {
+        layoutLayer(ctx);
+      }
+    });
     layoutLayer(ctx);
     attachZoomListeners(hit, ctx);
     return ctx;
@@ -359,7 +368,7 @@
 
   function layoutLayer(ctx) {
     const look = LOOKS[ctx.lookIdx];
-    const g = computeGeometry(look);
+    const g = computeGeometry(look, ctx.img);
     ctx.geom = g;
 
     ctx.img.style.left = `${g.imgLeft}px`;
@@ -420,7 +429,9 @@
       const finalRight = finalLeft + tagWidth;
 
       // Vertical collision avoidance against top nav, info block, and earlier tags
-      const tagHeight = g.isPhone ? 104 : 114;
+      const sizeRowsCount = Math.max(1, Math.ceil(getItemSizes(hs.item).length / 4));
+      const extraRowH = (sizeRowsCount - 1) * (g.isPhone ? 46 : 31);
+      const tagHeight = (g.isPhone ? 104 : 114) + extraRowH;
       const tagTop = py - 24;
       let dy = 0;
 
@@ -497,8 +508,9 @@
     const sizesRow = document.createElement('div');
     sizesRow.className = 'hs-sizes';
 
-    const defaultColor = item.colors[0] || { variants: [] };
-    ['S', 'M', 'L', 'XL'].forEach((sz) => {
+    const sizes = getItemSizes(item);
+    sizesRow.style.gridTemplateColumns = `repeat(${Math.min(Math.max(sizes.length, 1), 4)}, 1fr)`;
+    sizes.forEach((sz) => {
       const variant = findVariant(item, 0, sz);
       const chip = document.createElement('button');
       chip.type = 'button';
@@ -510,7 +522,7 @@
       }
       chip.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (!variant) return;
+        if (!variant || variant.stock <= 0) return;
         addVariantToCart(variant.id, 1, tag, LOOKS[lookIdx].image_url, item, sz);
         if (e.pointerType === 'touch' || Date.now() - lastTouchTime < 800) {
           el.classList.remove('is-open', 'is-touch-open');
@@ -816,14 +828,58 @@
   }
 
   // ── Variant Lookup ──
+  function getItemSizes(item) {
+    if (item && Array.isArray(item.sizes) && item.sizes.length) {
+      return item.sizes.map((s) => String(s || '').trim()).filter(Boolean);
+    }
+    const seen = [];
+    ((item && item.colors) || []).forEach((c) => {
+      (c.variants || []).forEach((v) => {
+        const sz = String(v.size || '').trim();
+        if (sz && !seen.includes(sz)) seen.push(sz);
+      });
+    });
+    return seen;
+  }
+
   function findVariant(item, colorIdx, size) {
+    if (!item || !Array.isArray(item.colors)) return null;
     const color = item.colors[colorIdx] || item.colors[0];
-    if (!color || !color.variants) return null;
+    if (!color || !Array.isArray(color.variants)) return null;
+    const targetSize = String(size || '').trim().toUpperCase();
+    if (!targetSize) {
+      return color.variants[0] || null;
+    }
     return (
-      color.variants.find((v) => v.size.toUpperCase() === size.toUpperCase()) ||
-      color.variants[0] ||
+      color.variants.find((v) => String(v.size || '').trim().toUpperCase() === targetSize) ||
       null
     );
+  }
+
+  function findBestInStockVariant(item, preferredSize = 'M') {
+    if (!item || !Array.isArray(item.colors)) return null;
+    const preferred = String(preferredSize || '').trim().toUpperCase();
+    const firstColor = item.colors[0];
+    if (firstColor && Array.isArray(firstColor.variants)) {
+      const exactFirst =
+        (preferred &&
+          firstColor.variants.find(
+            (v) => String(v.size || '').trim().toUpperCase() === preferred && v.stock > 0
+          )) ||
+        firstColor.variants.find((v) => v.stock > 0);
+      if (exactFirst) return exactFirst;
+    }
+    for (let cIdx = 1; cIdx < item.colors.length; cIdx++) {
+      const variants = (item.colors[cIdx] && item.colors[cIdx].variants) || [];
+      const match =
+        (preferred &&
+          variants.find(
+            (v) => String(v.size || '').trim().toUpperCase() === preferred && v.stock > 0
+          )) ||
+        variants.find((v) => v.stock > 0);
+      if (match) return match;
+    }
+    return null;
   }
 
   // ── Cart API & Fly-to-Bag ──
@@ -890,7 +946,15 @@
     });
   }
 
-  async function addVariantToCart(variantId, quantity, sourceEl, imageUrl, item, sizeLabel) {
+  async function addVariantToCart(
+    variantId,
+    quantity,
+    sourceEl,
+    imageUrl,
+    item,
+    sizeLabel,
+    notify = true
+  ) {
     try {
       const res = await postJson(URLS.cartAdd, { variant_id: variantId, quantity });
       CART = res.cart;
@@ -900,10 +964,14 @@
         updateBagBadge(CART.total_quantity || 0);
       }
       renderBagDrawer();
-      showToast(`اضافه شد — ${item.name}، سایز ${sizeLabel}`);
+      if (notify) {
+        showToast(`اضافه شد — ${item.name}، سایز ${sizeLabel}`);
+      }
       return true;
     } catch (err) {
-      showToast(err.message || 'خطا در افزودن به سبد خرید');
+      if (notify) {
+        showToast(err.message || 'خطا در افزودن به سبد خرید');
+      }
       return false;
     }
   }
@@ -911,14 +979,43 @@
   addLookBtn.addEventListener('click', async () => {
     const look = LOOKS[currentIndex];
     if (!look) return;
+    let addedCount = 0;
+    let skippedCount = 0;
     for (let i = 0; i < look.items.length; i++) {
       const item = look.items[i];
-      const variant = findVariant(item, 0, 'M');
-      if (!variant || variant.stock <= 0) continue;
+      const variant = findBestInStockVariant(item, 'M');
+      if (!variant || variant.stock <= 0) {
+        skippedCount++;
+        continue;
+      }
       const hsEl = activeLayer?.hotspots[i]?.tag || addLookBtn;
-      await addVariantToCart(variant.id, 1, hsEl, look.image_url, item, variant.size || 'M');
+      const ok = await addVariantToCart(
+        variant.id,
+        1,
+        hsEl,
+        look.image_url,
+        item,
+        variant.size || '—',
+        look.items.length === 1
+      );
+      if (ok) {
+        addedCount++;
+      } else {
+        skippedCount++;
+      }
       if (i < look.items.length - 1) {
         await new Promise((r) => setTimeout(r, 220));
+      }
+    }
+    if (addedCount === 0) {
+      showToast('متأسفانه اقلام این استایل در حال حاضر موجود نیست.');
+    } else if (look.items.length > 1) {
+      if (skippedCount > 0) {
+        showToast(
+          `${toPersianDigits(addedCount)} آیتم به سبد اضافه شد (${toPersianDigits(skippedCount)} آیتم ناموجود بود).`
+        );
+      } else {
+        showToast(`${toPersianDigits(addedCount)} آیتم این استایل به سبد اضافه شد.`);
       }
     }
   });
@@ -998,7 +1095,9 @@
 
     // Sizes
     qvSizeGridEl.innerHTML = '';
-    ['S', 'M', 'L', 'XL'].forEach((sz) => {
+    const qvSizes = getItemSizes(item);
+    qvSizeGridEl.style.gridTemplateColumns = `repeat(${Math.min(Math.max(qvSizes.length, 1), 4)}, 1fr)`;
+    qvSizes.forEach((sz) => {
       const variant = findVariant(item, qvState.colorIdx, sz);
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1008,6 +1107,7 @@
         btn.disabled = true;
       }
       btn.addEventListener('click', () => {
+        if (!variant || variant.stock <= 0) return;
         qvState.size = sz;
         qvSizeGuideLabelEl.classList.remove('is-error');
         qvSizeGuideLabelEl.textContent = 'راهنمای سایز ▾';

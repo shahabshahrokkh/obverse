@@ -105,6 +105,17 @@ def rebuild_search_text_for_season(season):
 SIZE_ORDER = {"XS": 0, "S": 1, "M": 2, "L": 3, "XL": 4, "XXL": 5}
 
 
+def size_sort_key(size_str: str) -> tuple[int, int, str]:
+    """Sort standard garment sizes first, then numeric sizes numerically, then any custom label."""
+    clean = (size_str or "").strip()
+    upper = clean.upper()
+    if upper in SIZE_ORDER:
+        return (0, SIZE_ORDER[upper], clean)
+    if clean.isdigit():
+        return (1, int(clean), clean)
+    return (2, 999, clean)
+
+
 def build_lookbook_payload(user=None) -> list[dict]:
     """
     Build structured Lookbook JSON payload for the OBVERSE interactive slider.
@@ -193,7 +204,7 @@ def build_lookbook_payload(user=None) -> list[dict]:
 
             ordered_sizes = sorted(
                 all_sizes_set or {"S", "M", "L", "XL"},
-                key=lambda s: (SIZE_ORDER.get(s.upper(), 99), s),
+                key=size_sort_key,
             )
 
             specs = product.specs if isinstance(product.specs, dict) else {}

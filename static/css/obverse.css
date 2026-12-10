@@ -507,14 +507,14 @@ body.fs .layers {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 4px;
-  height: 0;
+  max-height: 0;
   margin-top: 0;
   overflow: hidden;
-  transition: height 0.45s var(--out), margin-top 0.45s var(--out);
+  transition: max-height 0.45s var(--out), margin-top 0.45s var(--out);
 }
 
 .hotspot.is-open .hs-sizes {
-  height: 27px;
+  max-height: 110px;
   margin-top: 10px;
 }
 
@@ -523,7 +523,7 @@ body.fs .layers {
 }
 
 .hotspot.is-touch-open.is-open .hs-sizes {
-  height: 42px;
+  max-height: 140px;
   margin-top: 10px;
 }
 
@@ -535,7 +535,7 @@ body.fs .layers {
 
 @media (pointer: coarse) {
   .hotspot.is-open .hs-sizes {
-    height: 42px;
+    max-height: 140px;
     margin-top: 10px;
   }
   .hs-size {
@@ -2025,7 +2025,7 @@ body.fs .hint {
     font-size: 11px;
   }
   .hotspot.is-open .hs-sizes {
-    height: 42px;
+    max-height: 140px;
   }
   .hs-size {
     height: 42px;

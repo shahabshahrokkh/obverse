@@ -1408,3 +1408,93 @@ def test_search_inputs_use_clean_generic_placeholders(client):
 
     css = (settings.BASE_DIR / "static" / "css" / "obverse.css").read_text(encoding="utf-8")
     assert ".search-input::placeholder" in css
+
+
+@pytest.mark.django_db
+def test_phase1_lookbook_dynamic_sizes_and_numeric_sorting(brand, season, category):
+    from apps.products.models import Look, LookHotspot
+    from apps.products.services import build_lookbook_payload
+
+    look = Look.objects.create(
+        collab=brand,
+        season=season,
+        title="Numeric Shoe Look",
+        slug="numeric-shoe-look",
+        image_url="https://images.higgs.ai/shoe.png",
+        display_order=1,
+    )
+
+    shoe = Product.objects.create(
+        category=category,
+        brand_collab=brand,
+        season=season,
+        code="SH 42",
+        title="بوت عددی",
+        slug="numeric-boot",
+        base_retail_price=4_000_000,
+    )
+    for sz in ["42", "40", "43", "41"]:
+        ProductVariant.objects.create(
+            product=shoe,
+            name=f"مشکی / {sz}",
+            color_name="مشکی",
+            color_code="#111111",
+            size=sz,
+            sku=f"SH42-{sz}",
+            stock=3,
+        )
+
+    extended = Product.objects.create(
+        category=category,
+        brand_collab=brand,
+        season=season,
+        code="EX 01",
+        title="کت سایز گسترده",
+        slug="extended-coat",
+        base_retail_price=6_000_000,
+    )
+    for sz in ["XXL", "XS", "S"]:
+        ProductVariant.objects.create(
+            product=extended,
+            name=f"ذغالی / {sz}",
+            color_name="ذغالی",
+            color_code="#222222",
+            size=sz,
+            sku=f"EX01-{sz}",
+            stock=2,
+        )
+
+    LookHotspot.objects.create(look=look, product=shoe, x=0.4, y=0.8)
+    LookHotspot.objects.create(look=look, product=extended, x=0.5, y=0.4)
+
+    payload = build_lookbook_payload()
+    assert len(payload) == 1
+    items = payload[0]["items"]
+    assert items[0]["sizes"] == ["40", "41", "42", "43"]
+    assert items[1]["sizes"] == ["XS", "S", "XXL"]
+
+
+def test_phase1_obverse_js_strict_variant_lookup_dynamic_sizes_and_aspect_ratio():
+    from django.conf import settings
+
+    js = (settings.BASE_DIR / "static" / "js" / "obverse.js").read_text(encoding="utf-8")
+    css = (settings.BASE_DIR / "static" / "css" / "obverse.css").read_text(encoding="utf-8")
+
+    # No hardcoded S/M/L/XL size loops in hotspots or QuickView
+    assert "['S', 'M', 'L', 'XL'].forEach" not in js
+    assert "getItemSizes(item)" in js
+    assert "findBestInStockVariant(item" in js
+
+    # findVariant must NOT fall back to color.variants[0] when a size is requested
+    fn_start = js.index("function findVariant(")
+    fn_end = js.index("function findBestInStockVariant(")
+    find_variant_body = js[fn_start:fn_end]
+    assert "color.variants[0] ||\n      null" not in find_variant_body.split("if (!targetSize)")[1]
+
+    # Dynamic natural aspect ratio & image onload layout
+    assert "imgEl.naturalWidth / imgEl.naturalHeight" in js
+    assert "img.addEventListener('load'" in js
+
+    # Multi-row size chips supported cleanly in CSS
+    assert "max-height: 110px;" in css
+    assert "max-height: 140px;" in css
