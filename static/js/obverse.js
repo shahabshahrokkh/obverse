@@ -377,14 +377,15 @@
     ctx.hit.style.width = `${g.subjW}px`;
     ctx.hit.style.height = `${g.subjH}px`;
 
-    const tagWidth = g.isTiny ? Math.min(176, Math.max(140, g.vw - 32)) : (g.isPhone ? 184 : 186);
-    const tagOffset = g.isPhone ? 24 : 40;
+    const tagWidth = g.isTiny ? 146 : (g.isPhone ? 156 : 186);
+    const tagOffset = g.isPhone ? 22 : 40;
     const margin = 12;
     const navEl = document.querySelector('.nav');
     const infoEl = document.getElementById('infoBox');
     const navRect = navEl ? navEl.getBoundingClientRect() : { bottom: 60 };
     const infoRect = infoEl ? infoEl.getBoundingClientRect() : null;
-    const topSafeY = Math.max(navRect.bottom + 8, g.isPhone ? 124 : 68);
+    const topSafeY = Math.max(navRect.bottom + 10, g.isPhone ? 128 : 72);
+    const placedBoxes = [];
 
     ctx.hotspots.forEach((hs) => {
       const px = g.imgLeft + g.imgW * hs.item.x;
@@ -408,7 +409,7 @@
       hs.el.classList.toggle('side-right', side === 'right');
 
       // Horizontal clamp strictly inside viewport margins
-      let tagLeft = side === 'right' ? px + tagOffset : px - tagOffset - tagWidth;
+      const tagLeft = side === 'right' ? px + tagOffset : px - tagOffset - tagWidth;
       let dx = 0;
       if (tagLeft < margin) {
         dx = margin - tagLeft;
@@ -418,9 +419,9 @@
       const finalLeft = tagLeft + dx;
       const finalRight = finalLeft + tagWidth;
 
-      // Vertical collision avoidance against top nav & bottom info block
-      const tagHeight = g.isPhone ? 116 : 114; // collapsed + touch size chips headroom
-      let tagTop = py - 24;
+      // Vertical collision avoidance against top nav, info block, and earlier tags
+      const tagHeight = g.isPhone ? 104 : 114;
+      const tagTop = py - 24;
       let dy = 0;
 
       if (
@@ -429,16 +430,33 @@
         infoRect.height > 0 &&
         finalRight > infoRect.left - 8 &&
         finalLeft < infoRect.right + 8 &&
-        tagTop + tagHeight > infoRect.top - 10
+        tagTop + tagHeight > infoRect.top - 14
       ) {
-        dy = (infoRect.top - 10) - (tagTop + tagHeight);
+        dy = (infoRect.top - 14) - (tagTop + tagHeight);
       } else if (tagTop + tagHeight > g.vh - margin) {
         dy = (g.vh - margin) - (tagTop + tagHeight);
       }
 
+      placedBoxes.forEach((box) => {
+        const horizOverlap = finalRight > box.left - 6 && finalLeft < box.right + 6;
+        const curTop = tagTop + dy;
+        const curBottom = curTop + tagHeight;
+        if (horizOverlap && curBottom > box.top - 8 && curTop < box.bottom + 8) {
+          dy = box.top - 8 - (tagTop + tagHeight);
+        }
+      });
+
       if (tagTop + dy < topSafeY) {
         dy = topSafeY - tagTop;
       }
+
+      const finalTop = tagTop + dy;
+      placedBoxes.push({
+        left: finalLeft,
+        right: finalRight,
+        top: finalTop,
+        bottom: finalTop + tagHeight,
+      });
 
       hs.tag.style.transform = `translate3d(${Math.round(dx)}px, ${Math.round(dy)}px, 0)`;
     });
@@ -947,7 +965,9 @@
     qvColorNameEl.textContent = color.name;
     qvCompEl.textContent = item.composition || 'جزئیات متریال ثبت نشده است.';
     qvFitEl.textContent = item.fit_care || 'قواره استاندارد.';
-    qvDetailLinkEl.href = item.detail_url;
+    if (qvDetailLinkEl) {
+      qvDetailLinkEl.href = item.detail_url || '/products/';
+    }
 
     qvSizeGuideLabelEl.textContent = 'راهنمای سایز ▾';
     qvSizeGuideLabelEl.classList.remove('is-error');
@@ -1669,18 +1689,11 @@
   });
 
   // ── Preload & Intro ──
-  function preloadAllImages() {
-    const promises = LOOKS.map(
-      (look) =>
-        new Promise((resolve) => {
-          const im = new Image();
-          im.onload = resolve;
-          im.onerror = resolve;
-          im.src = look.image_url;
-        })
-    );
-    const timeout = new Promise((resolve) => setTimeout(resolve, 450));
-    return Promise.race([Promise.all(promises), timeout]);
+  function preloadRemainingImages() {
+    LOOKS.slice(1).forEach((look) => {
+      const im = new Image();
+      im.src = look.image_url;
+    });
   }
 
   function revealFirstLook() {
@@ -1714,71 +1727,63 @@
           clipPath: 'inset(0 0 0 0)',
         },
       ],
-      { duration: 1500, easing: OUT, fill: 'both' }
+      { duration: 950, easing: OUT, fill: 'both' }
     );
 
-    animateWordmarkIn(look0.wordmark, 1, 40);
+    animateWordmarkIn(look0.wordmark, 1, 30);
 
+    const navEl = document.querySelector('.nav');
     document.querySelectorAll('.nav-item-in').forEach((el, idx) => {
       el.animate([{ transform: 'translateY(-120%)' }, { transform: 'translateY(0)' }], {
-        duration: 700,
-        delay: idx * 50,
+        duration: 500,
+        delay: idx * 35,
         easing: OUT,
         fill: 'both',
       });
     });
+    if (navEl) {
+      setTimeout(() => navEl.classList.add('is-ready'), 780);
+    }
 
-    setTimeout(() => animateHotspotsIn(activeLayer, 0), 700);
+    setTimeout(() => animateHotspotsIn(activeLayer, 0), 380);
+    setTimeout(preloadRemainingImages, 450);
     requestAnimationFrame(parallaxLoop);
   }
 
-  async function runIntro() {
-    await preloadAllImages();
+  function finishLoaderImmediate() {
+    if (!loaderEl) return;
+    loaderEl.classList.add('is-done');
+    loaderEl.style.display = 'none';
+  }
 
+  function runIntro() {
     if (REC_MODE) {
-      loaderEl.style.display = 'none';
-      loaderEl.classList.add('is-done');
+      finishLoaderImmediate();
       revealFirstLook();
       return;
     }
 
+    // Reveal Look 01 immediately while fast curtain wipes cleanly over ~280ms
+    revealFirstLook();
+
     const chars = Array.from(document.querySelectorAll('.loader-char > i'));
     chars.forEach((el, i) => {
       el.animate([{ transform: 'translateY(115%)' }, { transform: 'translateY(0)' }], {
-        duration: 240,
-        delay: i * 16,
+        duration: 160,
+        delay: i * 10,
         easing: OUT,
         fill: 'forwards',
       });
     });
 
-    const start = performance.now();
-    function stepCounter(now) {
-      const p = Math.min(1, (now - start) / 280);
-      loaderCountEl.textContent = String(Math.round(p * 100)).padStart(3, '0');
-      if (p < 1) requestAnimationFrame(stepCounter);
-    }
-    requestAnimationFrame(stepCounter);
+    if (loaderCountEl) loaderCountEl.textContent = '100';
 
     setTimeout(() => {
-      chars.forEach((el, i) => {
-        el.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-115%)' }], {
-          duration: 220,
-          delay: i * 12,
-          easing: EXIT,
-          fill: 'forwards',
-        });
-      });
-      loaderEl.animate(
-        [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 100% 0)' }],
-        { duration: 380, delay: 40, easing: EASE, fill: 'forwards' }
-      ).finished.then(() => {
-        loaderEl.classList.add('is-done');
-        loaderEl.style.display = 'none';
-      }).catch(() => {});
-
-      setTimeout(revealFirstLook, 120);
-    }, 280);
+      if (loaderEl) {
+        loaderEl.classList.add('is-wiping');
+      }
+      setTimeout(finishLoaderImmediate, 320);
+    }, 160);
   }
 
   runIntro();
