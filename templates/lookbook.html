@@ -6,10 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ STORE_NAME }} | {{ STORE_TAGLINE }}</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600&display=swap">
     <style>
+        @font-face {
+            font-family: 'Inter Tight';
+            src: url('{% static "fonts/InterTight-Variable.woff2" %}') format('woff2');
+            font-weight: 200 600;
+            font-style: normal;
+            font-display: swap;
+        }
         @font-face {
             font-family: 'Vazirmatn';
             src: url('{% static "fonts/Vazirmatn-Regular.woff2" %}') format('woff2');
@@ -25,7 +29,7 @@
             font-display: swap;
         }
     </style>
-    <link rel="stylesheet" href="{% static 'css/obverse.css' %}?v=20261210-05">
+    <link rel="stylesheet" href="{% static 'css/obverse.css' %}?v=20261210-06">
 </head>
 <body class="custom-cursor">
 
@@ -265,7 +269,7 @@
                             </details>
                             <details>
                                 <summary><span>ارسال و بازگشت</span><span class="plus">+</span></summary>
-                                <div class="det-body" dir="rtl">ارسال سریع به سراسر کشور. برای سبدهای بالای ۵,۰۰۰,۰۰۰ تومان ارسال رایگان است.</div>
+                                <div class="det-body" dir="rtl">ارسال سریع به سراسر کشور.{% if FREE_SHIPPING_THRESHOLD %} برای سبدهای بالای {{ FREE_SHIPPING_THRESHOLD|format_price }} ارسال رایگان است.{% endif %}</div>
                             </details>
                         </div>
                         <a id="qvDetailLink" href="{{ lookbook_data.0.items.0.detail_url|default:'/products/' }}" class="qv-full-link" dir="rtl">
@@ -331,7 +335,7 @@
         <!-- Index Overlay -->
         <section id="indexOverlay" class="index-overlay" aria-hidden="true">
             <div class="overlay-head" dir="rtl">
-                <span>فهرست کالکشن‌ها — <span class="ltr-iso" dir="ltr">AW26 / SS27</span></span>
+                <span>فهرست کالکشن‌ها — <span class="ltr-iso" dir="ltr">{{ STORE_SEASON_LABEL }}</span></span>
                 <div class="index-head-actions">
                     <a href="{% url 'products:list' %}" class="nav-link" dir="rtl">کاتالوگ کامل</a>
                     <button type="button" id="indexClose" class="close-round" aria-label="بستن">&times;</button>

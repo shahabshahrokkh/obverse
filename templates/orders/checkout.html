@@ -6,9 +6,9 @@
 {% block content %}
 <div class="space-y-6">
 
-    <div class="pb-4 border-b border-gray-200">
-        <h1 class="text-2xl font-bold text-gray-900">تسویه‌حساب و انتخاب آدرس تحویل</h1>
-        <p class="text-xs text-gray-500 mt-1">آدرس تحویل‌گیرنده و روش ارسال مرسوله را انتخاب کنید.</p>
+    <div class="pb-4 border-b border-black/15">
+        <h1 class="text-2xl font-medium text-[#0d0d0d]">تسویه‌حساب و انتخاب آدرس تحویل</h1>
+        <p class="text-xs text-[#8b8b8b] mt-1">آدرس تحویل‌گیرنده و روش ارسال مرسوله را انتخاب کنید.</p>
     </div>
 
     <form action="{% url 'orders:checkout' %}"
@@ -65,8 +65,8 @@
                             {% endfor %}
                         </div>
                     {% else %}
-                        <div class="p-6 text-center rounded-xl bg-gray-50 border border-dashed border-gray-300 space-y-3">
-                            <p class="text-xs text-gray-500">شما هنوز هیچ آدرسی ثبت نکرده‌اید.</p>
+                        <div class="p-6 text-center rounded-[3px] bg-white border border-dashed border-black/25 space-y-3">
+                            <p class="text-xs text-[#8b8b8b]">شما هنوز هیچ آدرسی ثبت نکرده‌اید.</p>
                             <a href="{% url 'accounts:address_create' %}?next={% url 'orders:checkout' %}"
                                class="btn-primary text-xs inline-block">
                                 ثبت اولین آدرس تحویل &larr;
@@ -144,40 +144,40 @@
             </div>
 
             <!-- Order Review & Summary (Col 3) -->
-            <div class="bg-white rounded-2xl border border-gray-200 p-6 space-y-5 sticky top-24 shadow-xs">
-                <h2 class="text-base font-bold text-gray-900 pb-3 border-b border-gray-100">
+            <div class="bg-[#f2f2f2] rounded-[3px] border border-black/15 p-6 space-y-5 sticky top-24">
+                <h2 class="text-sm font-medium text-[#0d0d0d] pb-3 border-b border-black/10">
                     بررسی سفارش
                 </h2>
 
                 <!-- Items Mini List -->
-                <div class="space-y-3 max-h-56 overflow-y-auto divide-y divide-gray-100">
+                <div class="space-y-3 max-h-56 overflow-y-auto divide-y divide-black/10">
                     {% for item in summary.items %}
                     <div class="pt-2 flex items-center justify-between text-xs">
                         <div class="truncate max-w-44">
-                            <span class="font-bold text-gray-900 block truncate">{{ item.product_title }}</span>
-                            <span class="text-gray-500 text-[11px]">{{ item.variant_name }} &times; {{ item.quantity|persian_digits }}</span>
+                            <span class="font-medium text-[#0d0d0d] block truncate">{{ item.product_title }}</span>
+                            <span class="text-[#8b8b8b] text-[11px]">{{ item.variant_name }} &times; {{ item.quantity|persian_digits }}</span>
                         </div>
-                        <span class="font-semibold text-gray-800">{{ item.line_total|format_price }}</span>
+                        <span class="font-medium text-[#0d0d0d] tabular-nums">{{ item.line_total|format_price }}</span>
                     </div>
                     {% endfor %}
                 </div>
 
-                <div class="space-y-2.5 text-xs pt-3 border-t border-gray-100">
-                    <div class="flex items-center justify-between text-gray-600">
+                <div class="space-y-2.5 text-xs pt-3 border-t border-black/10">
+                    <div class="flex items-center justify-between text-[#666]">
                         <span>مبلغ اقلام:</span>
-                        <span class="font-bold text-gray-900">{{ summary.subtotal|format_price }}</span>
+                        <span class="font-medium text-[#0d0d0d] tabular-nums">{{ summary.subtotal|format_price }}</span>
                     </div>
 
                     {% if summary.total_discount > 0 %}
-                    <div class="flex items-center justify-between text-emerald-600 font-semibold">
+                    <div class="flex items-center justify-between text-emerald-700 font-medium">
                         <span>تخفیف کل:</span>
-                        <span>{{ summary.total_discount|format_price }}</span>
+                        <span class="tabular-nums">{{ summary.total_discount|format_price }}</span>
                     </div>
                     {% endif %}
 
-                    <div class="flex items-center justify-between text-gray-600">
+                    <div class="flex items-center justify-between text-[#666]">
                         <span>هزینه ارسال:</span>
-                        <span class="font-bold"
+                        <span class="font-medium tabular-nums"
                               :class="shippingCostClass"
                               x-text="shippingText">
                             {% if methods_with_cost.0.cost == 0 %}

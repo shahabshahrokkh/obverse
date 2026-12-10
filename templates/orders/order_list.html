@@ -19,18 +19,18 @@
     {% if orders %}
         <div class="space-y-4">
             {% for order in orders %}
-            <div class="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="bg-[#f2f2f2] rounded-[3px] border border-black/15 p-5 sm:p-6 space-y-4">
                 <!-- Order Header Row -->
-                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gray-100 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-black/10 text-xs">
                     <div class="flex items-center gap-4">
-                        <span class="font-bold text-gray-900">شماره سفارش:</span>
-                        <span class="font-mono text-sm text-[#0d0d0d] font-bold" dir="ltr">{{ order.order_number }}</span>
+                        <span class="font-medium text-[#0d0d0d]">شماره سفارش:</span>
+                        <span class="font-display text-sm text-[#0d0d0d] font-medium" dir="ltr">{{ order.order_number }}</span>
                     </div>
 
                     <div class="flex items-center gap-4">
-                        <span class="text-gray-500">{{ order.created_at|shamsi_datetime }}</span>
+                        <span class="text-[#8b8b8b]">{{ order.created_at|shamsi_datetime }}</span>
                         <!-- Status Badge -->
-                        <span class="px-2.5 py-1 rounded-md text-xs font-bold border {{ order.status|order_status_badge_class }}">
+                        <span class="px-2.5 py-1 rounded-[2px] text-xs font-medium border {{ order.status|order_status_badge_class }}">
                             {{ order.get_status_display }}
                         </span>
                     </div>
@@ -39,19 +39,19 @@
                 <!-- Order Content Summary -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div class="space-y-1 text-xs">
-                        <p class="text-gray-700">
-                            تحویل‌گیرنده: <strong class="text-gray-900">{{ order.recipient_name }}</strong>
+                        <p class="text-[#444]">
+                            تحویل‌گیرنده: <strong class="text-[#0d0d0d]">{{ order.recipient_name }}</strong>
                             ({{ order.province_name }}، {{ order.city_name }})
                         </p>
-                        <p class="text-gray-500">
-                            تعداد اقلام: <strong>{{ order.lines.count|persian_digits }} ردیف کالا</strong> | روش ارسال: {{ order.shipping_method_name }}
+                        <p class="text-[#8b8b8b]">
+                            تعداد اقلام: <strong class="text-[#0d0d0d]">{{ order.lines.count|persian_digits }} ردیف کالا</strong> | روش ارسال: {{ order.shipping_method_name }}
                         </p>
                     </div>
 
-                    <div class="flex items-center justify-between sm:justify-end gap-6 pt-3 sm:pt-0 border-t sm:border-0 border-gray-100">
+                    <div class="flex items-center justify-between sm:justify-end gap-6 pt-3 sm:pt-0 border-t sm:border-0 border-black/10">
                         <div class="text-end">
-                            <span class="block text-[11px] text-gray-400">مبلغ کل سفارش:</span>
-                            <span class="text-base font-extrabold text-gray-900">
+                            <span class="block text-[11px] text-[#8b8b8b]">مبلغ کل سفارش:</span>
+                            <span class="text-base font-medium text-[#1747e6] tabular-nums">
                                 {{ order.total|format_price }}
                             </span>
                         </div>
@@ -70,14 +70,14 @@
         {% include "components/pagination.html" with page_obj=page_obj %}
     {% else %}
         <!-- Empty Orders State -->
-        <div class="bg-white rounded-2xl border border-gray-200 p-12 text-center space-y-4 max-w-md mx-auto">
-            <div class="w-16 h-16 rounded-full bg-[#f2f2f2] text-[#0d0d0d] border border-black/10 mx-auto flex items-center justify-center">
+        <div class="bg-[#f2f2f2] rounded-[3px] border border-black/15 p-12 text-center space-y-4 max-w-md mx-auto">
+            <div class="w-16 h-16 rounded-[3px] bg-white text-[#0d0d0d] border border-black/10 mx-auto flex items-center justify-center">
                 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
                 </svg>
             </div>
-            <h2 class="text-base font-bold text-gray-900">هنوز سفارشی ثبت نکرده‌اید</h2>
-            <p class="text-xs text-gray-500">
+            <h2 class="text-base font-medium text-[#0d0d0d]">هنوز سفارشی ثبت نکرده‌اید</h2>
+            <p class="text-xs text-[#8b8b8b]">
                 سفارش‌های ثبت‌شده شما در این صفحه قابل پیگیری خواهند بود.
             </p>
             <a href="{% url 'products:list' %}"

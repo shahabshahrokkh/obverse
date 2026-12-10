@@ -9,21 +9,21 @@
         <div class="w-16 h-16 mx-auto mb-4 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl font-bold">
             ✓
         </div>
-        <h1 class="text-2xl font-bold text-gray-800 mb-2">پرداخت با موفقیت انجام شد</h1>
-        <p class="text-gray-600 mb-6">{{ message }}</p>
+        <h1 class="text-xl font-medium text-[#0d0d0d] mb-2">پرداخت با موفقیت انجام شد</h1>
+        <p class="text-xs text-[#666] mb-6">{{ message }}</p>
 
-        <div class="bg-gray-50 p-4 rounded-xl text-right text-sm space-y-2 mb-6 border border-gray-100">
+        <div class="bg-white p-4 rounded-[3px] text-right text-xs space-y-2 mb-6 border border-black/10">
             <div class="flex justify-between">
-                <span class="text-gray-500">شماره سفارش:</span>
-                <span class="font-medium text-gray-800">{{ order.order_number }}</span>
+                <span class="text-[#8b8b8b]">شماره سفارش:</span>
+                <span class="font-medium text-[#0d0d0d] font-display" dir="ltr">{{ order.order_number }}</span>
             </div>
             <div class="flex justify-between">
-                <span class="text-gray-500">کد رهگیری بانکی (Ref ID):</span>
-                <span class="font-mono font-medium text-gray-800">{{ ref_id }}</span>
+                <span class="text-[#8b8b8b]">کد رهگیری بانکی (Ref ID):</span>
+                <span class="font-display font-medium text-[#0d0d0d]" dir="ltr">{{ ref_id }}</span>
             </div>
             <div class="flex justify-between">
-                <span class="text-gray-500">مبلغ پرداختی:</span>
-                <span class="font-medium text-gray-800">{{ payment.amount_toman|format_price }}</span>
+                <span class="text-[#8b8b8b]">مبلغ پرداختی:</span>
+                <span class="font-medium text-[#1747e6] tabular-nums">{{ payment.amount_toman|format_price }}</span>
             </div>
         </div>
 
@@ -35,14 +35,14 @@
         <div class="w-16 h-16 mx-auto mb-4 bg-red-100 text-red-600 rounded-full flex items-center justify-center text-3xl font-bold">
             ✕
         </div>
-        <h1 class="text-2xl font-bold text-gray-800 mb-2">پرداخت ناموفق بود</h1>
-        <p class="text-gray-600 mb-6">{{ message|default:error_message }}</p>
+        <h1 class="text-xl font-medium text-[#0d0d0d] mb-2">پرداخت ناموفق بود</h1>
+        <p class="text-xs text-[#666] mb-6">{{ message|default:error_message }}</p>
 
         {% if order %}
-        <div class="bg-gray-50 p-4 rounded-xl text-right text-sm space-y-2 mb-6 border border-gray-100">
+        <div class="bg-white p-4 rounded-[3px] text-right text-xs space-y-2 mb-6 border border-black/10">
             <div class="flex justify-between">
-                <span class="text-gray-500">شماره سفارش:</span>
-                <span class="font-medium text-gray-800">{{ order.order_number }}</span>
+                <span class="text-[#8b8b8b]">شماره سفارش:</span>
+                <span class="font-medium text-[#0d0d0d] font-display" dir="ltr">{{ order.order_number }}</span>
             </div>
         </div>
         {% endif %}
@@ -50,12 +50,12 @@
         <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
             {% if order %}
             <a href="{% url 'orders:detail' order.order_number %}"
-               class="btn-primary w-full sm:w-auto px-6 py-2.5 text-sm">
+               class="btn-primary w-full sm:w-auto px-6 py-2.5 text-xs">
                 تلاش مجدد برای پرداخت سفارش &larr;
             </a>
             {% endif %}
             <a href="{% url 'home' %}"
-               class="w-full sm:w-auto px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-sm rounded-xl transition-all">
+               class="w-full sm:w-auto px-6 py-2.5 bg-white border border-black/20 hover:border-[#0d0d0d] text-[#0d0d0d] font-medium text-xs rounded-[3px] transition-colors">
                 بازگشت به فروشگاه
             </a>
         </div>

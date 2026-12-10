@@ -1647,3 +1647,80 @@ def test_phase3_color_gallery_all_sizes_single_default_and_specs_mapping(
     js = (dj_settings.BASE_DIR / "static" / "js" / "product_detail.js").read_text(encoding="utf-8")
     assert "if (v.image_url)" in js
     assert "this.activeImage = String(v.image_url);" in js
+
+
+@pytest.mark.django_db
+def test_phase5_self_hosted_fonts_and_dynamic_season_and_shipping_threshold(client):
+    from django.conf import settings as dj_settings
+    from django.core.management import call_command
+    from django.test import override_settings
+
+    from config.settings.base import CONTENT_SECURITY_POLICY
+
+    call_command("seed_obverse_looks")
+    ShippingMethod.objects.create(
+        code="phase5_ship",
+        name="پست پیشتاز",
+        cost=100_000,
+        delivery_min_days=1,
+        delivery_max_days=3,
+        free_over_amount=7_500_000,
+        is_active=True,
+        display_order=1,
+    )
+
+    assert (dj_settings.BASE_DIR / "static" / "fonts" / "InterTight-Variable.woff2").exists()
+    assert "https://fonts.googleapis.com" not in CONTENT_SECURITY_POLICY["DIRECTIVES"]["style-src"]
+    assert "https://fonts.gstatic.com" not in CONTENT_SECURITY_POLICY["DIRECTIVES"]["font-src"]
+
+    with override_settings(STORE_SEASON_LABEL="FW27 / SS28"):
+        res_home = client.get(reverse("home"))
+        res_list = client.get(reverse("products:list"))
+
+    for res in (res_home, res_list):
+        assert res.status_code == 200
+        html = res.content.decode("utf-8")
+        assert "fonts.googleapis.com" not in html
+        assert "InterTight-Variable.woff2" in html
+        assert "font-display: swap;" in html
+        assert "FW27 / SS28" in html
+        assert "۷,۵۰۰,۰۰۰ تومان" in html
+        assert "۵,۰۰۰,۰۰۰ تومان" not in html
+
+
+@pytest.mark.django_db
+def test_phase5_order_detail_persian_digits_and_unified_studio_templates(
+    client, user, address, shipping_method, variant
+):
+    from django.conf import settings as dj_settings
+
+    client.force_login(user)
+    cart = CartService.get_or_create_cart(user=user)
+    CartService.add_item(cart=cart, variant=variant, quantity=3)
+    client.post(
+        reverse("orders:checkout"),
+        {
+            "address_id": address.id,
+            "shipping_method_id": shipping_method.id,
+            "checkout_token": "tok-phase5-detail",
+        },
+    )
+    order = Order.objects.get(user=user)
+    detail_html = client.get(
+        reverse("orders:detail", kwargs={"order_number": order.order_number})
+    ).content.decode("utf-8")
+    assert "۳ عدد" in detail_html
+
+    for rel in (
+        "templates/cart/cart_detail.html",
+        "templates/orders/checkout.html",
+        "templates/orders/order_detail.html",
+        "templates/orders/order_list.html",
+        "templates/accounts/profile.html",
+        "templates/accounts/address_form.html",
+        "templates/accounts/wholesale_form.html",
+        "templates/payments/callback.html",
+    ):
+        txt = (dj_settings.BASE_DIR / rel).read_text(encoding="utf-8")
+        assert "rounded-2xl" not in txt, rel
+        assert "bg-emerald-600" not in txt, rel

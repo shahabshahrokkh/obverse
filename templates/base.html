@@ -6,12 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{{ STORE_TAGLINE }}{% endblock %} | {{ STORE_NAME }}</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600&display=swap">
 
-    <!-- Local Vazirmatn Font -->
+    <!-- Self-hosted Bilingual Fonts (Inter Tight + Vazirmatn) -->
     <style>
+        @font-face {
+            font-family: 'Inter Tight';
+            src: url('{% static "fonts/InterTight-Variable.woff2" %}') format('woff2');
+            font-weight: 200 600;
+            font-style: normal;
+            font-display: swap;
+        }
         @font-face {
             font-family: 'Vazirmatn';
             src: url('{% static "fonts/Vazirmatn-Regular.woff2" %}') format('woff2');
@@ -41,8 +45,10 @@
         <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
             <div class="flex items-center gap-3">
                 <span class="font-display tracking-[0.16em] uppercase text-white font-medium" dir="ltr">{{ STORE_NAME }} · {{ STORE_SEASON_LABEL }}</span>
+                {% if FREE_SHIPPING_THRESHOLD %}
                 <span class="hidden sm:inline text-white/25">|</span>
-                <span class="hidden sm:inline text-white/70">ارسال رایگان برای سفارش‌های بالای ۵,۰۰۰,۰۰۰ تومان</span>
+                <span class="hidden sm:inline text-white/70">ارسال رایگان برای سفارش‌های بالای {{ FREE_SHIPPING_THRESHOLD|format_price }}</span>
+                {% endif %}
             </div>
             <div class="flex items-center gap-4">
                 {% if not user.is_authenticated or user.customer_group == 'retail' %}

@@ -6,13 +6,13 @@
 {% block content %}
 <div class="max-w-4xl mx-auto space-y-6">
     <!-- Header card -->
-    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="bg-[#f2f2f2] p-6 rounded-[3px] border border-black/15 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">{{ user.first_name }} {{ user.last_name }}</h1>
-            <p class="text-gray-500 text-sm mt-1 dir-ltr inline-block">{{ user.phone_number }}</p>
+            <h1 class="text-2xl font-medium text-[#0d0d0d]">{{ user.first_name }} {{ user.last_name }}</h1>
+            <p class="text-[#8b8b8b] text-sm mt-1 dir-ltr inline-block font-display">{{ user.phone_number }}</p>
             {% if user.email %}
-            <span class="text-gray-400 mx-2">•</span>
-            <span class="text-gray-500 text-sm dir-ltr inline-block">{{ user.email }}</span>
+            <span class="text-[#8b8b8b] mx-2">•</span>
+            <span class="text-[#8b8b8b] text-sm dir-ltr inline-block">{{ user.email }}</span>
             {% endif %}
         </div>
         <div class="flex items-center gap-3">
@@ -30,11 +30,11 @@
     <!-- Quick Links Grid -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <!-- Orders Card -->
-        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col justify-between">
+        <div class="bg-[#f2f2f2] p-6 rounded-[3px] border border-black/15 flex flex-col justify-between">
             <div>
                 <div class="flex justify-between items-center mb-3">
-                    <h2 class="text-base font-bold text-gray-900">سفارش‌های من</h2>
-                    <span class="text-[11px] text-[#0d0d0d] bg-[#f2f2f2] border border-black/15 px-2 py-0.5 rounded-[2px] font-medium">پیگیری</span>
+                    <h2 class="text-base font-medium text-[#0d0d0d]">سفارش‌های من</h2>
+                    <span class="text-[11px] text-[#0d0d0d] bg-white border border-black/15 px-2 py-0.5 rounded-[2px] font-medium">پیگیری</span>
                 </div>
                 <p class="text-xs text-[#8b8b8b] leading-relaxed">
                     مشاهده سوابق خرید، وضعیت تحویل مرسولات و پرداخت فاکتورها.
@@ -46,22 +46,22 @@
         </div>
 
         <!-- Addresses -->
-        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <div class="bg-[#f2f2f2] p-6 rounded-[3px] border border-black/15">
             <div class="flex justify-between items-center mb-4">
-                <h2 class="text-lg font-bold text-gray-900">دفترچه آدرس‌ها</h2>
+                <h2 class="text-base font-medium text-[#0d0d0d]">دفترچه آدرس‌ها</h2>
                 <a href="{% url 'accounts:address_create' %}" class="text-xs font-medium text-[#0d0d0d] underline underline-offset-4 hover:text-[#1747e6]">+ افزودن آدرس</a>
             </div>
             {% if addresses %}
             <div class="space-y-3">
                 {% for address in addresses|slice:":2" %}
-                <div class="p-3 rounded-lg border border-gray-100 bg-gray-50 text-sm">
+                <div class="p-3 rounded-[3px] border border-black/10 bg-white text-sm">
                     <div class="flex justify-between items-center mb-1">
-                        <span class="font-medium text-gray-900">{{ address.recipient_name }}</span>
+                        <span class="font-medium text-[#0d0d0d]">{{ address.recipient_name }}</span>
                         {% if address.is_default %}
-                        <span class="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">پیش‌فرض</span>
+                        <span class="text-[11px] bg-[#0d0d0d] text-white px-2 py-0.5 rounded-[2px]">پیش‌فرض</span>
                         {% endif %}
                     </div>
-                    <p class="text-gray-600 text-xs">{{ address.province.name }}، {{ address.city.name }} - {{ address.address_line }}</p>
+                    <p class="text-[#666] text-xs">{{ address.province.name }}، {{ address.city.name }} - {{ address.address_line }}</p>
                 </div>
                 {% endfor %}
             </div>
@@ -69,12 +69,12 @@
                 <a href="{% url 'accounts:address_list' %}" class="text-xs text-[#0d0d0d] underline underline-offset-4 hover:text-[#1747e6]">مشاهده همه آدرس‌ها &larr;</a>
             </div>
             {% else %}
-            <p class="text-sm text-gray-500 py-4 text-center">هنوز هیچ آدرسی ثبت نکرده‌اید.</p>
+            <p class="text-sm text-[#8b8b8b] py-4 text-center">هنوز هیچ آدرسی ثبت نکرده‌اید.</p>
             {% endif %}
         </div>
 
         <!-- Wholesale Status -->
-        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-col justify-between">
+        <div class="bg-[#f2f2f2] p-6 rounded-[3px] border border-black/15 flex flex-col justify-between">
             {% if user.customer_group != 'retail' %}
             <div>
                 <div class="flex justify-between items-center mb-4">

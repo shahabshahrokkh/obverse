@@ -4,20 +4,20 @@
 {% block title %}درخواست همکاری عمده{% endblock %}
 
 {% block content %}
-<div class="max-w-xl mx-auto bg-white p-8 rounded-2xl shadow-xs border border-gray-200">
-    <div class="flex items-center gap-3.5 mb-6 pb-5 border-b border-gray-100">
+<div class="max-w-xl mx-auto bg-[#f2f2f2] p-8 rounded-[3px] border border-black/15">
+    <div class="flex items-center gap-3.5 mb-6 pb-5 border-b border-black/10">
         <div class="w-12 h-12 bg-[#0d0d0d] text-white rounded-[3px] flex items-center justify-center shrink-0">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
         </div>
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">درخواست همکاری عمده و سازمانی</h1>
-            <p class="text-xs text-gray-500 mt-1">پس از بررسی مدارک، سطح تخفیف همکار برای حساب شما فعال می‌شود</p>
+            <h1 class="text-xl font-medium text-[#0d0d0d]">درخواست همکاری عمده و سازمانی</h1>
+            <p class="text-xs text-[#8b8b8b] mt-1">پس از بررسی مدارک، سطح تخفیف همکار برای حساب شما فعال می‌شود</p>
         </div>
     </div>
 
     {% if pending_app %}
-    <div class="bg-amber-50/70 border border-amber-200 p-6 rounded-2xl text-center space-y-3">
-        <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-2xl flex items-center justify-center mx-auto text-xl">⏳</div>
+    <div class="bg-white border border-black/15 p-6 rounded-[3px] text-center space-y-3">
+        <div class="w-12 h-12 bg-[#f2f2f2] text-[#0d0d0d] border border-black/15 rounded-[3px] flex items-center justify-center mx-auto text-xl">⏳</div>
         <h3 class="font-bold text-amber-900 text-base">شما یک درخواست در حال بررسی دارید</h3>
         <p class="text-xs text-amber-800 leading-relaxed max-w-md mx-auto">
             درخواست ثبت‌شده برای «{{ pending_app.company_name }}» در تاریخ {{ pending_app.created_at|shamsi_date }} با موفقیت ثبت شده و در نوبت کارشناسی قرار دارد.
@@ -112,7 +112,7 @@
             {% endif %}
         </div>
 
-        <div class="p-4 bg-slate-50/80 rounded-2xl border border-dashed border-slate-300 space-y-2">
+        <div class="p-4 bg-white rounded-[3px] border border-dashed border-black/25 space-y-2">
             <div class="flex items-center gap-2">
                 <svg class="w-5 h-5 text-[#0d0d0d] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
                 <label class="block text-sm font-bold text-gray-900">تصویر پروانه کسب یا اساسنامه شرکت</label>

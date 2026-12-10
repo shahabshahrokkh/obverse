@@ -6,10 +6,10 @@
 {% block content %}
 <div class="space-y-6">
 
-    <div class="flex items-center justify-between pb-4 border-b border-gray-200">
+    <div class="flex items-center justify-between pb-4 border-b border-black/15">
         <div>
-            <h1 class="text-2xl font-bold text-gray-900">سبد خرید شما</h1>
-            <p class="text-xs text-gray-500 mt-1">
+            <h1 class="text-2xl font-medium text-[#0d0d0d]">سبد خرید شما</h1>
+            <p class="text-xs text-[#8b8b8b] mt-1">
                 {% if summary.is_empty %}
                     سبد خرید شما خالی است.
                 {% else %}
@@ -47,11 +47,11 @@
     {% else %}
         <!-- Stock Issue Warning -->
         {% if summary.has_stock_issues %}
-        <div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-center gap-3">
+        <div class="p-4 rounded-[3px] bg-red-50 border border-red-200 text-red-800 text-xs flex items-center gap-3">
             <svg class="w-5 h-5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
             </svg>
-            <span class="font-semibold">
+            <span class="font-medium">
                 برخی از اقلام سبد خرید موجودی کافی در انبار ندارند. لطفاً قبل از تسویه‌حساب تعداد آن‌ها را کاهش دهید یا حذف کنید.
             </span>
         </div>
@@ -63,7 +63,7 @@
             <!-- Item Lines (Col 1 & 2) -->
             <div class="lg:col-span-2 space-y-4">
                 {% for item in summary.items %}
-                <div class="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 {% if not item.in_stock %}border-red-300 bg-red-50/20{% endif %}">
+                <div class="bg-[#f2f2f2] rounded-[3px] border border-black/10 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 {% if not item.in_stock %}border-red-300 bg-red-50/30{% endif %}">
 
                     <!-- Info -->
                     <div class="flex items-center gap-4 flex-1">
@@ -85,7 +85,7 @@
                             {% endif %}
                         </a>
                         <div>
-                            <h3 class="font-bold text-sm text-gray-900 leading-snug">
+                            <h3 class="font-medium text-sm text-[#0d0d0d] leading-snug">
                                 {% if item.product_slug %}
                                     <a href="{% url 'products:detail' slug=item.product_slug %}" class="hover:text-[#1747e6] transition-colors">
                                         {{ item.product_title }}
@@ -99,7 +99,7 @@
                             </div>
 
                             {% if not item.in_stock %}
-                                <span class="inline-block mt-1 text-xs text-red-600 font-bold">
+                                <span class="inline-block mt-1 text-xs text-red-700 font-medium">
                                     موجودی انبار فقط {{ item.available_stock|persian_digits }} عدد است
                                 </span>
                             {% endif %}
@@ -107,25 +107,25 @@
                     </div>
 
                     <!-- Quantity Updater & Line Price -->
-                    <div class="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-0 border-gray-100">
+                    <div class="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-0 border-black/10">
 
                         <!-- Update Form -->
                         <form action="{% url 'cart:update' item_id=item.item_id %}" method="post" class="flex items-center">
                             {% csrf_token %}
-                            <div class="flex items-center border border-gray-300 rounded-lg bg-white overflow-hidden">
+                            <div class="flex items-center border border-black/15 rounded-[3px] bg-white overflow-hidden">
                                 <button type="submit"
                                         name="quantity"
                                         value="{{ item.quantity|add:1 }}"
-                                        class="w-8 h-8 text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold text-sm">
+                                        class="w-8 h-8 text-[#0d0d0d] hover:bg-black/5 flex items-center justify-center font-medium text-sm">
                                     +
                                 </button>
-                                <span class="w-10 h-8 flex items-center justify-center font-bold text-xs" dir="ltr">
+                                <span class="w-10 h-8 flex items-center justify-center font-medium text-xs tabular-nums" dir="ltr">
                                     {{ item.quantity|persian_digits }}
                                 </span>
                                 <button type="submit"
                                         name="quantity"
                                         value="{{ item.quantity|add:-1 }}"
-                                        class="w-8 h-8 text-gray-600 hover:bg-gray-100 flex items-center justify-center font-bold text-sm">
+                                        class="w-8 h-8 text-[#0d0d0d] hover:bg-black/5 flex items-center justify-center font-medium text-sm">
                                     -
                                 </button>
                             </div>
@@ -133,8 +133,8 @@
 
                         <!-- Line Price -->
                         <div class="text-end min-w-28">
-                            <span class="block text-xs text-gray-400">قیمت کل ردیف:</span>
-                            <span class="text-sm font-extrabold text-gray-900">
+                            <span class="block text-xs text-[#8b8b8b]">قیمت کل ردیف:</span>
+                            <span class="text-sm font-medium text-[#0d0d0d] tabular-nums">
                                 {{ item.line_total|format_price }}
                             </span>
                         </div>
