@@ -1322,3 +1322,89 @@ def test_size_and_color_filters_reduce_results_accurately_with_partial_dataset(
     html_color = res_color.content.decode("utf-8")
     assert p_no_xl.title in html_color
     assert p_xl.title not in html_color
+
+
+@pytest.mark.django_db
+def test_product_ordering_and_csp_safe_auto_submit(client, category, brand, season):
+    from django.conf import settings
+
+    p_cheap = Product.objects.create(
+        category=category,
+        brand_collab=brand,
+        season=season,
+        code="ORD-1",
+        title="کالای ارزان",
+        slug="ord-cheap",
+        base_retail_price=100_000,
+    )
+    p_mid = Product.objects.create(
+        category=category,
+        brand_collab=brand,
+        season=season,
+        code="ORD-2",
+        title="کالای میانی",
+        slug="ord-mid",
+        base_retail_price=250_000,
+    )
+    p_exp = Product.objects.create(
+        category=category,
+        brand_collab=brand,
+        season=season,
+        code="ORD-3",
+        title="کالای گران",
+        slug="ord-exp",
+        base_retail_price=500_000,
+    )
+
+    url = reverse("products:list")
+    res_asc = client.get(url, {"ordering": "price_asc"})
+    assert [i["product"] for i in res_asc.context["products_data"]] == [p_cheap, p_mid, p_exp]
+
+    res_desc = client.get(url, {"ordering": "price_desc"})
+    assert [i["product"] for i in res_desc.context["products_data"]] == [p_exp, p_mid, p_cheap]
+
+    res_new = client.get(url, {"ordering": "newest"})
+    assert [i["product"] for i in res_new.context["products_data"]] == [p_exp, p_mid, p_cheap]
+
+    html = res_asc.content.decode("utf-8")
+    assert "onchange=" not in html
+    assert 'data-auto-submit="1"' in html
+
+    js = (settings.BASE_DIR / "static" / "js" / "base_shell.js").read_text(encoding="utf-8")
+    assert "data-auto-submit" in js
+    assert "data-confirm-message" in js
+
+
+@pytest.mark.django_db
+def test_quickview_swatches_padding_prevents_active_ring_clipping():
+    from django.conf import settings
+
+    css = (settings.BASE_DIR / "static" / "css" / "obverse.css").read_text(encoding="utf-8")
+    expected_rule = (
+        ".swatches {\n  display: flex;\n  flex-wrap: wrap;\n"
+        "  align-items: center;\n  gap: 10px;\n  padding: 6px;"
+    )
+    assert expected_rule in css
+    assert "flex-shrink: 0;" in css
+
+
+@pytest.mark.django_db
+def test_search_inputs_use_clean_generic_placeholders(client):
+    from django.core.management import call_command
+
+    call_command("seed_obverse_looks")
+
+    res_home = client.get(reverse("home"))
+    assert res_home.status_code == 200
+    home_html = res_home.content.decode("utf-8")
+    assert "ترنچ، بوت، پارکا" not in home_html
+    assert 'placeholder="نام کالا یا کد محصول..."' in home_html
+
+    res_list = client.get(reverse("products:list"))
+    assert res_list.status_code == 200
+    assert 'placeholder="جست‌وجوی محصول یا کد مدل..."' in res_list.content.decode("utf-8")
+
+    from django.conf import settings
+
+    css = (settings.BASE_DIR / "static" / "css" / "obverse.css").read_text(encoding="utf-8")
+    assert ".search-input::placeholder" in css

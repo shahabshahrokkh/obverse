@@ -1353,14 +1353,17 @@ body.fs .hint {
 
 .swatches {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-top: 10px;
+  padding: 6px;
+  margin-top: 4px;
 }
 
 .swatch {
   width: 26px;
   height: 26px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid rgba(0, 0, 0, 0.18);
   position: relative;
@@ -1708,6 +1711,12 @@ body.fs .hint {
   padding: 16px 0 12px;
   outline: none;
   color: var(--ink);
+}
+
+.search-input::placeholder {
+  font-size: clamp(18px, 2.4vw, 32px);
+  letter-spacing: 0;
+  color: var(--mute);
 }
 
 .search-meta-row {
