@@ -710,3 +710,81 @@ class TestAdminPermissions:
 
         readonly_fields = admin.get_readonly_fields(request, obj=target_user)
         assert "customer_group" not in readonly_fields
+
+    def test_address_form_exposes_cities_by_province_json_for_cascading_filter(self, client):
+        user = User.objects.create_user(phone_number="09128887766", password="pass")
+        tehran = Province.objects.create(name="تهران", code="021")
+        isfahan = Province.objects.create(name="اصفهان", code="031")
+        City.objects.create(province=tehran, name="شهریار")
+        City.objects.create(province=isfahan, name="کاشان")
+
+        client.force_login(user)
+        resp = client.get(reverse("accounts:address_create"))
+        assert resp.status_code == 200
+        html = resp.content.decode("utf-8")
+        assert "cities-by-province-data" in html
+        assert "address_form.js" in html
+        assert f'"{tehran.id}"' in html
+        assert "شهریار" in html
+        assert "کاشان" in html
+
+    def test_logout_flash_message_explains_saved_account_cart(self, client):
+        user = User.objects.create_user(phone_number="09128887755", password="pass")
+        client.force_login(user)
+        resp = client.post(reverse("accounts:logout"), follow=True)
+        assert resp.status_code == 200
+        html = resp.content.decode("utf-8")
+        assert "حساب کاربری شما تا ورود بعدی ذخیره می‌ماند" in html
+
+    def test_address_create_and_update_reject_mismatched_city_province_server_side(
+        self, client, provinces_and_cities
+    ):
+        user = User.objects.create_user(phone_number="09128887744", password="pass")
+        tehran_prov = provinces_and_cities["tehran_prov"]
+        tehran_city = provinces_and_cities["tehran_city"]
+        fars_prov = provinces_and_cities["fars_prov"]
+        shiraz_city = provinces_and_cities["shiraz_city"]
+
+        client.force_login(user)
+
+        # POST create with Tehran province + Shiraz city (belongs to Fars)
+        bad_create = client.post(
+            reverse("accounts:address_create"),
+            {
+                "recipient_name": "تست سمت سرور",
+                "recipient_phone": "09123334455",
+                "province": tehran_prov.id,
+                "city": shiraz_city.id,
+                "postal_code": "1234567890",
+                "address_line": "تهران خیابان ولیعصر",
+            },
+        )
+        assert bad_create.status_code == 200
+        assert not Address.objects.filter(user=user).exists()
+        assert bad_create.context["form"].errors.get("city")
+
+        # Valid address creation first, then invalid update attempt (Fars + Tehran city)
+        valid_addr = Address.objects.create(
+            user=user,
+            recipient_name="آدرس معتبر",
+            recipient_phone="09123334455",
+            province=fars_prov,
+            city=shiraz_city,
+            postal_code="1234567890",
+            address_line="شیراز خیابان زند",
+        )
+        bad_update = client.post(
+            reverse("accounts:address_update", kwargs={"pk": valid_addr.pk}),
+            {
+                "recipient_name": "آدرس معتبر",
+                "recipient_phone": "09123334455",
+                "province": fars_prov.id,
+                "city": tehran_city.id,
+                "postal_code": "1234567890",
+                "address_line": "تغییر نامعتبر",
+            },
+        )
+        assert bad_update.status_code == 200
+        assert bad_update.context["form"].errors.get("city")
+        valid_addr.refresh_from_db()
+        assert valid_addr.city_id == shiraz_city.id

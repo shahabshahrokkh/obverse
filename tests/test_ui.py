@@ -382,7 +382,7 @@ def test_checkout_page_renders_with_addresses_and_shipping(
     content = response.content.decode("utf-8")
     assert address.recipient_name in content
     assert shipping_method.name in content
-    assert "تأیید و ثبت سفارش" in content
+    assert "ثبت سفارش و ادامه به پرداخت" in content
 
 
 @pytest.mark.django_db
@@ -773,7 +773,7 @@ def test_catalog_and_product_detail_render_color_size_and_crop_fallback(client):
     assert "product-variants-data" in detail_html
     assert "انتخاب رنگ:" in detail_html
     assert "انتخاب سایز:" in detail_html
-    assert "LOOKBOOK DETAIL" in detail_html
+    assert "نمای جزئیات" in detail_html
 
     res_fav = client.get("/favicon.ico")
     assert res_fav.status_code == 302
@@ -949,7 +949,7 @@ def test_group2_mobile_responsive_controls_and_css_assets(client):
     html = res.content.decode("utf-8")
     assert "toggleFilters" in html
     assert "filtersPanelClass" in html
-    assert "hidden lg:block" in html
+    assert "obv-filters-aside" in html
 
     css = (settings.BASE_DIR / "static" / "css" / "obverse.css").read_text(encoding="utf-8")
     assert "height: 100vh;" in css
@@ -1063,3 +1063,262 @@ def test_hotspot_touch_interaction_uses_pointer_type_and_targets(client):
     assert ".hotspot.is-touch-open .hs-size" in css
     assert "min-height: 42px;" in css
     assert "touch-action: manipulation;" in css
+
+
+@pytest.mark.django_db
+def test_product_list_mobile_filter_panel_and_clean_query_url_links(
+    client, product, second_variant
+):
+    res = client.get(
+        reverse("products:list"),
+        {"size": "L", "color": second_variant.color_name, "ordering": "newest"},
+    )
+    assert res.status_code == 200
+    html = res.content.decode("utf-8")
+
+    # Mobile filter panel must NOT use static hidden lg:block which overrides Alpine 'is-open'
+    assert "obv-filters-aside" in html
+    assert 'class="hidden lg:block' not in html
+
+    # Active filter remove links must not have trailing '&' when rebuilding query strings
+    assert "&amp;&quot;" not in html
+    assert '&"' not in html
+    assert "color=" in html
+
+
+@pytest.mark.django_db
+def test_product_detail_no_static_bg_conflict_and_localized_detail_tag(client, product, variant):
+    res = client.get(reverse("products:detail", kwargs={"slug": product.slug}))
+    assert res.status_code == 200
+    html = res.content.decode("utf-8")
+    assert "LOOKBOOK DETAIL" not in html
+    assert 'data-color="' in html
+    assert "colorButtonClass(" in html
+    # Buttons controlled by Alpine colorButtonClass/sizeButtonClass must not mix static bg-white
+    assert 'data-color="' in html and 'hover:border-black/40"' not in html
+
+
+@pytest.mark.django_db
+def test_cart_detail_hides_raw_sku_and_shows_shipping_breakdown(
+    client, user, product, variant, shipping_method
+):
+    client.force_login(user)
+    cart = CartService.get_or_create_cart(user=user)
+    CartService.add_item(cart=cart, variant=variant, quantity=1)
+
+    res = client.get(reverse("cart:detail"))
+    assert res.status_code == 200
+    html = res.content.decode("utf-8")
+    assert variant.sku not in html
+    assert "جمع کالاها" in html
+    assert "هزینه ارسال (تخمینی)" in html
+    assert "مبلغ قابل پرداخت" in html
+
+
+@pytest.mark.django_db
+def test_checkout_shows_payment_preview_and_persian_delivery_days(
+    client, user, address, product, variant, shipping_method
+):
+    client.force_login(user)
+    cart = CartService.get_or_create_cart(user=user)
+    CartService.add_item(cart=cart, variant=variant, quantity=1)
+
+    res = client.get(reverse("orders:checkout"))
+    assert res.status_code == 200
+    html = res.content.decode("utf-8")
+    assert "درگاه زرین‌پال" in html
+    assert "روش پرداخت" in html
+    assert "ثبت سفارش و ادامه به پرداخت" in html
+    persian_min = str(shipping_method.delivery_min_days).translate(
+        str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+    )
+    assert persian_min in html
+
+
+@pytest.mark.django_db
+def test_lookbook_qv_link_and_non_blocking_preloader(client):
+    from django.conf import settings
+    from django.core.management import call_command
+
+    call_command("seed_obverse_looks")
+    res = client.get(reverse("home"))
+    assert res.status_code == 200
+    html = res.content.decode("utf-8")
+    assert 'id="qvDetailLink" href="/products/' in html
+    assert 'id="qvDetailLink" href="#"' not in html
+
+    js = (settings.BASE_DIR / "static" / "js" / "obverse.js").read_text(encoding="utf-8")
+    assert "finishLoaderImmediate" in js
+    assert "preloadRemainingImages" in js
+
+
+@pytest.mark.django_db
+def test_secondary_templates_have_zero_blue_tailwind_cta_buttons(client, user, shipping_method):
+    res_login = client.get(reverse("accounts:login"))
+    assert res_login.status_code == 200
+    login_html = res_login.content.decode("utf-8")
+    assert "SHABSHAH ACCOUNT" not in login_html
+    assert "حساب کاربری" in login_html
+
+    client.force_login(user)
+    for url_name in (
+        "accounts:profile",
+        "accounts:address_list",
+        "accounts:address_create",
+        "orders:list",
+    ):
+        res = client.get(reverse(url_name))
+        assert res.status_code == 200
+        page_html = res.content.decode("utf-8")
+        assert "bg-blue-600" not in page_html
+        assert "bg-blue-50" not in page_html
+
+
+@pytest.mark.django_db
+def test_query_url_clears_page_on_filter_change_or_removal(rf):
+    from django.template import Context, Template
+
+    req = rf.get("/products/", {"page": "3", "size": "M", "color": "مشکی", "ordering": "newest"})
+    tpl = Template(
+        "{% load core_tags %}"
+        "drop_color={% query_url color='' %}|"
+        "set_size={% query_url size='L' %}|"
+        "set_page={% query_url page=2 %}"
+    )
+    rendered = tpl.render(Context({"request": req}))
+    parts = dict(item.split("=", 1) for item in rendered.split("|"))
+
+    assert "page=" not in parts["drop_color"]
+    assert "color=" not in parts["drop_color"]
+    assert "size=M" in parts["drop_color"]
+
+    assert "page=" not in parts["set_size"]
+    assert "size=L" in parts["set_size"]
+    assert "color=" in parts["set_size"]
+
+    assert "page=2" in parts["set_page"]
+    assert "size=M" in parts["set_page"]
+
+
+@pytest.mark.django_db
+def test_cart_shipping_estimate_matches_checkout_above_and_below_threshold(
+    client, user, address, product, variant, shipping_method
+):
+    # Shipping method in fixture: cost=35_000, free_over_amount=500_000; variant=250_000
+    client.force_login(user)
+    cart = CartService.get_or_create_cart(user=user)
+    CartService.add_item(cart=cart, variant=variant, quantity=1)  # subtotal=250_000 (< 500_000)
+
+    cart_res_below = client.get(reverse("cart:detail"))
+    checkout_res_below = client.get(reverse("orders:checkout"))
+    assert cart_res_below.status_code == 200
+    assert checkout_res_below.status_code == 200
+    assert (
+        cart_res_below.context["cart_data"]["shipping_cost"]
+        == checkout_res_below.context["methods_with_cost"][0]["cost"]
+        == 35_000
+    )
+
+    # Increase to quantity=2 -> subtotal=500_000 (>= 500_000 threshold -> free shipping = 0)
+    CartService.add_item(cart=cart, variant=variant, quantity=1)
+    cart_res_above = client.get(reverse("cart:detail"))
+    checkout_res_above = client.get(reverse("orders:checkout"))
+    assert (
+        cart_res_above.context["cart_data"]["shipping_cost"]
+        == checkout_res_above.context["methods_with_cost"][0]["cost"]
+        == 0
+    )
+
+
+@pytest.mark.django_db
+def test_all_storefront_page_titles_include_brand_and_mobile_bag_drawer_safe(
+    client, user, product, variant
+):
+    from django.conf import settings
+
+    for path in (
+        reverse("products:list"),
+        reverse("accounts:login"),
+        reverse("accounts:register"),
+    ):
+        res = client.get(path)
+        assert res.status_code == 200
+        html = res.content.decode("utf-8")
+        assert "| SHABSHAH</title>" in html
+
+    client.force_login(user)
+    for path in (
+        reverse("cart:detail"),
+        reverse("accounts:profile"),
+        reverse("accounts:address_list"),
+        reverse("orders:list"),
+    ):
+        res = client.get(path)
+        assert res.status_code == 200
+        assert "| SHABSHAH</title>" in res.content.decode("utf-8")
+
+    css = (settings.BASE_DIR / "static" / "css" / "obverse.css").read_text(encoding="utf-8")
+    assert "max-width: min(440px, 100vw);" in css
+    assert "max-width: 100vw;" in css
+
+
+@pytest.mark.django_db
+def test_size_and_color_filters_reduce_results_accurately_with_partial_dataset(
+    client, category, brand, season
+):
+    p_xl = Product.objects.create(
+        category=category,
+        brand_collab=brand,
+        season=season,
+        code="XL-ONLY",
+        title="کاپشن دارای سایز بزرگ",
+        slug="jacket-with-xl",
+        base_retail_price=300_000,
+    )
+    ProductVariant.objects.create(
+        product=p_xl,
+        name="زیتونی / XL",
+        color_name="زیتونی",
+        color_code="#4a4c48",
+        size="XL",
+        sku="SKU-JKT-XL",
+        stock=5,
+    )
+
+    p_no_xl = Product.objects.create(
+        category=category,
+        brand_collab=brand,
+        season=season,
+        code="S-ONLY",
+        title="شلوار بدون سایز بزرگ",
+        slug="trouser-no-xl",
+        base_retail_price=200_000,
+    )
+    ProductVariant.objects.create(
+        product=p_no_xl,
+        name="ذغالی / S",
+        color_name="ذغالی",
+        color_code="#1d1d1d",
+        size="S",
+        sku="SKU-TRS-S",
+        stock=5,
+    )
+
+    url = reverse("products:list")
+    res_all = client.get(url)
+    assert res_all.context["total_results"] == 2
+
+    res_xl = client.get(url, {"size": "XL"})
+    assert res_xl.status_code == 200
+    assert res_xl.context["total_results"] == 1
+    html_xl = res_xl.content.decode("utf-8")
+    assert "نمایش ۱ کالا" in html_xl
+    assert p_xl.title in html_xl
+    assert p_no_xl.title not in html_xl
+
+    res_color = client.get(url, {"color": "ذغالی"})
+    assert res_color.status_code == 200
+    assert res_color.context["total_results"] == 1
+    html_color = res_color.content.decode("utf-8")
+    assert p_no_xl.title in html_color
+    assert p_xl.title not in html_color
