@@ -42,3 +42,21 @@ if (window.Alpine) {
 } else {
     document.addEventListener('alpine:init', initBaseShell);
 }
+
+// Strict-CSP-safe delegated handlers (replaces inline onchange / onsubmit attributes)
+document.addEventListener('change', function (e) {
+    var target = e.target;
+    if (target && target.matches('[data-auto-submit]') && target.form) {
+        target.form.submit();
+    }
+});
+
+document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (form && form.matches('form[data-confirm-message]')) {
+        var msg = form.getAttribute('data-confirm-message') || '';
+        if (msg && !window.confirm(msg)) {
+            e.preventDefault();
+        }
+    }
+});

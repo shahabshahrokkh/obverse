@@ -52,7 +52,7 @@
                 {% if in_stock_only %}<input type="hidden" name="in_stock" value="1">{% endif %}
 
                 <select name="ordering"
-                        onchange="document.getElementById('ordering-form').submit()"
+                        data-auto-submit="1"
                         class="bg-[#f2f2f2] border border-black/15 text-[#0d0d0d] text-xs rounded-[3px] px-3 py-2">
                     <option value="newest" {% if ordering == 'newest' %}selected{% endif %}>جدیدترین‌ها</option>
                     <option value="price_asc" {% if ordering == 'price_asc' %}selected{% endif %}>ارزان‌ترین</option>
@@ -267,7 +267,7 @@
                                name="in_stock"
                                value="1"
                                {% if in_stock_only %}checked{% endif %}
-                               onchange="this.form.submit()">
+                               data-auto-submit="1">
                         <span>فقط نمایش کالاهای موجود</span>
                     </label>
                 </form>
