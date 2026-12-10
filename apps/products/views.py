@@ -17,13 +17,24 @@ from apps.cart.views import serialize_cart_summary
 from apps.core.text import normalize_persian
 from apps.pricing.services import PricingService
 from apps.products.models import BrandCollab, Category, Product, ProductVariant, Season
-from apps.products.services import SIZE_ORDER, build_lookbook_payload
+from apps.products.services import SIZE_ORDER, build_lookbook_payload, size_sort_key
 
 _INTERNAL_SPEC_KEYS = frozenset({"swatches", "usd_reference"})
+_SPEC_LABELS_FA = {
+    "material": "جنس",
+    "fabric": "پارچه",
+    "composition": "ترکیب الیاف",
+    "lining": "آستر",
+    "weight": "وزن",
+    "fit": "قواره",
+    "origin": "مبدا طراحی",
+    "waterproof": "مقاومت در برابر آب",
+    "care": "نحوه نگهداری",
+}
 
 
 def _sanitize_product_specs(raw_specs) -> dict[str, str]:
-    """Strip internal/seed keys and non-scalar values from Product.specs for public display."""
+    """Strip internal/seed keys, map common English keys to Persian, and drop non-scalars."""
     if not isinstance(raw_specs, dict):
         return {}
     cleaned: dict[str, str] = {}
@@ -33,15 +44,20 @@ def _sanitize_product_specs(raw_specs) -> dict[str, str]:
             continue
         if isinstance(val, (dict, list, tuple, set)) or val is None:
             continue
-        cleaned[key_str] = str(val)
+        label = _SPEC_LABELS_FA.get(key_str.lower(), key_str)
+        cleaned[label] = str(val)
     return cleaned
 
 
-def _get_product_crop_preview(product) -> dict | None:
+def _get_product_crop_preview(product, prefetched_images=None) -> dict | None:
     """Return studio LookHotspot crop preview dict when product lacks dedicated ProductImages."""
-    if product.images.all():
+    images = prefetched_images if prefetched_images is not None else list(product.images.all())
+    if images:
         return None
-    hs = next(iter(product.look_hotspots.all()), None)
+    hs = next(
+        (h for h in product.look_hotspots.all() if h.look and h.look.is_active),
+        None,
+    )
     if not hs or not hs.look:
         return None
     return {
@@ -49,6 +65,46 @@ def _get_product_crop_preview(product) -> dict | None:
         "width_pct": round(hs.crop_zoom * 85, 1),
         "tx_pct": round(-hs.x * 100, 2),
         "ty_pct": round(-hs.y * 100, 2),
+    }
+
+
+def _build_product_card_data(product, user=None) -> dict:
+    """Build catalog/home product card context purely from prefetched relations (zero N+1)."""
+    active_variants = [v for v in product.variants.all() if v.is_active]
+    real_variants = [
+        v for v in active_variants if not (v.sku == f"P{product.pk}-DEFAULT" and v.stock == 0)
+    ]
+    candidate_variants = real_variants or active_variants
+
+    has_stock = any(v.stock > 0 for v in candidate_variants)
+    display_variant = (
+        next((v for v in candidate_variants if v.is_default and v.stock > 0), None)
+        or next((v for v in candidate_variants if v.stock > 0), None)
+        or next((v for v in candidate_variants if v.is_default), None)
+        or (candidate_variants[0] if candidate_variants else None)
+    )
+
+    user_price = None
+    if display_variant:
+        price_res = PricingService.get_unit_price(
+            variant=display_variant,
+            user=user,
+            quantity=1,
+        )
+        user_price = price_res.unit_price
+
+    images_list = list(product.images.all())
+    main_image = images_list[0] if (images_list and images_list[0].image) else None
+
+    return {
+        "product": product,
+        "default_variant": display_variant,
+        "has_stock": has_stock,
+        "main_image": main_image,
+        "user_price": user_price,
+        "retail_price": product.base_retail_price,
+        "has_discount": user_price is not None and user_price < product.base_retail_price,
+        "crop_preview": _get_product_crop_preview(product, prefetched_images=images_list),
     }
 
 
@@ -86,28 +142,7 @@ class HomeView(View):
             .order_by("-created_at")[:8]
         )
 
-        products_with_pricing = []
-        for p in latest_products:
-            default_variant = p.variants.filter(is_active=True).first()
-            user_price = None
-            if default_variant:
-                price_res = PricingService.get_unit_price(
-                    variant=default_variant,
-                    user=user,
-                    quantity=1,
-                )
-                user_price = price_res.unit_price
-
-            products_with_pricing.append(
-                {
-                    "product": p,
-                    "default_variant": default_variant,
-                    "user_price": user_price,
-                    "retail_price": p.base_retail_price,
-                    "has_discount": user_price is not None and user_price < p.base_retail_price,
-                    "crop_preview": _get_product_crop_preview(p),
-                }
-            )
+        products_with_pricing = [_build_product_card_data(p, user=user) for p in latest_products]
 
         context = {
             "categories": categories,
@@ -214,28 +249,7 @@ class ProductListView(View):
         page_obj = paginator.get_page(page_number)
 
         user = request.user if request.user.is_authenticated else None
-        products_data = []
-        for p in page_obj:
-            default_variant = p.variants.filter(is_active=True).first()
-            user_price = None
-            if default_variant:
-                price_res = PricingService.get_unit_price(
-                    variant=default_variant,
-                    user=user,
-                    quantity=1,
-                )
-                user_price = price_res.unit_price
-
-            products_data.append(
-                {
-                    "product": p,
-                    "default_variant": default_variant,
-                    "user_price": user_price,
-                    "retail_price": p.base_retail_price,
-                    "has_discount": user_price is not None and user_price < p.base_retail_price,
-                    "crop_preview": _get_product_crop_preview(p),
-                }
-            )
+        products_data = [_build_product_card_data(p, user=user) for p in page_obj]
 
         categories = Category.objects.filter(is_active=True, parent__isnull=True).prefetch_related(
             "children"
@@ -256,7 +270,7 @@ class ProductListView(View):
                 .distinct()
                 if s and s.strip()
             },
-            key=lambda s: (SIZE_ORDER.get(s.upper(), 99), s),
+            key=size_sort_key,
         )
         available_colors = sorted(
             {
@@ -368,7 +382,21 @@ class ProductDetailView(View):
         )
 
         images = list(product.images.all().order_by("-is_main", "display_order"))
-        crop_preview = _get_product_crop_preview(product)
+        crop_preview = _get_product_crop_preview(product, prefetched_images=images)
+
+        variant_image_map: dict[int, str] = {}
+        color_image_map: dict[str, str] = {}
+        for img in images:
+            if not img.image:
+                continue
+            url = img.image.url
+            if img.variant_id and img.variant_id not in variant_image_map:
+                variant_image_map[img.variant_id] = url
+            clean_color = (img.color_name or "").strip()
+            if clean_color and clean_color not in color_image_map:
+                color_image_map[clean_color] = url
+
+        fallback_img_url = images[0].image.url if (images and images[0].image) else ""
 
         variants_payload = [
             {
@@ -381,24 +409,41 @@ class ProductDetailView(View):
                 "price": vi["user_price"],
                 "retail": vi["retail_price"],
                 "stock": vi["stock"],
+                "image_url": (
+                    variant_image_map.get(vi["variant"].id)
+                    or color_image_map.get(vi["color_name"])
+                    or fallback_img_url
+                ),
             }
             for vi in variant_info
         ]
 
+        initial_image = fallback_img_url
+        if selected_variant_info:
+            sel_v = selected_variant_info["variant"]
+            initial_image = (
+                variant_image_map.get(sel_v.id)
+                or color_image_map.get(selected_variant_info["color_name"])
+                or fallback_img_url
+            )
+
         all_sizes = sorted(
             {vi["size"] for vi in variant_info if vi["size"]},
-            key=lambda s: (SIZE_ORDER.get(s.upper(), 99), s),
+            key=size_sort_key,
         )
+        has_real_colors = any(bool((v.color_name or "").strip()) for v in variants)
 
         context = {
             "product": product,
             "variants": variants,
             "variant_info": variant_info,
             "colors_matrix": list(colors_map.values()),
+            "has_real_colors": has_real_colors,
             "all_sizes": all_sizes,
             "variants_payload": variants_payload,
             "selected_variant_info": selected_variant_info,
             "images": images,
+            "initial_image": initial_image,
             "crop_preview": crop_preview,
             "specs": _sanitize_product_specs(product.specs),
         }

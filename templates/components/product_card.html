@@ -3,26 +3,24 @@
 <div class="bg-[#f2f2f2] rounded-[3px] border border-black/10 overflow-hidden hover:border-black/35 transition-colors flex flex-col h-full group">
     <!-- 4:5 Studio Image Container -->
     <a href="{% url 'products:detail' slug=p.product.slug %}" class="block relative aspect-[4/5] obv-studio-frame overflow-hidden">
-        {% with p.product.images.first as main_img %}
-            {% if main_img and main_img.image %}
-                <img src="{{ main_img.image.url }}"
-                     alt="{{ main_img.alt_text|default:p.product.title }}"
-                     loading="lazy"
-                     decoding="async"
-                     class="w-full h-full object-contain p-4 group-hover:scale-105 transition-transform duration-500">
-            {% elif p.crop_preview %}
-                <img src="{{ p.crop_preview.image_url }}"
-                     alt="{{ p.product.title }}"
-                     loading="lazy"
-                     decoding="async"
-                     class="obv-crop-img group-hover:scale-105 transition-transform duration-500"
-                     style="width: {{ p.crop_preview.width_pct|unlocalize }}%; transform: translate({{ p.crop_preview.tx_pct|unlocalize }}%, {{ p.crop_preview.ty_pct|unlocalize }}%);">
-            {% else %}
-                <div class="w-full h-full flex items-center justify-center text-[#8b8b8b]">
-                    <span class="font-display text-xs tracking-[0.2em] uppercase" dir="ltr">{{ p.product.code|default:STORE_NAME }}</span>
-                </div>
-            {% endif %}
-        {% endwith %}
+        {% if p.main_image and p.main_image.image %}
+            <img src="{{ p.main_image.image.url }}"
+                 alt="{{ p.main_image.alt_text|default:p.product.title }}"
+                 loading="lazy"
+                 decoding="async"
+                 class="w-full h-full object-contain p-4 group-hover:scale-105 transition-transform duration-500">
+        {% elif p.crop_preview %}
+            <img src="{{ p.crop_preview.image_url }}"
+                 alt="{{ p.product.title }}"
+                 loading="lazy"
+                 decoding="async"
+                 class="obv-crop-img group-hover:scale-105 transition-transform duration-500"
+                 style="width: {{ p.crop_preview.width_pct|unlocalize }}%; transform: translate({{ p.crop_preview.tx_pct|unlocalize }}%, {{ p.crop_preview.ty_pct|unlocalize }}%);">
+        {% else %}
+            <div class="w-full h-full flex items-center justify-center text-[#8b8b8b]">
+                <span class="font-display text-xs tracking-[0.2em] uppercase" dir="ltr">{{ p.product.code|default:STORE_NAME }}</span>
+            </div>
+        {% endif %}
 
         {% if p.product.code %}
             <span class="absolute top-2.5 start-2.5 bg-white/85 backdrop-blur-xs text-[#0d0d0d] font-display text-[10px] tracking-[0.14em] uppercase px-2 py-0.5 rounded-[2px]" dir="ltr">
@@ -36,7 +34,7 @@
             </span>
         {% endif %}
 
-        {% if p.default_variant and p.default_variant.stock <= 0 %}
+        {% if not p.has_stock %}
             <span class="absolute top-2.5 end-2.5 bg-[#0d0d0d]/80 text-white text-[10px] px-2 py-0.5 rounded-[2px]">
                 ناموجود
             </span>

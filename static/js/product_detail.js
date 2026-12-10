@@ -78,6 +78,9 @@ function initProductDetail() {
             this.selectedPrice = Number(v.price) || 0;
             this.selectedRetail = Number(v.retail) || 0;
             this.selectedStock = Number(v.stock) || 0;
+            if (v.image_url) {
+                this.activeImage = String(v.image_url);
+            }
             if (this.quantity > this.selectedStock) {
                 this.quantity = Math.max(1, this.selectedStock);
             }

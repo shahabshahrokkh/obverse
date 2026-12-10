@@ -1498,3 +1498,150 @@ def test_phase1_obverse_js_strict_variant_lookup_dynamic_sizes_and_aspect_ratio(
     # Multi-row size chips supported cleanly in CSS
     assert "max-height: 110px;" in css
     assert "max-height: 140px;" in css
+
+
+@pytest.mark.django_db
+def test_phase3_unicode_persian_slug_and_no_false_out_of_stock_badge(
+    client, category, brand, season
+):
+    p_fa = Product.objects.create(
+        category=category,
+        brand_collab=brand,
+        season=season,
+        code="FA-01",
+        title="کاپشن فارسی تست",
+        slug="کاپشن-فنی-تست",
+        base_retail_price=1_500_000,
+    )
+    # Default variant has stock=0, secondary size M has stock=4
+    v_def = p_fa.variants.get(is_default=True)
+    v_def.stock = 0
+    v_def.save(update_fields=["stock"])
+    ProductVariant.objects.create(
+        product=p_fa,
+        color_name="مشکی",
+        color_code="#111111",
+        size="M",
+        sku="FA01-BLK-M",
+        stock=4,
+    )
+
+    detail_url = reverse("products:detail", kwargs={"slug": p_fa.slug})
+    res_list = client.get(reverse("products:list"))
+    assert res_list.status_code == 200
+    list_html = res_list.content.decode("utf-8")
+    assert p_fa.title in list_html
+    assert "ناموجود" not in list_html
+
+    res_detail = client.get(detail_url)
+    assert res_detail.status_code == 200
+    assert p_fa.title in res_detail.content.decode("utf-8")
+
+
+@pytest.mark.django_db
+def test_phase3_product_list_avoids_n_plus_one_queries(client, category, brand, season):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    for i in range(8):
+        p = Product.objects.create(
+            category=category,
+            brand_collab=brand,
+            season=season,
+            code=f"N1-{i}",
+            title=f"محصول تست کوئری {i}",
+            slug=f"n1-prod-{i}",
+            base_retail_price=500_000 + i * 10_000,
+        )
+        ProductVariant.objects.create(
+            product=p,
+            color_name="مشکی",
+            color_code="#111111",
+            size="M",
+            sku=f"N1-{i}-M",
+            stock=5,
+        )
+
+    # Warm session so session/cart creation queries don't skew catalog counts
+    client.get(reverse("products:list"))
+
+    with CaptureQueriesContext(connection) as ctx:
+        res = client.get(reverse("products:list"))
+        assert res.status_code == 200
+
+    sqls = [q["sql"] for q in ctx]
+    variant_queries = [s for s in sqls if 'FROM "products_productvariant"' in s]
+    image_queries = [s for s in sqls if 'FROM "products_productimage"' in s]
+    # Single prefetch for ProductVariant (plus 2 facet DISTINCT queries for sizes/colors)
+    assert len(variant_queries) <= 3
+    assert len(image_queries) == 1
+
+
+@pytest.mark.django_db
+def test_phase3_color_gallery_all_sizes_single_default_and_specs_mapping(
+    client, category, brand, season
+):
+    import json
+    import re
+
+    from django.conf import settings
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.products.models import ProductImage
+
+    # 1. Single default variant with no color_name -> no fake color selector
+    p_simple = Product.objects.create(
+        category=category,
+        title="محصول ساده تک‌تنوع",
+        slug="simple-single-variant",
+        base_retail_price=200_000,
+        specs={"material": "کتان ارگانیک"},
+    )
+    res_simple = client.get(reverse("products:detail", kwargs={"slug": p_simple.slug}))
+    assert res_simple.status_code == 200
+    simple_html = res_simple.content.decode("utf-8")
+    assert "جنس" in simple_html
+    assert "کتان ارگانیک" in simple_html
+
+    # 2. Color-linked ProductImage populates variants_payload image_url
+    p_col = Product.objects.create(
+        category=category,
+        brand_collab=brand,
+        season=season,
+        title="کت دو رنگ",
+        slug="two-color-coat",
+        base_retail_price=900_000,
+    )
+    ProductVariant.objects.create(
+        product=p_col,
+        color_name="ذغالی",
+        color_code="#222222",
+        size="L",
+        sku="COL-CHAR-L",
+        stock=3,
+    )
+    ProductImage.objects.create(
+        product=p_col,
+        color_name="ذغالی",
+        image=SimpleUploadedFile("charcoal.png", b"PNGDATA", content_type="image/png"),
+        is_main=True,
+    )
+
+    res_col = client.get(reverse("products:detail", kwargs={"slug": p_col.slug}))
+    assert res_col.status_code == 200
+    col_html = res_col.content.decode("utf-8")
+    assert "انتخاب سایز:" in col_html
+
+    match = re.search(
+        r'<script id="product-variants-data" type="application/json">(.*?)</script>',
+        col_html,
+        re.DOTALL,
+    )
+    assert match is not None
+    variants_json = json.loads(match.group(1))
+    charcoal_v = next(v for v in variants_json if v["color_name"] == "ذغالی")
+    assert "charcoal" in charcoal_v["image_url"]
+
+    js = (settings.BASE_DIR / "static" / "js" / "product_detail.js").read_text(encoding="utf-8")
+    assert "if (v.image_url)" in js
+    assert "this.activeImage = String(v.image_url);" in js

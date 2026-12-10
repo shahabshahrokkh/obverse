@@ -15,7 +15,7 @@
      data-initial-price="{{ selected_variant_info.user_price|default:product.base_retail_price|unlocalize }}"
      data-initial-retail="{{ selected_variant_info.retail_price|default:product.base_retail_price|unlocalize }}"
      data-initial-stock="{{ selected_variant_info.stock|default:0|unlocalize }}"
-     data-initial-image="{% if images %}{{ images.0.image.url }}{% endif %}">
+     data-initial-image="{{ initial_image|default:'' }}">
 
     <!-- Breadcrumb -->
     <nav class="flex items-center gap-2 text-[11px] text-[#8b8b8b]">
@@ -120,7 +120,7 @@
                     </div>
 
                     <!-- Size Grid -->
-                    {% if selected_variant_info.size %}
+                    {% if all_sizes %}
                     <div>
                         <div class="flex items-center justify-between text-xs mb-2">
                             <span class="font-medium text-[#0d0d0d]">انتخاب سایز:</span>
@@ -294,5 +294,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/product_detail.js' %}?v=20261210-02" defer></script>
+<script src="{% static 'js/product_detail.js' %}?v=20261210-03" defer></script>
 {% endblock %}
