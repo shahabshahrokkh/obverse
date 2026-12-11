@@ -206,10 +206,28 @@
     return img;
   }
 
+  function buildFullImg(imageUrl) {
+    const img = document.createElement('img');
+    img.src = imageUrl;
+    img.alt = '';
+    img.className = 'is-full-photo';
+    return img;
+  }
+
   function updateCropImg(imgEl, imageUrl, x, y, z) {
     imgEl.src = imageUrl;
     imgEl.style.width = `${z * 100}%`;
     imgEl.style.transform = `translate(${-x * 100}%, ${-y * 100}%)`;
+  }
+
+  function resolveItemVisual(item, colorIdx, variant, lookImageUrl) {
+    const color =
+      (item.colors && (item.colors[colorIdx] || item.colors[0])) || {};
+    const explicitUrl = (variant && variant.image_url) || color.image_url || '';
+    if (explicitUrl) {
+      return { url: explicitUrl, isLookCrop: false };
+    }
+    return { url: lookImageUrl, isLookCrop: true };
   }
 
   // ── Wordmark ──
@@ -525,7 +543,8 @@
       chip.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!variant || variant.stock <= 0) return;
-        addVariantToCart(variant.id, 1, tag, LOOKS[lookIdx].image_url, item, sz);
+        const visual = resolveItemVisual(item, 0, variant, LOOKS[lookIdx].image_url);
+        addVariantToCart(variant.id, 1, tag, visual.url, item, sz, true, visual.isLookCrop);
         if (e.pointerType === 'touch' || Date.now() - lastTouchTime < 800) {
           el.classList.remove('is-open', 'is-touch-open');
           if (activeLayer) layoutLayer(activeLayer);
@@ -887,7 +906,7 @@
   }
 
   // ── Cart API & Fly-to-Bag ──
-  function flyToBag(sourceEl, imageUrl, item) {
+  function flyToBag(sourceEl, imageUrl, item, isLookCrop = true) {
     if (!sourceEl || !bagBtn) return;
     const srcRect = sourceEl.getBoundingClientRect();
     const dstRect = bagBtn.getBoundingClientRect();
@@ -896,7 +915,9 @@
     clone.className = 'fly-clone crop-box';
     clone.style.left = `${srcRect.left + srcRect.width / 2 - 60}px`;
     clone.style.top = `${srcRect.top + srcRect.height / 2 - 75}px`;
-    clone.appendChild(buildCropImg(imageUrl, item.x, item.y, item.z * 0.8));
+    clone.appendChild(
+      isLookCrop ? buildCropImg(imageUrl, item.x, item.y, item.z * 0.8) : buildFullImg(imageUrl)
+    );
     document.body.appendChild(clone);
 
     const dx = dstRect.left + dstRect.width / 2 - (srcRect.left + srcRect.width / 2);
@@ -957,13 +978,14 @@
     imageUrl,
     item,
     sizeLabel,
-    notify = true
+    notify = true,
+    isLookCrop = true
   ) {
     try {
       const res = await postJson(URLS.cartAdd, { variant_id: variantId, quantity });
       CART = res.cart;
       if (sourceEl && imageUrl && item) {
-        flyToBag(sourceEl, imageUrl, item);
+        flyToBag(sourceEl, imageUrl, item, isLookCrop);
       } else {
         updateBagBadge(CART.total_quantity || 0);
       }
@@ -993,14 +1015,20 @@
         continue;
       }
       const hsEl = activeLayer?.hotspots[i]?.tag || addLookBtn;
+      const colorIdx = Math.max(
+        0,
+        (item.colors || []).findIndex((c) => (c.variants || []).some((v) => v.id === variant.id))
+      );
+      const visual = resolveItemVisual(item, colorIdx, variant, look.image_url);
       const ok = await addVariantToCart(
         variant.id,
         1,
         hsEl,
-        look.image_url,
+        visual.url,
         item,
         variant.size || '—',
-        look.items.length === 1
+        look.items.length === 1,
+        visual.isLookCrop
       );
       if (ok) {
         addedCount++;
@@ -1040,24 +1068,36 @@
       el.style.transitionDelay = `${idx * 45}ms`;
     });
 
-    // Zoom entrance on close-up image
+    // Zoom entrance on close-up image (only for Lookbook cut-out crop)
     const item = LOOKS[lookIdx].items[itemIdx];
-    qvImgEl.animate(
-      [
-        { transform: `translate(${-item.x * 100}%, ${-item.y * 100}%) scale(1.25)` },
-        { transform: `translate(${-item.x * 100}%, ${-item.y * 100}%) scale(1)` },
-      ],
-      { duration: 1400, easing: OUT }
-    );
+    if (!qvCloseupEl.classList.contains('is-product-photo')) {
+      qvImgEl.animate(
+        [
+          { transform: `translate(${-item.x * 100}%, ${-item.y * 100}%) scale(1.25)` },
+          { transform: `translate(${-item.x * 100}%, ${-item.y * 100}%) scale(1)` },
+        ],
+        { duration: 1400, easing: OUT }
+      );
+    }
   }
 
   function renderQuickView() {
     const look = LOOKS[qvState.lookIdx];
     const item = look.items[qvState.itemIdx];
     const color = item.colors[qvState.colorIdx] || item.colors[0] || { name: '', code: '#1d1d1d', variants: [] };
+    const selectedVariantForImg = qvState.size ? findVariant(item, qvState.colorIdx, qvState.size) : null;
+    const visual = resolveItemVisual(item, qvState.colorIdx, selectedVariantForImg, look.image_url);
 
     qvHeaderEl.innerHTML = `${look.collab_fa || look.collab} — <span class="ltr-iso" dir="ltr">${look.num}/${String(LOOKS.length).padStart(2, '0')}</span>`;
-    updateCropImg(qvImgEl, look.image_url, item.x, item.y, item.z);
+    if (visual.isLookCrop) {
+      qvCloseupEl.classList.remove('is-product-photo');
+      updateCropImg(qvImgEl, visual.url, item.x, item.y, item.z);
+    } else {
+      qvCloseupEl.classList.add('is-product-photo');
+      qvImgEl.style.width = '';
+      qvImgEl.style.transform = '';
+      qvImgEl.src = visual.url;
+    }
 
     qvCodeEl.textContent = `${item.code} · ${item.season || look.season}`;
     qvNameEl.textContent = item.name;
@@ -1155,13 +1195,16 @@
     const variant = findVariant(item, qvState.colorIdx, qvState.size);
     if (!variant) return;
 
+    const visual = resolveItemVisual(item, qvState.colorIdx, variant, look.image_url);
     const ok = await addVariantToCart(
       variant.id,
       1,
       qvCloseupEl,
-      look.image_url,
+      visual.url,
       item,
-      qvState.size
+      qvState.size,
+      true,
+      visual.isLookCrop
     );
     if (ok) {
       qvAddBtn.classList.add('is-added');
@@ -1205,8 +1248,12 @@
       const thumb = document.createElement('div');
       thumb.className = 'crop-box bag-thumb';
       if (row.image_url) {
-        const crop = row.crop || { x: 0.5, y: 0.5, z: 1.0 };
-        thumb.appendChild(buildCropImg(row.image_url, crop.x, crop.y, crop.z * 0.8));
+        const crop = row.crop || { x: 0.5, y: 0.5, z: 1.0, is_look: true };
+        if (crop.is_look === false) {
+          thumb.appendChild(buildFullImg(row.image_url));
+        } else {
+          thumb.appendChild(buildCropImg(row.image_url, crop.x, crop.y, crop.z * 0.8));
+        }
       }
 
       const body = document.createElement('div');

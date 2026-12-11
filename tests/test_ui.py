@@ -1758,3 +1758,65 @@ def test_lookbook_qv_size_guide_hidden_rule_mobile_hotspot_clamp_and_index_borde
     assert "عرض ۵۴" in trench.size_guide
     assert "معادل" in boot.size_guide
     assert "کمر ۷۶" in trouser.size_guide
+
+
+@pytest.mark.django_db
+def test_color_linked_images_in_lookbook_quickview_and_cart_summary(tmp_path):
+    from io import BytesIO
+
+    from django.conf import settings as dj_settings
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from django.core.management import call_command
+    from django.test import override_settings
+    from PIL import Image
+
+    from apps.cart.models import Cart
+    from apps.cart.services import CartService
+    from apps.cart.views import serialize_cart_summary
+    from apps.products.models import ProductImage
+    from apps.products.services import build_lookbook_payload
+
+    call_command("seed_obverse_looks")
+    trench = Product.objects.get(slug="ak-07-tech-trench")
+    khaki_variant = ProductVariant.objects.get(product=trench, color_name="خاکی تیره", size="M")
+    charcoal_variant = ProductVariant.objects.get(product=trench, color_name="ذغالی", size="M")
+
+    buf = BytesIO()
+    Image.new("RGB", (40, 40), color=(110, 112, 95)).save(buf, format="PNG")
+    png_bytes = buf.getvalue()
+
+    with override_settings(MEDIA_ROOT=tmp_path):
+        ProductImage.objects.create(
+            product=trench,
+            color_name="خاکی تیره",
+            image=SimpleUploadedFile("khaki.png", png_bytes, content_type="image/png"),
+            is_main=False,
+        )
+
+        looks = build_lookbook_payload()
+        trench_item = looks[0]["items"][0]
+        colors_by_name = {c["name"]: c for c in trench_item["colors"]}
+        assert "khaki" in colors_by_name["خاکی تیره"]["image_url"]
+        assert colors_by_name["ذغالی"]["image_url"] == ""
+        assert all("khaki" in v["image_url"] for v in colors_by_name["خاکی تیره"]["variants"])
+
+        cart = Cart.objects.create(session_key="color-img-session")
+        CartService.add_item(cart=cart, variant=khaki_variant, quantity=1)
+        CartService.add_item(cart=cart, variant=charcoal_variant, quantity=1)
+
+        serialized = serialize_cart_summary(cart)
+        by_variant = {row["variant_id"]: row for row in serialized["items"]}
+
+        # Khaki variant uses its dedicated color image without Lookbook crop
+        assert "khaki" in by_variant[khaki_variant.id]["image_url"]
+        assert by_variant[khaki_variant.id]["crop"]["is_look"] is False
+
+        # Charcoal variant has no dedicated image and cleanly falls back to Lookbook crop
+        assert by_variant[charcoal_variant.id]["image_url"] == looks[0]["image_url"]
+        assert by_variant[charcoal_variant.id]["crop"]["is_look"] is True
+
+    js_text = (dj_settings.BASE_DIR / "static/js/obverse.js").read_text(encoding="utf-8")
+    css_text = (dj_settings.BASE_DIR / "static/css/obverse.css").read_text(encoding="utf-8")
+    assert "resolveItemVisual" in js_text
+    assert "is-product-photo" in js_text and "is-product-photo" in css_text
+    assert "is-full-photo" in js_text and "is-full-photo" in css_text

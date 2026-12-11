@@ -17,7 +17,12 @@ from apps.cart.views import serialize_cart_summary
 from apps.core.text import normalize_persian
 from apps.pricing.services import PricingService
 from apps.products.models import BrandCollab, Category, Product, ProductVariant, Season
-from apps.products.services import SIZE_ORDER, build_lookbook_payload, size_sort_key
+from apps.products.services import (
+    SIZE_ORDER,
+    build_lookbook_payload,
+    build_product_image_maps,
+    size_sort_key,
+)
 
 _INTERNAL_SPEC_KEYS = frozenset({"swatches", "usd_reference"})
 _SPEC_LABELS_FA = {
@@ -384,19 +389,7 @@ class ProductDetailView(View):
         images = list(product.images.all().order_by("-is_main", "display_order"))
         crop_preview = _get_product_crop_preview(product, prefetched_images=images)
 
-        variant_image_map: dict[int, str] = {}
-        color_image_map: dict[str, str] = {}
-        for img in images:
-            if not img.image:
-                continue
-            url = img.image.url
-            if img.variant_id and img.variant_id not in variant_image_map:
-                variant_image_map[img.variant_id] = url
-            clean_color = (img.color_name or "").strip()
-            if clean_color and clean_color not in color_image_map:
-                color_image_map[clean_color] = url
-
-        fallback_img_url = images[0].image.url if (images and images[0].image) else ""
+        variant_image_map, color_image_map, fallback_img_url, _ = build_product_image_maps(images)
 
         variants_payload = [
             {

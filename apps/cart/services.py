@@ -18,6 +18,7 @@ from django.db import transaction
 
 from apps.cart.models import Cart, CartItem, CartStatus
 from apps.pricing.services import PricingService
+from apps.products.services import build_product_image_maps
 
 logger = logging.getLogger(__name__)
 
@@ -374,8 +375,17 @@ class CartService:
             is_look_crop = False
 
             uploaded_imgs = list(product.images.all())
-            if uploaded_imgs and uploaded_imgs[0].image:
-                image_url = uploaded_imgs[0].image.url
+            variant_image_map, color_image_map, fallback_img_url, has_general_img = (
+                build_product_image_maps(uploaded_imgs)
+            )
+            explicit_img_url = variant_image_map.get(variant.id) or color_image_map.get(
+                (variant.color_name or "").strip(), ""
+            )
+
+            if explicit_img_url:
+                image_url = explicit_img_url
+            elif has_general_img:
+                image_url = fallback_img_url
             else:
                 hs = next(
                     (h for h in product.look_hotspots.all() if h.look and h.look.is_active),
@@ -390,6 +400,8 @@ class CartService:
                     crop_tx_pct = round(-hs.x * 100, 2)
                     crop_ty_pct = round(-hs.y * 100, 2)
                     is_look_crop = True
+                elif fallback_img_url:
+                    image_url = fallback_img_url
 
             collab_name = ""
             if product.brand_collab:

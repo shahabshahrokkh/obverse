@@ -116,6 +116,36 @@ def size_sort_key(size_str: str) -> tuple[int, int, str]:
     return (2, 999, clean)
 
 
+def build_product_image_maps(
+    images,
+) -> tuple[dict[int, str], dict[str, str], str, bool]:
+    """
+    Build variant/color image lookup maps from ordered ``ProductImage`` records.
+
+    Returns ``(variant_image_map, color_image_map, fallback_url, has_general_image)``.
+    """
+    variant_image_map: dict[int, str] = {}
+    color_image_map: dict[str, str] = {}
+    general_url = ""
+    first_url = ""
+
+    for img in images:
+        if not img.image:
+            continue
+        url = img.image.url
+        if not first_url:
+            first_url = url
+        if img.variant_id and img.variant_id not in variant_image_map:
+            variant_image_map[img.variant_id] = url
+        clean_color = (img.color_name or "").strip()
+        if clean_color and clean_color not in color_image_map:
+            color_image_map[clean_color] = url
+        if not img.variant_id and not clean_color and not general_url:
+            general_url = url
+
+    return variant_image_map, color_image_map, (general_url or first_url), bool(general_url)
+
+
 def build_lookbook_payload(user=None) -> list[dict]:
     """
     Build structured Lookbook JSON payload for the OBVERSE interactive slider.
@@ -134,6 +164,7 @@ def build_lookbook_payload(user=None) -> list[dict]:
             "hotspots__product__brand_collab",
             "hotspots__product__season",
             "hotspots__product__variants",
+            "hotspots__product__images",
         )
         .order_by("display_order", "id")
     )
@@ -165,6 +196,9 @@ def build_lookbook_payload(user=None) -> list[dict]:
             colors_dict: dict[str, dict] = {}
             all_sizes_set: set[str] = set()
             min_price: int | None = None
+            variant_image_map, color_image_map, _, _ = build_product_image_maps(
+                list(product.images.all())
+            )
 
             for v in variants:
                 price_res = PricingService.get_unit_price(
@@ -177,16 +211,23 @@ def build_lookbook_payload(user=None) -> list[dict]:
                     min_price = unit_price
 
                 color_key = v.color_name or "پیش‌فرض"
+                clean_color = (v.color_name or "").strip()
                 color_code = v.color_code or "#1d1d1d"
                 size_label = v.size or "M"
                 all_sizes_set.add(size_label)
+
+                explicit_color_img = color_image_map.get(clean_color, "")
+                explicit_variant_img = variant_image_map.get(v.id) or explicit_color_img
 
                 if color_key not in colors_dict:
                     colors_dict[color_key] = {
                         "name": color_key,
                         "code": color_code,
+                        "image_url": explicit_color_img,
                         "variants": [],
                     }
+                elif not colors_dict[color_key]["image_url"] and explicit_variant_img:
+                    colors_dict[color_key]["image_url"] = explicit_variant_img
 
                 colors_dict[color_key]["variants"].append(
                     {
@@ -196,6 +237,7 @@ def build_lookbook_payload(user=None) -> list[dict]:
                         "stock": v.stock,
                         "price": unit_price,
                         "retail_price": v.effective_price,
+                        "image_url": explicit_variant_img,
                     }
                 )
 
