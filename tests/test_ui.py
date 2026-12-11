@@ -1724,3 +1724,37 @@ def test_phase5_order_detail_persian_digits_and_unified_studio_templates(
         txt = (dj_settings.BASE_DIR / rel).read_text(encoding="utf-8")
         assert "rounded-2xl" not in txt, rel
         assert "bg-emerald-600" not in txt, rel
+
+
+@pytest.mark.django_db
+def test_lookbook_qv_size_guide_hidden_rule_mobile_hotspot_clamp_and_index_border():
+    from django.conf import settings as dj_settings
+    from django.core.management import call_command
+
+    call_command("seed_obverse_looks")
+
+    css_text = (dj_settings.BASE_DIR / "static/css/obverse.css").read_text(encoding="utf-8")
+    js_text = (dj_settings.BASE_DIR / "static/js/obverse.js").read_text(encoding="utf-8")
+
+    # 1. [hidden] must override .qv-reveal > * { display: block; } so size guide starts closed
+    assert ".qv-size-guide-box[hidden]" in css_text
+    assert "display: none !important;" in css_text
+    assert "راهنمای سایز ▴" in js_text
+
+    # 2. Touch-expanded hotspots must re-layout using expanded width (204)
+    assert "hs.el.classList.contains('is-touch-open')" in js_text
+    assert "Math.min(204, g.vw - 32)" in js_text
+    assert "if (activeLayer) layoutLayer(activeLayer);" in js_text
+    assert ".hotspot.is-open" in css_text
+
+    # 3. Mobile active index card uses inset outline-offset to prevent top border clipping
+    assert "outline-offset: -1px;" in css_text
+    assert "padding-block: 2px;" in css_text
+
+    # 4. Seeded categories use distinct category-appropriate size guides
+    trench = Product.objects.get(slug="ak-07-tech-trench")
+    boot = Product.objects.get(slug="ak-07-strap-boot")
+    trouser = Product.objects.get(slug="nh-09-pleat-trouser")
+    assert "عرض ۵۴" in trench.size_guide
+    assert "معادل" in boot.size_guide
+    assert "کمر ۷۶" in trouser.size_guide

@@ -339,6 +339,21 @@ LOOKS_DATA = [
 
 SIZES = ["S", "M", "L", "XL"]
 
+SIZE_GUIDE_BY_CATEGORY = {
+    "outerwear": (
+        "S: عرض ۵۴ · قد ۶۸ / M: عرض ۵۷ · قد ۷۱ / L: عرض ۶۰ · قد ۷۴ / XL: عرض ۶۳ · قد ۷۷ سانتی‌متر"
+    ),
+    "trousers": (
+        "S: کمر ۷۶ · قد ۱۰۲ / M: کمر ۸۰ · قد ۱۰۴ / L: کمر ۸۴ · قد ۱۰۶ / "
+        "XL: کمر ۸۸ · قد ۱۰۸ سانتی‌متر"
+    ),
+    "footwear": "S: معادل ۳۹–۴۰ / M: معادل ۴۱–۴۲ / L: معادل ۴۳ / XL: معادل ۴۴–۴۵ (استاندارد EU)",
+    "jumpsuits": (
+        "S: قد کامل ۱۵۰ · سینه ۵۲ / M: قد ۱۵۴ · سینه ۵۵ / L: قد ۱۵۸ · سینه ۵۸ / "
+        "XL: قد ۱۶۲ · سینه ۶۱ سانتی‌متر"
+    ),
+}
+
 
 class Command(BaseCommand):
     help = "بارگذاری ۵ لوک و ۱۲ محصول اولیه OBVERSE Lookbook در دیتابیس"
@@ -423,7 +438,13 @@ class Command(BaseCommand):
                         "description": item["description"],
                         "composition": item["composition"],
                         "fit_care": item["fit_care"],
-                        "size_guide": "S: عرض ۵۴ / M: عرض ۵۷ / L: عرض ۶۰ / XL: عرض ۶۳ سانتی‌متر",
+                        "size_guide": item.get(
+                            "size_guide",
+                            SIZE_GUIDE_BY_CATEGORY.get(
+                                item["category_slug"],
+                                "S: عرض ۵۴ / M: عرض ۵۷ / L: عرض ۶۰ / XL: عرض ۶۳ سانتی‌متر",
+                            ),
+                        ),
                         "specs": {
                             "swatches": item["swatches"],
                             "usd_reference": item["usd_price"],

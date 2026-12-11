@@ -385,6 +385,10 @@ body.fs .layers {
   pointer-events: auto;
 }
 
+.hotspot.is-open {
+  z-index: 35;
+}
+
 .hs-dot {
   position: absolute;
   left: 0;
@@ -1274,6 +1278,12 @@ body.fs .hint {
   transition: transform 0.6s var(--out), opacity 0.6s var(--out);
 }
 
+.qv-reveal > [hidden],
+.qv-size-guide-box[hidden],
+[hidden] {
+  display: none !important;
+}
+
 .drawer.is-open .qv-reveal > * {
   transform: translateY(0);
   opacity: 1;
@@ -1835,6 +1845,7 @@ body.fs .hint {
 
 .index-card.is-active .index-card-visual {
   outline: 1px solid var(--ink);
+  outline-offset: -1px;
 }
 
 .index-card-img {
@@ -2057,6 +2068,7 @@ body.fs .hint {
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     gap: 12px;
+    padding-block: 2px;
   }
   .index-card {
     flex: 0 0 72%;

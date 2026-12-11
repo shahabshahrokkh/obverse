@@ -386,7 +386,7 @@
     ctx.hit.style.width = `${g.subjW}px`;
     ctx.hit.style.height = `${g.subjH}px`;
 
-    const tagWidth = g.isTiny ? 146 : (g.isPhone ? 156 : 186);
+    const baseTagWidth = g.isTiny ? 146 : (g.isPhone ? 156 : 186);
     const tagOffset = g.isPhone ? 22 : 40;
     const margin = 12;
     const navEl = document.querySelector('.nav');
@@ -397,6 +397,8 @@
     const placedBoxes = [];
 
     ctx.hotspots.forEach((hs) => {
+      const isTouchOpen = hs.el.classList.contains('is-touch-open');
+      const tagWidth = isTouchOpen ? Math.min(204, g.vw - 32) : baseTagWidth;
       const px = g.imgLeft + g.imgW * hs.item.x;
       const py = g.imgTop + g.imgH * hs.item.y;
       hs.el.style.left = `${px}px`;
@@ -417,7 +419,7 @@
       hs.el.classList.toggle('side-left', side === 'left');
       hs.el.classList.toggle('side-right', side === 'right');
 
-      // Horizontal clamp strictly inside viewport margins
+      // Horizontal clamp strictly inside viewport margins (even when expanded on touch)
       const tagLeft = side === 'right' ? px + tagOffset : px - tagOffset - tagWidth;
       let dx = 0;
       if (tagLeft < margin) {
@@ -526,6 +528,7 @@
         addVariantToCart(variant.id, 1, tag, LOOKS[lookIdx].image_url, item, sz);
         if (e.pointerType === 'touch' || Date.now() - lastTouchTime < 800) {
           el.classList.remove('is-open', 'is-touch-open');
+          if (activeLayer) layoutLayer(activeLayer);
         }
       });
       sizesRow.appendChild(chip);
@@ -572,6 +575,7 @@
           if (other !== el) other.classList.remove('is-open', 'is-touch-open');
         });
         el.classList.add('is-open', 'is-touch-open');
+        if (activeLayer) layoutLayer(activeLayer);
         return;
       }
       openQuickView(lookIdx, itemIdx);
@@ -1024,6 +1028,7 @@
   function openQuickView(lookIdx, itemIdx) {
     closeAllPanels();
     qvState = { lookIdx, itemIdx, colorIdx: 0, size: null };
+    if (qvSizeGuideBoxEl) qvSizeGuideBoxEl.hidden = true;
     renderQuickView();
     scrimEl.classList.add('is-open');
     qvDrawerEl.classList.add('is-open');
@@ -1066,13 +1071,13 @@
       qvDetailLinkEl.href = item.detail_url || '/products/';
     }
 
-    qvSizeGuideLabelEl.textContent = 'راهنمای سایز ▾';
+    const guideOpen = Boolean(qvSizeGuideBoxEl && !qvSizeGuideBoxEl.hidden);
+    qvSizeGuideLabelEl.textContent = guideOpen ? 'راهنمای سایز ▴' : 'راهنمای سایز ▾';
     qvSizeGuideLabelEl.classList.remove('is-error');
     if (qvSizeGuideBoxEl) {
       qvSizeGuideBoxEl.textContent =
-        item.size_guide || 'S: عرض ۵۴ / M: عرض ۵۷ / L: عرض ۶۰ / XL: عرض ۶۳ سانتی‌متر';
-      qvSizeGuideBoxEl.hidden = true;
-      qvSizeGuideLabelEl.setAttribute('aria-expanded', 'false');
+        item.size_guide || 'جزئیات اندازه‌گیری این کالا در صفحه کامل محصول درج شده است.';
+      qvSizeGuideLabelEl.setAttribute('aria-expanded', String(guideOpen));
     }
 
     // Swatches
@@ -1110,7 +1115,8 @@
         if (!variant || variant.stock <= 0) return;
         qvState.size = sz;
         qvSizeGuideLabelEl.classList.remove('is-error');
-        qvSizeGuideLabelEl.textContent = 'راهنمای سایز ▾';
+        const guideOpen = Boolean(qvSizeGuideBoxEl && !qvSizeGuideBoxEl.hidden);
+        qvSizeGuideLabelEl.textContent = guideOpen ? 'راهنمای سایز ▴' : 'راهنمای سایز ▾';
         renderQuickView();
       });
       qvSizeGridEl.appendChild(btn);
@@ -1128,7 +1134,9 @@
     qvSizeGuideLabelEl.addEventListener('click', () => {
       const nextHidden = !qvSizeGuideBoxEl.hidden;
       qvSizeGuideBoxEl.hidden = nextHidden;
+      qvSizeGuideLabelEl.classList.remove('is-error');
       qvSizeGuideLabelEl.setAttribute('aria-expanded', String(!nextHidden));
+      qvSizeGuideLabelEl.textContent = nextHidden ? 'راهنمای سایز ▾' : 'راهنمای سایز ▴';
     });
   }
 
@@ -1754,9 +1762,11 @@
     if (e.pointerType === 'touch') {
       lastTouchTime = Date.now();
       if (!e.target.closest('.hotspot')) {
+        const hadOpen = document.querySelector('.hotspot.is-open');
         document.querySelectorAll('.hotspot.is-open').forEach((openEl) => {
           openEl.classList.remove('is-open', 'is-touch-open');
         });
+        if (hadOpen && activeLayer) layoutLayer(activeLayer);
       }
     } else if (e.pointerType === 'mouse') {
       lastTouchTime = 0;
