@@ -1820,3 +1820,36 @@ def test_color_linked_images_in_lookbook_quickview_and_cart_summary(tmp_path):
     assert "resolveItemVisual" in js_text
     assert "is-product-photo" in js_text and "is-product-photo" in css_text
     assert "is-full-photo" in js_text and "is-full-photo" in css_text
+
+
+@pytest.mark.django_db
+def test_hotspot_cross_color_size_lookup_and_qv_initial_in_stock_color():
+    from django.conf import settings as dj_settings
+    from django.core.management import call_command
+
+    from apps.products.services import build_lookbook_payload
+
+    call_command("seed_obverse_looks")
+    trouser = Product.objects.get(slug="nh-09-pleat-trouser")
+
+    # Add a new color with an exclusive size XXL not present on the default color
+    ProductVariant.objects.create(
+        product=trouser,
+        color_name="سبز زیتونی",
+        color_code="#556b2f",
+        size="XXL",
+        sku="NH-09-PLEAT-TROUSER-OLIVE-XXL",
+        stock=5,
+        is_active=True,
+    )
+
+    looks = build_lookbook_payload()
+    nh_trouser = looks[4]["items"][1]
+    assert "XXL" in nh_trouser["sizes"]
+    olive_color = next(c for c in nh_trouser["colors"] if c["name"] == "سبز زیتونی")
+    assert any(v["size"] == "XXL" and v["stock"] == 5 for v in olive_color["variants"])
+
+    js_text = (dj_settings.BASE_DIR / "static/js/obverse.js").read_text(encoding="utf-8")
+    assert "findVariantForSizeAcrossColors" in js_text
+    assert "findFirstInStockColorIdx" in js_text
+    assert "findVariantColorName" in js_text

@@ -531,25 +531,27 @@
     const sizes = getItemSizes(item);
     sizesRow.style.gridTemplateColumns = `repeat(${Math.min(Math.max(sizes.length, 1), 4)}, 1fr)`;
     sizes.forEach((sz) => {
-      const variant = findVariant(item, 0, sz);
+      const resolved = findVariantForSizeAcrossColors(item, sz);
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'hs-size';
       chip.textContent = sz;
-      chip.dataset.cursor = `افزودن ${sz}`;
-      if (!variant || variant.stock <= 0) {
+      if (!resolved) {
         chip.disabled = true;
+        chip.dataset.cursor = 'ناموجود';
+      } else {
+        const { variant, colorIdx } = resolved;
+        chip.dataset.cursor = `افزودن ${sz}`;
+        chip.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const visual = resolveItemVisual(item, colorIdx, variant, LOOKS[lookIdx].image_url);
+          addVariantToCart(variant.id, 1, tag, visual.url, item, sz, true, visual.isLookCrop);
+          if (e.pointerType === 'touch' || Date.now() - lastTouchTime < 800) {
+            el.classList.remove('is-open', 'is-touch-open');
+            if (activeLayer) layoutLayer(activeLayer);
+          }
+        });
       }
-      chip.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (!variant || variant.stock <= 0) return;
-        const visual = resolveItemVisual(item, 0, variant, LOOKS[lookIdx].image_url);
-        addVariantToCart(variant.id, 1, tag, visual.url, item, sz, true, visual.isLookCrop);
-        if (e.pointerType === 'touch' || Date.now() - lastTouchTime < 800) {
-          el.classList.remove('is-open', 'is-touch-open');
-          if (activeLayer) layoutLayer(activeLayer);
-        }
-      });
       sizesRow.appendChild(chip);
     });
 
@@ -879,6 +881,36 @@
     );
   }
 
+  function findVariantForSizeAcrossColors(item, size) {
+    if (!item || !Array.isArray(item.colors)) return null;
+    for (let cIdx = 0; cIdx < item.colors.length; cIdx++) {
+      const v = findVariant(item, cIdx, size);
+      if (v && v.stock > 0) {
+        return { variant: v, colorIdx: cIdx };
+      }
+    }
+    return null;
+  }
+
+  function findVariantColorName(item, variantId) {
+    if (!item || !Array.isArray(item.colors)) return '';
+    for (let cIdx = 0; cIdx < item.colors.length; cIdx++) {
+      const c = item.colors[cIdx];
+      if (c && Array.isArray(c.variants) && c.variants.some((v) => v.id === variantId)) {
+        return String(c.name || '').trim();
+      }
+    }
+    return '';
+  }
+
+  function findFirstInStockColorIdx(item) {
+    if (!item || !Array.isArray(item.colors)) return 0;
+    const idx = item.colors.findIndex(
+      (c) => c && Array.isArray(c.variants) && c.variants.some((v) => v.stock > 0)
+    );
+    return idx >= 0 ? idx : 0;
+  }
+
   function findBestInStockVariant(item, preferredSize = 'M') {
     if (!item || !Array.isArray(item.colors)) return null;
     const preferred = String(preferredSize || '').trim().toUpperCase();
@@ -991,7 +1023,10 @@
       }
       renderBagDrawer();
       if (notify) {
-        showToast(`اضافه شد — ${item.name}، سایز ${sizeLabel}`);
+        const colorName = findVariantColorName(item, variantId);
+        const showColor = colorName && colorName !== 'پیش‌فرض';
+        const detailLabel = showColor ? `${colorName}، سایز ${sizeLabel}` : `سایز ${sizeLabel}`;
+        showToast(`اضافه شد — ${item.name} (${detailLabel})`);
       }
       return true;
     } catch (err) {
@@ -1055,7 +1090,13 @@
   // ── Quick View Drawer ──
   function openQuickView(lookIdx, itemIdx) {
     closeAllPanels();
-    qvState = { lookIdx, itemIdx, colorIdx: 0, size: null };
+    const lookItem = LOOKS[lookIdx] && LOOKS[lookIdx].items && LOOKS[lookIdx].items[itemIdx];
+    qvState = {
+      lookIdx,
+      itemIdx,
+      colorIdx: findFirstInStockColorIdx(lookItem),
+      size: null,
+    };
     if (qvSizeGuideBoxEl) qvSizeGuideBoxEl.hidden = true;
     renderQuickView();
     scrimEl.classList.add('is-open');
